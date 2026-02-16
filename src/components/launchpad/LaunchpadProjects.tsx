@@ -287,7 +287,20 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                 {/* Progress */}
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Progress</span>
+                    <span className="text-muted-foreground flex items-center gap-1">
+                      Progress
+                      {(() => {
+                        const updatedAt = project.updated_at ? new Date(project.updated_at).getTime() : 0;
+                        const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
+                        if (project.status === "refunding" || project.status === "cancelled") {
+                          return <TrendingUp className="h-3 w-3 text-red-500 rotate-180" />;
+                        }
+                        if (project.raised_amount > 0 && updatedAt > twoDaysAgo) {
+                          return <TrendingUp className="h-3 w-3 text-green-500" />;
+                        }
+                        return <span className="text-muted-foreground">—</span>;
+                      })()}
+                    </span>
                     <span className="font-medium">
                       {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} G
                     </span>

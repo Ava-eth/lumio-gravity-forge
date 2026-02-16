@@ -20,6 +20,7 @@ import { useLaunchpadStats, useLaunchpadProjects, useUserLaunchpadLaunches, useU
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
+
 type LaunchpadView = 'dashboard' | 'projects' | 'create-presale' | 'create-fairlaunch' | 'deploy' | 'swap' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
 
 // Sidebar section type
@@ -48,53 +49,31 @@ const Launchpad = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
 
-  // Enable launchpad event listeners for real-time updates
-  useLaunchpadEventListener();
-
-  // Real data hooks
-  const {
-    data: stats,
-    isLoading: statsLoading
-  } = useLaunchpadStats();
-  const {
-    data: projects,
-    isLoading: projectsLoading
-  } = useLaunchpadProjects({
-    limit: 12
-  });
-  const {
-    usdPrice: gPrice,
-    isLoading: priceLoading
-  } = useGTokenPrice();
-  
-  // User-specific data
+  const { data: stats, isLoading: statsLoading } = useLaunchpadStats();
+  const { data: allProjects } = useLaunchpadProjects({ enabled: true });
   const { data: myLaunches, isLoading: launchesLoading } = useUserLaunchpadLaunches(address);
   const { data: myContributions, isLoading: contributionsLoading } = useUserContributionsWithProjects(address);
+  const { usdPrice: gPrice } = useGTokenPrice();
 
-  // Get trending projects (live or upcoming with most raised)
-  const trendingProjects = projects?.filter(p => p.status === "live" || p.status === "upcoming")?.sort((a, b) => b.raised_amount - a.raised_amount)?.slice(0, 12) || [];
-  const hasTrendingProjects = trendingProjects.length > 0;
-  const hasProjects = projects && projects.length > 0;
+  // Enable event listeners for real-time updates
+  useLaunchpadEventListener();
 
-  // Format large numbers
-  const formatValue = (value: number, prefix = "") => {
-    if (value >= 1_000_000_000) return `${prefix}${(value / 1_000_000_000).toFixed(1)}B`;
-    if (value >= 1_000_000) return `${prefix}${(value / 1_000_000).toFixed(1)}M`;
-    if (value >= 1_000) return `${prefix}${(value / 1_000).toFixed(1)}K`;
-    return `${prefix}${value.toLocaleString()}`;
-  };
-
-  // Toggle section expansion
+  const hasProjects = allProjects && allProjects.length > 0;
   const toggleSection = (sectionId: string) => {
     setExpandedSections(prev => prev.includes(sectionId) ? prev.filter(id => id !== sectionId) : [...prev, sectionId]);
   };
+  const formatValue = (value: number, prefix = "") => {
+    if (value >= 1_000_000_000) return `${prefix}${(value / 1_000_000_000).toFixed(2)}B`;
+    if (value >= 1_000_000) return `${prefix}${(value / 1_000_000).toFixed(2)}M`;
+    if (value >= 1_000) return `${prefix}${(value / 1_000).toFixed(2)}K`;
+    return `${prefix}${value.toLocaleString()}`;
+  };
 
-  // Sidebar sections like PinkSale
   const sidebarSections: SidebarSection[] = [{
-    id: 'launchpads',
-    label: 'Launchpads',
+    id: 'launchpad',
+    label: 'Launchpad',
     icon: Rocket,
-    hot: true,
+    badge: `${stats?.totalProjects || 0}`,
     items: [{
       id: 'create-presale',
       label: 'Create Presale'
@@ -156,10 +135,10 @@ const Launchpad = () => {
             <div className="grid lg:grid-cols-5 gap-8">
               {/* Left - Hero Content */}
               <div className="lg:col-span-3 flex flex-col justify-center">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Initiate, Deploy   <br />
-                  <span className="text-primary">for You</span>
+                <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Zero-Knowledge<br />
+                  <span className="text-primary">Token Deployment</span>
                 </h1>
-                <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Deploy token in seconds and start public sale in minutes.</p>
+                <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Trustless, permissionless launches with on-chain escrow &amp; automated liquidity — deployed in seconds, live in minutes.</p>
                 <div className="flex items-center gap-4">
                   {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-presale")}>
                       Create now
@@ -176,7 +155,7 @@ const Launchpad = () => {
                 <Card className="bg-card/80 backdrop-blur border-border/50 shadow-xl">
                   <CardContent className="p-6">
                     <p className="text-sm text-muted-foreground mb-6 flex items-center gap-2">
-                      � Aiming towards growth
+                      🚀 Aiming towards growth
                     </p>
                     
                     <div className="grid grid-cols-2 gap-x-6 gap-y-8">
@@ -499,7 +478,7 @@ const Launchpad = () => {
             <div>
               <h2 className="text-3xl font-bold">My Contributions</h2>
               <p className="text-muted-foreground mt-1">
-                Track your investments in token launches
+                Track your presale investments
               </p>
             </div>
             {!isConnected ? (
@@ -516,10 +495,10 @@ const Launchpad = () => {
                 {[1, 2, 3].map((i) => (
                   <Card key={i} className="p-6 animate-pulse">
                     <div className="flex items-center gap-4">
-                      <div className="h-16 w-16 bg-muted rounded-lg" />
+                      <div className="h-12 w-12 rounded-full bg-muted" />
                       <div className="flex-1">
-                        <div className="h-4 bg-muted rounded w-1/4 mb-2" />
-                        <div className="h-3 bg-muted rounded w-1/3" />
+                        <div className="h-4 bg-muted rounded w-1/3 mb-2" />
+                        <div className="h-3 bg-muted rounded w-1/4" />
                       </div>
                       <div className="h-8 bg-muted rounded w-24" />
                     </div>
@@ -531,7 +510,7 @@ const Launchpad = () => {
                 <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold mb-2">No Contributions Yet</h3>
                 <p className="text-muted-foreground mb-6">
-                  You haven't contributed to any token launches yet
+                  You haven't contributed to any presales yet
                 </p>
                 <Button onClick={() => setActiveView("projects")}>
                   Browse Projects
@@ -540,87 +519,30 @@ const Launchpad = () => {
             ) : (
               <div className="space-y-4">
                 {myContributions.map((contribution) => {
-                  const project = (contribution as any).launchpad_projects || (contribution as any).project;
-                  if (!project) return null;
-                  
-                  const raised = parseFloat(String(project.amount_raised || project.raised_amount || '0'));
-                  const target = parseFloat(String(project.funding_goal || project.hard_cap || '1'));
-                  const progress = Math.min((raised / target) * 100, 100);
-                  const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
-                  const isEnded = endTime < Date.now();
-                  const isFunded = raised >= target;
-                  const contributedAmount = parseFloat(String(contribution.amount || '0'));
-                  const tokensAllocated = parseFloat(String(contribution.tokens_allocated || '0'));
-                  
+                  const project = contribution.project;
                   return (
-                    <Card key={contribution.id} className="p-4 hover:shadow-lg transition-shadow">
+                    <Card key={contribution.id} className="p-4 hover:shadow-md transition-shadow">
                       <div className="flex items-center gap-4">
-                        {/* Project Logo */}
-                        <div className="h-16 w-16 rounded-lg bg-gradient-to-br from-primary/20 to-purple-600/20 flex-shrink-0 overflow-hidden">
-                          {project.logo_url || project.token_logo_url ? (
-                            <img
-                              src={project.logo_url || project.token_logo_url}
-                              alt={project.token_name}
-                              className="w-full h-full object-cover"
-                            />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-2xl font-bold text-primary">
-                              {project.token_symbol?.charAt(0) || '?'}
-                            </div>
-                          )}
+                        <div className="h-12 w-12 rounded-xl bg-primary/20 flex items-center justify-center text-sm font-bold">
+                          {project?.token_symbol?.slice(0, 2) || '??'}
                         </div>
-                        
-                        {/* Project Info */}
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-bold truncate">{project.token_name}</h3>
-                            <Badge variant={project.status === 'live' ? 'default' : project.status === 'completed' ? 'secondary' : 'outline'}>
-                              {project.status}
-                            </Badge>
-                            {project.is_verified && (
-                              <CheckCircle2 className="h-4 w-4 text-green-500" />
-                            )}
-                          </div>
-                          <p className="text-sm text-muted-foreground">${project.token_symbol}</p>
-                          <div className="flex items-center gap-4 mt-1 text-sm">
-                            <span className="text-muted-foreground">
-                              Contributed: <span className="text-foreground font-medium">{contributedAmount.toFixed(4)} G</span>
-                            </span>
-                            {tokensAllocated > 0 && (
-                              <span className="text-muted-foreground">
-                                Allocated: <span className="text-foreground font-medium">{tokensAllocated.toLocaleString()} {project.token_symbol}</span>
-                              </span>
-                            )}
-                          </div>
+                          <h3 className="font-bold truncate">{project?.token_name || 'Unknown Project'}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            ${project?.token_symbol || '???'} · {contribution.amount} G contributed
+                          </p>
                         </div>
-                        
-                        {/* Progress & Actions */}
-                        <div className="flex flex-col items-end gap-2 text-right">
-                          <div className="text-sm">
-                            <span className="text-muted-foreground">{progress.toFixed(1)}% funded</span>
-                          </div>
-                          <div className="text-xs text-muted-foreground">
-                            {isEnded ? (isFunded ? 'Successfully Funded' : 'Not Funded') : formatTimeRemaining(String(endTime))}
-                          </div>
-                          <div className="flex gap-2">
-                            {isEnded && isFunded && !(contribution as any).claimed && (
-                              <Button size="sm" variant="default">
-                                Claim Tokens
-                              </Button>
-                            )}
-                            {isEnded && !isFunded && !contribution.refunded && (
-                              <Button size="sm" variant="outline">
-                                <AlertTriangle className="h-4 w-4 mr-1" />
-                                Refund
-                              </Button>
-                            )}
-                            <Button asChild size="sm" variant="outline">
-                              <Link to={`/launchpad/project/${project.id}`}>
-                                <Eye className="h-4 w-4" />
-                              </Link>
-                            </Button>
-                          </div>
+                        <div className="text-right">
+                          <p className="font-bold text-primary">{contribution.tokens_allocated.toLocaleString()} tokens</p>
+                          <p className="text-xs text-muted-foreground">
+                            {contribution.tokens_claimed > 0 ? `${contribution.tokens_claimed} claimed` : 'Not claimed'}
+                          </p>
                         </div>
+                        <Button asChild variant="outline" size="sm">
+                          <Link to={`/launchpad/project/${contribution.project_id}`}>
+                            <Eye className="h-4 w-4" />
+                          </Link>
+                        </Button>
                       </div>
                     </Card>
                   );
@@ -632,139 +554,109 @@ const Launchpad = () => {
         return null;
     }
   };
+
   return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      
-      {/* Search & Trending Header - Only show trending if there are projects */}
-      <div className="border-b border-border/50 bg-card/30 backdrop-blur-sm">
-        <div className="container mx-auto px-4 py-3">
-          <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input type="text" placeholder="Type token symbol, address to find your launchpad" value={searchQuery} onChange={e => {
-              setSearchQuery(e.target.value);
-              if (e.target.value) setActiveView("projects");
-            }} className="pl-10 bg-background/50 border-border/50 h-10" />
-            </div>
-            
-            {/* Trending - Only show if there are trending projects */}
-            {hasTrendingProjects && <div className="hidden md:flex items-center gap-3 flex-1 overflow-x-auto">
-                <span className="text-sm font-medium text-muted-foreground shrink-0 flex items-center gap-2">
-                  <TrendingUp className="h-4 w-4 text-primary" />
-                  Trending
-                </span>
-                {trendingProjects.slice(0, 6).map((project, index) => <button key={project.id} onClick={() => setActiveView("projects")} className="flex items-center gap-1.5 text-sm shrink-0 hover:text-primary transition-colors group">
-                    <span className="text-muted-foreground">#{index + 1}</span>
-                    <span className={cn("font-medium uppercase", project.status === "live" ? "text-green-500 group-hover:text-green-400" : "text-primary")}>
-                      {project.token_symbol}
-                    </span>
-                    {project.status === "live" && <span className="h-1.5 w-1.5 rounded-full bg-green-500 animate-pulse" />}
-                  </button>)}
-              </div>}
-            
-            
-          </div>
-        </div>
-      </div>
+      <div className="flex flex-1 overflow-hidden">
+        {/* Mobile Sidebar Toggle */}
+        <Button variant="ghost" size="icon" className="fixed bottom-4 left-4 z-50 lg:hidden bg-card shadow-lg border" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
+          {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+        </Button>
 
-      {/* Main Layout with Sidebar */}
-      <div className="flex-1 flex">
-        {/* Sidebar - PinkSale Style with Collapsible Sections */}
-        <aside className={cn("fixed left-0 top-[140px] z-40 h-[calc(100vh-140px)] transition-all duration-300 bg-card/50 backdrop-blur-sm border-r border-border/50", isSidebarOpen ? "w-56" : "w-0 lg:w-14")}>
-          <div className="flex flex-col h-full">
-            {/* Sidebar Header */}
-            <div className="p-3 border-b border-border/50 flex items-center justify-between">
-              {isSidebarOpen && <div className="flex items-center gap-2">
-                  
-                  <span className="font-bold">Dashboard</span>
-                </div>}
-              <Button variant="ghost" size="sm" onClick={() => setIsSidebarOpen(!isSidebarOpen)} className={cn("h-8 w-8 p-0", !isSidebarOpen && "mx-auto")}>
-                {isSidebarOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-              </Button>
-            </div>
+        {/* Sidebar */}
+        <aside className={cn("w-56 border-r border-border/50 bg-card/50 backdrop-blur flex-shrink-0 flex flex-col transition-all duration-300 overflow-y-auto", "fixed lg:sticky top-[64px] h-[calc(100vh-64px)] z-40", isSidebarOpen ? "left-0" : "-left-56 lg:left-0")}>
+          {/* Navigation */}
+          <nav className="flex-1 p-3 space-y-1">
+            {/* Dashboard */}
+            <button onClick={() => {
+            setActiveView('dashboard');
+            setIsSidebarOpen(false);
+          }} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors", activeView === 'dashboard' ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")}>
+              <Home className="h-4 w-4" />
+              Dashboard
+            </button>
 
-            {/* Navigation with Collapsible Sections */}
-            <nav className="flex-1 p-2 space-y-1 overflow-y-auto">
-              {/* Dashboard - Always visible */}
-              <button onClick={() => setActiveView('dashboard')} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all", activeView === 'dashboard' ? "bg-primary text-primary-foreground" : "hover:bg-accent text-muted-foreground hover:text-foreground")}>
-                <LayoutDashboard className="w-5 h-5 flex-shrink-0" />
-                {isSidebarOpen && <span className="text-sm font-medium truncate">Overview</span>}
-              </button>
-
-              {/* Collapsible Sections */}
-              {sidebarSections.map(section => {
-              const Icon = section.icon;
-              const isExpanded = expandedSections.includes(section.id);
-              const hasItems = section.items && section.items.length > 0;
-              const isActiveSection = section.items?.some(item => item.id === activeView) || section.action === activeView;
-              return <div key={section.id}>
-                    <button onClick={() => {
-                  if (hasItems) {
-                    toggleSection(section.id);
-                  } else if (section.action && !section.comingSoon) {
-                    setActiveView(section.action);
+            {/* Sections */}
+            {sidebarSections.map(section => <div key={section.id}>
+                <button onClick={() => {
+              if (section.action) {
+                setActiveView(section.action);
+                setIsSidebarOpen(false);
+              } else {
+                toggleSection(section.id);
+              }
+            }} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors", section.comingSoon && "opacity-50 cursor-not-allowed", section.action && activeView === section.action ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")} disabled={section.comingSoon}>
+                  <section.icon className="h-4 w-4" />
+                  <span className="flex-1 text-left">{section.label}</span>
+                  {section.badge && <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-5">
+                      {section.badge}
+                    </Badge>}
+                  {section.hot && <Badge className="text-[10px] px-1.5 py-0 h-5 bg-primary/20 text-primary border-0">
+                      HOT
+                    </Badge>}
+                  {section.comingSoon && <Badge variant="outline" className="text-[9px] px-1 py-0 h-4">
+                      Soon
+                    </Badge>}
+                  {section.items && !section.comingSoon && (expandedSections.includes(section.id) ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />)}
+                </button>
+                
+                {/* Sub Items */}
+                {section.items && expandedSections.includes(section.id) && <div className="ml-4 mt-1 space-y-0.5 border-l border-border/50 pl-3">
+                    {section.items.map(item => <button key={item.id} onClick={() => {
+                  if (!item.comingSoon) {
+                    setActiveView(item.id);
+                    setIsSidebarOpen(false);
                   }
-                }} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all", isActiveSection && !hasItems ? "bg-primary text-primary-foreground" : isActiveSection ? "text-primary" : section.comingSoon ? "opacity-50 cursor-not-allowed text-muted-foreground" : "hover:bg-accent text-muted-foreground hover:text-foreground")}>
-                      <Icon className="w-5 h-5 flex-shrink-0" />
-                      {isSidebarOpen && <>
-                          <span className="text-sm font-medium truncate flex-1 text-left">
-                            {section.label}
-                          </span>
-                          {section.hot && <Badge className="bg-orange-500/20 text-orange-500 border-orange-500/30 text-[10px] px-1">
-                              Hot
-                            </Badge>}
-                          {section.comingSoon && <Badge variant="secondary" className="text-[10px] px-1">Soon</Badge>}
-                          {hasItems && <ChevronRight className={cn("h-4 w-4 transition-transform", isExpanded && "rotate-90")} />}
-                        </>}
-                    </button>
-                    
-                    {/* Sub-items */}
-                    {hasItems && isExpanded && isSidebarOpen && <div className="ml-4 mt-1 space-y-0.5 border-l border-border/50 pl-3">
-                        {section.items!.map(item => <button key={item.id} onClick={() => !item.comingSoon && setActiveView(item.id)} disabled={item.comingSoon} className={cn("w-full flex items-center gap-2 px-2 py-2 rounded-md text-sm transition-all", activeView === item.id ? "bg-primary/10 text-primary font-medium" : item.comingSoon ? "opacity-50 cursor-not-allowed text-muted-foreground" : "hover:bg-accent/50 text-muted-foreground hover:text-foreground")}>
-                            <span className="truncate">{item.label}</span>
-                            {item.comingSoon && <Badge variant="secondary" className="text-[9px] px-1 ml-auto">Soon</Badge>}
-                          </button>)}
-                      </div>}
-                  </div>;
-            })}
+                }} className={cn("w-full text-left px-3 py-2 rounded-md text-sm transition-colors", item.comingSoon && "opacity-50 cursor-not-allowed", activeView === item.id ? "bg-foreground text-background font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")} disabled={item.comingSoon}>
+                        {item.label}
+                        {item.comingSoon && <Badge variant="outline" className="ml-2 text-[9px] px-1 py-0 h-4">
+                            Soon
+                          </Badge>}
+                      </button>)}
+                  </div>}
+              </div>)}
+          </nav>
 
-              {/* Divider */}
-              <div className="my-3 border-t border-border/30" />
-
-              {/* Bottom Menu Items */}
-              {bottomMenuItems.map(item => {
-              const Icon = item.icon;
-              const isDisabled = item.requiresWallet && !isConnected;
-              return <button key={item.id} onClick={() => !isDisabled && setActiveView(item.id)} disabled={isDisabled} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all", activeView === item.id ? "bg-primary text-primary-foreground" : isDisabled ? "opacity-50 cursor-not-allowed text-muted-foreground" : "hover:bg-accent text-muted-foreground hover:text-foreground")}>
-                    <Icon className="w-5 h-5 flex-shrink-0" />
-                    {isSidebarOpen && <span className="text-sm font-medium truncate">{item.label}</span>}
-                  </button>;
-            })}
-            </nav>
-
-            {/* Sidebar Footer */}
-            <div className="p-2 border-t border-border/50 space-y-1">
-              <Button variant="ghost" className="w-full justify-start gap-3 h-10" onClick={() => window.location.href = "/"}>
-                <Home className="w-5 h-5 flex-shrink-0" />
-                {isSidebarOpen && <span className="text-sm">Back to Home</span>}
-              </Button>
+          {/* Bottom Section */}
+          <div className="p-3 border-t border-border/50 space-y-1">
+            {bottomMenuItems.map(item => <button key={item.id} onClick={() => {
+            if (!item.requiresWallet || isConnected) {
+              setActiveView(item.id);
+              setIsSidebarOpen(false);
+            }
+          }} className={cn("w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm font-medium transition-colors", item.requiresWallet && !isConnected && "opacity-50 cursor-not-allowed", activeView === item.id ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")} disabled={item.requiresWallet && !isConnected}>
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </button>)}
+            
+            {/* Wallet Status */}
+            <div className="mt-3 p-3 bg-muted/30 rounded-md">
+              {isConnected ? <div className="flex items-center gap-2">
+                  <div className="h-2 w-2 rounded-full bg-green-500" />
+                  <span className="text-xs text-muted-foreground truncate">
+                    {address?.slice(0, 6)}...{address?.slice(-4)}
+                  </span>
+                </div> : <div className="text-center">
+                  <p className="text-xs text-muted-foreground mb-2">Connect to access all features</p>
+                  <WalletSwitcher variant="outline" size="sm" />
+                </div>}
             </div>
           </div>
         </aside>
 
         {/* Main Content */}
-        <main className={cn("flex-1 transition-all duration-300", isSidebarOpen ? "lg:ml-56" : "lg:ml-14")}>
-          <div className="container mx-auto px-4 py-8 lg:px-8">
+        <main className="flex-1 overflow-y-auto">
+          <div className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto">
+            {/* Search Bar (visible in projects view) */}
+            {activeView === 'projects' && <div className="mb-6 relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input placeholder="Search by name, symbol, or address..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 bg-card/50" />
+              </div>}
+            
             {renderView()}
           </div>
         </main>
-
-        {/* Mobile Menu Toggle */}
-        <Button variant="outline" size="sm" className="fixed bottom-4 left-4 lg:hidden z-50 shadow-lg" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
-          <Menu className="w-4 h-4" />
-        </Button>
       </div>
-
       <Footer />
     </div>;
 };
