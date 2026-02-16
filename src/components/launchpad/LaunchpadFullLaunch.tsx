@@ -95,7 +95,8 @@ const LaunchpadFullLaunch = () => {
     isConfirming, 
     isSuccess, 
     hash,
-    error 
+    error,
+    feesLoaded,
   } = useLaunchpadFactory();
   
   const [config, setConfig] = useState<PresaleConfig>({
@@ -160,9 +161,34 @@ const LaunchpadFullLaunch = () => {
   const handleLaunch = async () => {
     if (!address) return;
     
+    if (!feesLoaded) {
+      toast({ title: 'Fees not loaded', description: 'Contract fees have not loaded from chain yet. Please wait a moment.', variant: 'destructive' });
+      return;
+    }
+    
     // Convert datetime-local to Unix timestamp
     const startTimestamp = config.startTime ? Math.floor(new Date(config.startTime).getTime() / 1000) : 0;
     const endTimestamp = config.endTime ? Math.floor(new Date(config.endTime).getTime() / 1000) : 0;
+    
+    // Validate timestamps
+    const now = Math.floor(Date.now() / 1000);
+    if (startTimestamp <= now) {
+      toast({ title: 'Invalid start time', description: 'Start time must be in the future.', variant: 'destructive' });
+      return;
+    }
+    if (endTimestamp <= startTimestamp) {
+      toast({ title: 'Invalid end time', description: 'End time must be after start time.', variant: 'destructive' });
+      return;
+    }
+    const duration = endTimestamp - startTimestamp;
+    if (duration < 3600) {
+      toast({ title: 'Duration too short', description: 'Presale must be at least 1 hour long.', variant: 'destructive' });
+      return;
+    }
+    if (duration > 30 * 86400) {
+      toast({ title: 'Duration too long', description: 'Presale cannot exceed 30 days.', variant: 'destructive' });
+      return;
+    }
     
     // Build token config
     const tokenConfig = {
@@ -183,13 +209,26 @@ const LaunchpadFullLaunch = () => {
     
     // Build presale config matching the contract's PresaleConfig struct
     // presaleRate = tokens per G in presale = presaleSupply / hardCap
-    // listingRate = tokens per G at listing = presaleSupply / (hardCap * listingPriceRatio)
+    // listingRate = tokens per G at listing = 1 / listingPrice
     const presaleRate = Number(config.presaleSupply) > 0 && Number(config.hardCap) > 0
       ? String(Number(config.presaleSupply) / Number(config.hardCap))
       : config.tokenPrice;
     const listingRate = config.listingPrice && Number(config.listingPrice) > 0
       ? String(1 / Number(config.listingPrice))
       : presaleRate;
+    
+    console.log('[Launchpad] handleLaunch computed rates:', {
+      presaleSupply: config.presaleSupply,
+      hardCap: config.hardCap,
+      presaleRate,
+      listingPrice: config.listingPrice,
+      listingRate,
+      startTimestamp,
+      endTimestamp,
+      now,
+      liquidityPercent: config.liquidityPercent,
+      liquidityLockDuration: config.liquidityLockDuration,
+    });
     
     const presaleConfigData = {
       softCap: config.softCap,
@@ -1031,10 +1070,15 @@ const LaunchpadFullLaunch = () => {
               <Button variant="outline" onClick={() => setStep(4)}>Back</Button>
               <Button 
                 onClick={handleLaunch}
-                disabled={isPending || isConfirming}
+                disabled={isPending || isConfirming || !feesLoaded}
                 className="min-w-[160px]"
               >
-                {isPending || isConfirming ? (
+                {!feesLoaded ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Loading fees...
+                  </>
+                ) : isPending || isConfirming ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {isPending ? "Confirm..." : "Launching..."}
