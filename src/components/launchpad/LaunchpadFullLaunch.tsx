@@ -35,7 +35,7 @@ import {
 import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from "@/hooks/useLaunchpadFactory";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 
@@ -233,7 +233,6 @@ const LaunchpadFullLaunch = () => {
         const { data: project, error: dbError } = await supabase
           .from('launchpad_projects')
           .insert({
-            chain_project_id: chainProjectId,
             token_name: config.tokenName,
             token_symbol: config.tokenSymbol,
             token_description: config.description,
@@ -263,7 +262,8 @@ const LaunchpadFullLaunch = () => {
             telegram_url: config.telegram || null,
             discord_url: config.discord || null,
             creator_wallet: address.toLowerCase(),
-            tx_hash: txHash,
+            factory_address: LAUNCHPAD_FACTORY_ADDRESS,
+            escrow_address: txHash,
           })
           .select()
           .single();
