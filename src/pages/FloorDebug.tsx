@@ -26,7 +26,7 @@ export default function FloorDebug() {
         if (hotError) throw hotError;
 
         // 2. Check if these are in marketplace_collections with correct collection_type
-        const hotAddresses = hotPriority?.map(c => c.contract_address.toLowerCase()) || [];
+        const hotAddresses = hotPriority?.map((c: any) => c.contract_address.toLowerCase()) || [];
         
         const { data: mcData, error: mcError } = await supabase
           .from('marketplace_collections')
@@ -56,7 +56,7 @@ export default function FloorDebug() {
         });
 
         // 4. Also try uppercase addresses
-        const upperAddresses = hotPriority?.map(c => c.contract_address) || [];
+        const upperAddresses = hotPriority?.map((c: any) => c.contract_address) || [];
         
         const { data: listingsUpper, error: listUpperError } = await supabase
           .from('marketplace_items')

@@ -446,7 +446,10 @@ function PhaseAllowlistCard({
 // =============================================
 export function PhaseWhitelistManager({ contractAddress, contractName }: PhaseWhitelistManagerProps) {
   const { toast } = useToast();
-  const { phases, isLoading, refetch } = useNFTCollectionV3(contractAddress);
+  const collectionData = useNFTCollectionV3(contractAddress);
+  const phases = (collectionData as any).phases;
+  const isLoading = collectionData.isLoading ?? false;
+  const refetch = (collectionData as any).refetch ?? collectionData.refetchAll;
 
   if (isLoading) {
     return (

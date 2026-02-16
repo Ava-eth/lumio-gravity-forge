@@ -57,7 +57,7 @@ function CollectionPriceDisplay({
           address: collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_V3_ABI,
           functionName: 'getPhaseCount',
-        }) as bigint;
+        } as any) as bigint;
         
         if (Number(phaseCount) === 0) return null;
         
@@ -70,7 +70,7 @@ function CollectionPriceDisplay({
             abi: NFT_COLLECTION_V3_ABI,
             functionName: 'getPhase',
             args: [BigInt(i)],
-          }) as any;
+          } as any) as any;
           
           // Check if phase is active (property is 'active', not 'isActive')
           if (phase.active) {

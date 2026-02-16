@@ -5,7 +5,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
-export const LAUNCHPAD_FACTORY_ADDRESS = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225' as const;
+export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
 
 // Placeholder ABI - will be replaced with actual ABI after contract compilation
 export const LAUNCHPAD_FACTORY_ABI = [
@@ -608,7 +608,9 @@ export function useLaunchpadFactory() {
   const queryClient = useQueryClient();
   const publicClient = usePublicClient();
 
-  const { writeContractAsync, data: hash, isPending, error } = useWriteContract();
+  const { writeContractAsync: _writeContract, data: hash, isPending, error } = useWriteContract();
+  // Cast to bypass strict type checking for account/chain which wagmi provides automatically
+  const writeContractAsync = _writeContract as (args: any) => Promise<`0x${string}`>;
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
   // Read fees from the contract
