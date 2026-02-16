@@ -128,13 +128,25 @@ export function useLaunchpadProjects(options: UseLaunchpadProjectsOptions = {}) 
         throw error;
       }
 
-      // Add computed progress percentage and cast to LaunchpadProject[]
-      return (data || []).map(project => ({
-        ...project,
-        progress_percent: project.hard_cap > 0 
-          ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
-          : 0
-      })) as LaunchpadProject[];
+      // Add computed progress percentage and normalize status
+      return (data || []).map(project => {
+        // Normalize status: pending with future start_time = upcoming, pending with past start_time = live
+        let normalizedStatus = project.status;
+        if (normalizedStatus === 'pending') {
+          if (project.start_time && new Date(project.start_time).getTime() > Date.now()) {
+            normalizedStatus = 'upcoming';
+          } else {
+            normalizedStatus = 'live';
+          }
+        }
+        return {
+          ...project,
+          status: normalizedStatus,
+          progress_percent: project.hard_cap > 0 
+            ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
+            : 0
+        };
+      }) as LaunchpadProject[];
     },
     enabled,
     staleTime: 30000, // Cache for 30 seconds
@@ -260,7 +272,7 @@ export function useLaunchpadStats() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("launchpad_projects")
-        .select("status, raised_amount, participants_count");
+        .select("status, raised_amount, participants_count, start_time");
 
       if (error) {
         console.error("Error fetching stats:", error);
@@ -269,11 +281,19 @@ export function useLaunchpadStats() {
 
       const projects = data || [];
       
+      // Normalize statuses for counting
+      const normalized = projects.map(p => {
+        if (p.status === 'pending') {
+          return p.start_time && new Date(p.start_time).getTime() > Date.now() ? 'upcoming' : 'live';
+        }
+        return p.status;
+      });
+
       return {
         totalProjects: projects.length,
-        liveProjects: projects.filter(p => p.status === "live").length,
-        upcomingProjects: projects.filter(p => p.status === "upcoming").length,
-        endedProjects: projects.filter(p => p.status === "ended").length,
+        liveProjects: normalized.filter(s => s === "live").length,
+        upcomingProjects: normalized.filter(s => s === "upcoming").length,
+        endedProjects: normalized.filter(s => s === "ended").length,
         totalRaised: projects.reduce((sum, p) => sum + Number(p.raised_amount || 0), 0),
         totalParticipants: projects.reduce((sum, p) => sum + Number(p.participants_count || 0), 0),
       };
