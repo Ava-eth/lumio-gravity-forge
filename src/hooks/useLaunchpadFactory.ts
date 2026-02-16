@@ -1077,6 +1077,9 @@ export function useLaunchpadFactory() {
    * Create a presale with token
    * Fee = deploymentFee + launchFee
    */
+  // Expose whether fees have loaded from contract
+  const feesLoaded = deploymentFeeData != null && launchFeeData != null;
+
   const createPresale = useCallback(
     async (tokenConfig: TokenConfig, presaleConfig: PresaleConfig) => {
       if (!address) {
@@ -1084,53 +1087,88 @@ export function useLaunchpadFactory() {
         return null;
       }
 
+      if (deploymentFeeData == null || launchFeeData == null) {
+        toast({ title: 'Fees not loaded', description: 'Contract fees have not loaded yet. Please wait and try again.', variant: 'destructive' });
+        return null;
+      }
+
       try {
-        const deployFee = deploymentFeeData != null ? (deploymentFeeData as bigint) : BigInt(0);
-        const launchFee = launchFeeData != null ? (launchFeeData as bigint) : BigInt(0);
+        const deployFee = deploymentFeeData as bigint;
+        const launchFee = launchFeeData as bigint;
         const totalFee = deployFee + launchFee;
+
+        const tokenConfigArgs = {
+          name: tokenConfig.name,
+          symbol: tokenConfig.symbol,
+          decimals: tokenConfig.decimals,
+          totalSupply: parseEther(tokenConfig.totalSupply),
+          maxSupply: parseEther(tokenConfig.maxSupply || '0'),
+          mintable: tokenConfig.mintable,
+          burnable: tokenConfig.burnable,
+          pausable: tokenConfig.pausable,
+          burnOnTransferBps: BigInt(tokenConfig.burnOnTransferBps),
+          taxOnTransferBps: BigInt(tokenConfig.taxOnTransferBps),
+          taxReceiver: (tokenConfig.taxReceiver || address) as Address,
+          hasReflections: tokenConfig.hasReflections,
+          reflectionBps: BigInt(tokenConfig.reflectionBps),
+        };
+
+        const presaleConfigArgs = {
+          softCap: parseEther(presaleConfig.softCap),
+          hardCap: parseEther(presaleConfig.hardCap),
+          minContribution: parseEther(presaleConfig.minContribution),
+          maxContribution: parseEther(presaleConfig.maxContribution),
+          presaleRate: parseEther(presaleConfig.presaleRate),
+          listingRate: parseEther(presaleConfig.listingRate),
+          startTime: BigInt(presaleConfig.startTime),
+          endTime: BigInt(presaleConfig.endTime),
+          liquidityPercent: BigInt(presaleConfig.liquidityPercent),
+          liquidityLockDays: BigInt(presaleConfig.liquidityLockDays),
+          whitelistEnabled: presaleConfig.whitelistEnabled,
+          vestingCliff: BigInt(presaleConfig.vestingCliff),
+          vestingDuration: BigInt(presaleConfig.vestingDuration),
+        };
+
+        console.log('[Launchpad] createPresale params:', {
+          tokenConfig: {
+            ...tokenConfigArgs,
+            totalSupply: tokenConfigArgs.totalSupply.toString(),
+            maxSupply: tokenConfigArgs.maxSupply.toString(),
+            burnOnTransferBps: tokenConfigArgs.burnOnTransferBps.toString(),
+            taxOnTransferBps: tokenConfigArgs.taxOnTransferBps.toString(),
+            reflectionBps: tokenConfigArgs.reflectionBps.toString(),
+          },
+          presaleConfig: {
+            softCap: presaleConfigArgs.softCap.toString(),
+            hardCap: presaleConfigArgs.hardCap.toString(),
+            minContribution: presaleConfigArgs.minContribution.toString(),
+            maxContribution: presaleConfigArgs.maxContribution.toString(),
+            presaleRate: presaleConfigArgs.presaleRate.toString(),
+            listingRate: presaleConfigArgs.listingRate.toString(),
+            startTime: presaleConfigArgs.startTime.toString(),
+            endTime: presaleConfigArgs.endTime.toString(),
+            liquidityPercent: presaleConfigArgs.liquidityPercent.toString(),
+            liquidityLockDays: presaleConfigArgs.liquidityLockDays.toString(),
+            whitelistEnabled: presaleConfigArgs.whitelistEnabled,
+            vestingCliff: presaleConfigArgs.vestingCliff.toString(),
+            vestingDuration: presaleConfigArgs.vestingDuration.toString(),
+          },
+          totalFee: totalFee.toString(),
+          totalFeeFormatted: formatEther(totalFee),
+        });
 
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
           functionName: 'createPresale',
-          args: [
-            {
-              name: tokenConfig.name,
-              symbol: tokenConfig.symbol,
-              decimals: tokenConfig.decimals,
-              totalSupply: parseEther(tokenConfig.totalSupply),
-              maxSupply: parseEther(tokenConfig.maxSupply || '0'),
-              mintable: tokenConfig.mintable,
-              burnable: tokenConfig.burnable,
-              pausable: tokenConfig.pausable,
-              burnOnTransferBps: BigInt(tokenConfig.burnOnTransferBps),
-              taxOnTransferBps: BigInt(tokenConfig.taxOnTransferBps),
-              taxReceiver: (tokenConfig.taxReceiver || address) as Address,
-              hasReflections: tokenConfig.hasReflections,
-              reflectionBps: BigInt(tokenConfig.reflectionBps),
-            },
-            {
-              softCap: parseEther(presaleConfig.softCap),
-              hardCap: parseEther(presaleConfig.hardCap),
-              minContribution: parseEther(presaleConfig.minContribution),
-              maxContribution: parseEther(presaleConfig.maxContribution),
-              presaleRate: parseEther(presaleConfig.presaleRate),
-              listingRate: parseEther(presaleConfig.listingRate),
-              startTime: BigInt(presaleConfig.startTime),
-              endTime: BigInt(presaleConfig.endTime),
-              liquidityPercent: BigInt(presaleConfig.liquidityPercent),
-              liquidityLockDays: BigInt(presaleConfig.liquidityLockDays),
-              whitelistEnabled: presaleConfig.whitelistEnabled,
-              vestingCliff: BigInt(presaleConfig.vestingCliff),
-              vestingDuration: BigInt(presaleConfig.vestingDuration),
-            },
-          ],
+          args: [tokenConfigArgs, presaleConfigArgs],
           value: totalFee,
         });
 
         toast({ title: 'Transaction submitted', description: 'Creating presale...' });
         return hash;
       } catch (err: any) {
+        console.error('[Launchpad] createPresale error:', err);
         toast({ title: 'Presale creation failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
@@ -1321,6 +1359,7 @@ export function useLaunchpadFactory() {
     isSuccess,
     error,
     invalidateQueries,
+    feesLoaded,
   };
 }
 
