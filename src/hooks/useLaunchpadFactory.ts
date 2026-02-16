@@ -505,7 +505,7 @@ export function useLaunchpadStats() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'projectCount',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 30000,
     },
   });
@@ -515,7 +515,7 @@ export function useLaunchpadStats() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'totalVolume',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 30000,
     },
   });
@@ -525,7 +525,7 @@ export function useLaunchpadStats() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'deployFee',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
     },
   });
 
@@ -534,15 +534,15 @@ export function useLaunchpadStats() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'presaleFee',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
     },
   });
 
   return {
     projectCount: projectCount != null ? Number(projectCount) : 0,
-    totalVolume: totalVolume != null ? formatEther(totalVolume) : '0',
-    deployFee: deployFee != null ? formatEther(deployFee as bigint) : '2000',
-    presaleFee: presaleFee != null ? formatEther(presaleFee as bigint) : '2000',
+    totalVolume: totalVolume != null ? formatEther(totalVolume as bigint) : '0',
+    deployFee: deployFee != null ? formatEther(deployFee as bigint) : '0',
+    presaleFee: presaleFee != null ? formatEther(presaleFee as bigint) : '0',
   };
 }
 
@@ -556,7 +556,7 @@ export function useLaunchpadProject(projectId: number | undefined) {
     functionName: 'projects',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
@@ -587,7 +587,7 @@ export function useUserContribution(projectId: number | undefined, userAddress: 
     functionName: 'getContribution',
     args: projectId !== undefined && userAddress ? [BigInt(projectId), userAddress] : undefined,
     query: {
-      enabled: projectId !== undefined && !!userAddress && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: projectId !== undefined && !!userAddress && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
@@ -619,7 +619,7 @@ export function useLaunchpadFactory() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'deployFee',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== ('0x0000000000000000000000000000000000000000' as `0x${string}`),
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
     },
   });
 
@@ -628,7 +628,7 @@ export function useLaunchpadFactory() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'presaleFee',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== ('0x0000000000000000000000000000000000000000' as `0x${string}`),
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
     },
   });
 
@@ -672,7 +672,7 @@ export function useLaunchpadFactory() {
               reflectionBps: config.reflectionBps,
             },
           ],
-          value: deployFeeData ?? parseEther('2000'), // Use on-chain deploy fee, fallback to 2000 G
+          value: deployFeeData != null ? (deployFeeData as bigint) : BigInt(0),
         });
 
         toast({
@@ -746,7 +746,7 @@ export function useLaunchpadFactory() {
               burnUnsold: presaleConfig.burnUnsold,
             },
           ],
-          value: presaleFeeData ?? parseEther('2000'), // Use on-chain presale fee, fallback to 2000 G
+          value: presaleFeeData != null ? (presaleFeeData as bigint) : BigInt(0),
         });
 
         toast({
@@ -1050,7 +1050,7 @@ export function useLaunchpadEscrows() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'getAllEscrows',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 30000,
     },
   });
@@ -1077,7 +1077,7 @@ export function useEscrowInfo(projectId: number | undefined) {
     functionName: 'getEscrowInfo',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
@@ -1103,7 +1103,7 @@ export function useCreatorWithdrawable(projectId: number | undefined) {
     functionName: 'getCreatorWithdrawable',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
@@ -1126,7 +1126,7 @@ export function useRequiredTokens(projectId: number | undefined) {
     functionName: 'getRequiredTokens',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 10000,
     },
   });
@@ -1149,7 +1149,7 @@ export function usePlatformFeePercent() {
     abi: LAUNCHPAD_FACTORY_ABI,
     functionName: 'platformFeePercent',
     query: {
-      enabled: LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 60000,
     },
   });
@@ -1171,7 +1171,7 @@ export function usePresaleInfo(presaleId: bigint | undefined) {
     functionName: 'getPresaleConfig',
     args: presaleId !== undefined ? [presaleId] : undefined,
     query: {
-      enabled: presaleId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: presaleId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
@@ -1182,7 +1182,7 @@ export function usePresaleInfo(presaleId: bigint | undefined) {
     functionName: 'projects',
     args: presaleId !== undefined ? [presaleId] : undefined,
     query: {
-      enabled: presaleId !== undefined && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: presaleId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
@@ -1215,7 +1215,7 @@ export function usePresaleContribution(presaleId: bigint | undefined, userAddres
     functionName: 'getContribution',
     args: presaleId !== undefined && userAddress ? [presaleId, userAddress] : undefined,
     query: {
-      enabled: presaleId !== undefined && !!userAddress && LAUNCHPAD_FACTORY_ADDRESS !== '0x0000000000000000000000000000000000000000',
+      enabled: presaleId !== undefined && !!userAddress && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
       refetchInterval: 15000,
     },
   });
