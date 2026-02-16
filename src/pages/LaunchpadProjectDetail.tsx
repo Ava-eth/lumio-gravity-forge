@@ -45,7 +45,7 @@ import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useL
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
-import { useLaunchpadFactory, usePresaleContribution, usePresaleInfo } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain } from "@/hooks/useLaunchpadFactory";
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
 import { parseEther } from "viem";
@@ -70,7 +70,7 @@ const LaunchpadProjectDetail = () => {
   const { 
     contribute, 
     claimTokens, 
-    refund,
+    requestRefund,
     isPending: isTransactionPending,
     isConfirming: isTransactionConfirming,
     isSuccess: transactionSuccess,
@@ -85,19 +85,20 @@ const LaunchpadProjectDetail = () => {
   
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
-  const { data: presaleInfo } = usePresaleInfo(chainProjectId !== undefined ? BigInt(chainProjectId) : undefined);
-  const { data: onChainContribution, refetch: refetchOnChainContribution } = usePresaleContribution(
-    chainProjectId !== undefined ? BigInt(chainProjectId) : undefined,
+  const { project: onChainProject } = useLaunchpadProjectOnChain(chainProjectId !== undefined ? Number(chainProjectId) : undefined);
+  const { contribution: onChainContributionStr } = useUserContribution(
+    chainProjectId !== undefined ? Number(chainProjectId) : undefined,
     address as `0x${string}` | undefined
   );
+  const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
   
   const userContribution = userContributions?.find(c => c.project_id === id);
   
   // Check if presale is funded (raised >= soft cap)
-  const isFunded = presaleInfo ? presaleInfo.raisedAmount >= presaleInfo.softCap : false;
-  const isPresaleEnded = presaleInfo ? presaleInfo.endTime <= BigInt(Math.floor(Date.now() / 1000)) : false;
-  const canClaim = isPresaleEnded && isFunded && onChainContribution && onChainContribution > 0n;
-  const canRefund = isPresaleEnded && !isFunded && onChainContribution && onChainContribution > 0n;
+  const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
+  const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
+  const canClaim = isPresaleEnded && isFunded && onChainContribution > 0n;
+  const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n;
   
   // Handle contribution
   const handleContribute = async () => {
@@ -133,7 +134,7 @@ const LaunchpadProjectDetail = () => {
     
     try {
       setActiveAction('refund');
-      await refund(chainProjectId);
+      await requestRefund(chainProjectId);
     } catch (err: any) {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
@@ -146,7 +147,6 @@ const LaunchpadProjectDetail = () => {
     if (transactionSuccess && activeAction) {
       refetchProject();
       refetchContributions();
-      refetchOnChainContribution();
       setActiveAction(null);
       toast.success(
         activeAction === 'contribute' ? "Contribution successful!" :
@@ -154,7 +154,7 @@ const LaunchpadProjectDetail = () => {
         "Refund processed successfully!"
       );
     }
-  }, [transactionSuccess, activeAction, refetchProject, refetchContributions, refetchOnChainContribution]);
+  }, [transactionSuccess, activeAction, refetchProject, refetchContributions]);
   
   // Calculate time remaining
   const getTimeStatus = () => {
