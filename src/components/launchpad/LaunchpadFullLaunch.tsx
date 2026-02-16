@@ -138,7 +138,7 @@ const LaunchpadFullLaunch = () => {
   });
 
   const { presaleFee } = useLaunchpadStats();
-  const launchFee = presaleFee || "2000";
+  const launchFee = presaleFee ?? "2000";
 
   const updateConfig = (key: keyof PresaleConfig, value: any) => {
     setConfig(prev => ({ ...prev, [key]: value }));
