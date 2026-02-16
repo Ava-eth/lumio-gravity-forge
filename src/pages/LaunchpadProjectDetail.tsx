@@ -390,9 +390,21 @@ const LaunchpadProjectDetail = () => {
                 {/* Progress Card */}
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
+                   <CardTitle className="text-lg flex items-center gap-2">
                       <Target className="h-5 w-5 text-primary" />
                       Raise Progress
+                      {(() => {
+                        // Trend indicator: green arrow if activity in last 2 days, red if refunding, dash if idle
+                        const updatedAt = project.updated_at ? new Date(project.updated_at).getTime() : 0;
+                        const twoDaysAgo = Date.now() - 2 * 24 * 60 * 60 * 1000;
+                        if (project.status === "refunding" || project.status === "cancelled") {
+                          return <span className="flex items-center text-red-500 text-sm font-normal ml-auto"><TrendingUp className="h-4 w-4 rotate-180 mr-1" />Refunding</span>;
+                        }
+                        if (project.raised_amount > 0 && updatedAt > twoDaysAgo) {
+                          return <span className="flex items-center text-green-500 text-sm font-normal ml-auto"><TrendingUp className="h-4 w-4 mr-1" />Active</span>;
+                        }
+                        return <span className="flex items-center text-muted-foreground text-sm font-normal ml-auto">— Idle</span>;
+                      })()}
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
