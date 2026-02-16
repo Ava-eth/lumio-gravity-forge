@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAccount, usePublicClient } from "wagmi";
 import { decodeEventLog } from "viem";
+import { useQueryClient } from "@tanstack/react-query";
 import { 
   Loader2, 
   Rocket, 
@@ -138,6 +139,7 @@ const LaunchpadFullLaunch = () => {
     tokenBanner: "",
   });
 
+  const queryClient = useQueryClient();
   const { presaleFee, deployFee } = useLaunchpadStats();
   const launchFee = presaleFee ?? "0";
 
@@ -318,6 +320,8 @@ const LaunchpadFullLaunch = () => {
           console.error('Error saving project to database:', dbError);
         } else if (project) {
           setDeployedProjectId(project.id);
+          // Invalidate all launchpad caches so stats/lists update immediately
+          queryClient.invalidateQueries({ queryKey: ['launchpad'] });
           toast({
             title: "Project Created!",
             description: `Your presale has been created successfully. Project ID: ${chainProjectId}`,
