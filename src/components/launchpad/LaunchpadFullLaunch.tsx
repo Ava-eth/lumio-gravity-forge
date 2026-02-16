@@ -216,12 +216,12 @@ const LaunchpadFullLaunch = () => {
             const decoded = decodeEventLog({
               abi: LAUNCHPAD_FACTORY_ABI,
               data: log.data,
-              topics: log.topics,
+              topics: (log as any).topics,
             });
             
-            if (decoded.eventName === 'ProjectCreated') {
-              chainProjectId = Number((decoded.args as any).projectId);
-              tokenAddress = (decoded.args as any).token;
+            if ((decoded as any).eventName === 'ProjectCreated') {
+              chainProjectId = Number(((decoded as any).args as any).projectId);
+              tokenAddress = ((decoded as any).args as any).token;
               break;
             }
           } catch {

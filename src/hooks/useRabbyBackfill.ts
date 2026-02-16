@@ -150,15 +150,12 @@ async function syncCollectionIfNew(collection: RabbyCollection): Promise<void> {
         .from('marketplace_collections')
         .insert({
           collection_address: collection.id.toLowerCase(),
-          name: collection.name || 'Unknown Collection',
-          description: collection.description,
-          logo_url: collection.logo_url || null,
-          floor_price: collection.floor_price?.toString() || null,
-          is_verified: false,
-          source: 'rabby',
+          collection_name: collection.name || 'Unknown Collection',
+          collection_type: 'external',
+          is_active: true,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        });
+        } as any);
     }
   } catch (err) {
     // Ignore - collection might already exist

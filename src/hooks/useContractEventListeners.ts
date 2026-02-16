@@ -689,7 +689,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
   useEffect(() => {
     if (!publicClient || !enabled) return;
     // Skip if launchpad contract is not deployed yet
-    if (LAUNCHPAD_FACTORY_ADDRESS === '0x0000000000000000000000000000000000000000') return;
+    if ((LAUNCHPAD_FACTORY_ADDRESS as string) === '0x0000000000000000000000000000000000000000') return;
 
     // Listen to ProjectCreated events
     const unwatchProjectCreated = publicClient.watchContractEvent({

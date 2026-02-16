@@ -287,7 +287,7 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         // Fetch from marketplace_collections first
         const { data: marketplaceData } = await supabase
           .from('marketplace_collections')
-          .select('collection_address, floor_price, total_volume, volume_24h, total_listed')
+          .select('collection_address, floor_price, total_volume, volume_24h, listed_count')
           .in('collection_address', collectionAddresses);
         
         // Also fetch from external_marketplace_items for fallback floor price and listed count
@@ -336,12 +336,12 @@ export function useExternalCollections(page = 1, limit = 50, verifiedOnly = true
         // Create a map for fast lookup from marketplace_collections
         const statsMap = new Map<string, { floor_price: number; total_volume: number; volume_24h: number; listed_count: number }>();
         if (marketplaceData) {
-          marketplaceData.forEach(item => {
+          (marketplaceData as any[]).forEach((item: any) => {
             statsMap.set(item.collection_address.toLowerCase(), {
               floor_price: item.floor_price || 0,
               total_volume: item.total_volume || 0,
               volume_24h: item.volume_24h || 0,
-              listed_count: item.total_listed || 0,
+              listed_count: item.listed_count || 0,
             });
           });
         }

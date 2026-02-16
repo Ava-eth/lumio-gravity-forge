@@ -126,7 +126,7 @@ export function useOpenMarketCollectionOffers(
             abi: OPEN_MARKET_V2_CONFIG.abi,
             functionName: 'getCollectionOfferById',
             args: [BigInt(i)],
-          }) as RawCollectionOffer;
+          } as any) as RawCollectionOffer;
           
           // Only include offers for this collection that are active and not expired
           if (

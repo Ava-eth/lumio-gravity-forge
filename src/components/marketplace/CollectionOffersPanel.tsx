@@ -24,14 +24,14 @@ interface CollectionOffer {
   active: boolean;
 }
 
-// Raw type from contract
+// Raw type from contract - matches actual contract return fields
 interface RawCollectionOffer {
-  offerer: `0x${string}`;
-  pricePerItem: bigint;
+  offeror: `0x${string}`;
+  offerPrice: bigint;
   quantity: bigint;
-  remainingQuantity: bigint;
   expiryTime: bigint;
   active: boolean;
+  collection: `0x${string}`;
 }
 
 export function CollectionOffersPanel({ collectionAddress, tokenId, isOwner }: CollectionOffersPanelProps) {
@@ -52,12 +52,12 @@ export function CollectionOffersPanel({ collectionAddress, tokenId, isOwner }: C
   // Map raw contract data to our interface
   const rawOffers = (offers as readonly RawCollectionOffer[] | undefined) || [];
   const activeOffers: CollectionOffer[] = rawOffers
-    .filter(offer => offer.active && Number(offer.expiryTime) * 1000 > Date.now() && Number(offer.remainingQuantity) > 0)
+    .filter(offer => offer.active && Number(offer.expiryTime) * 1000 > Date.now() && Number(offer.quantity) > 0)
     .map(offer => ({
       collection: collectionAddress,
-      offeror: offer.offerer,
-      offerPrice: offer.pricePerItem,
-      quantity: offer.remainingQuantity,
+      offeror: offer.offeror,
+      offerPrice: offer.offerPrice,
+      quantity: offer.quantity,
       expiryTime: offer.expiryTime,
       active: offer.active,
     }));

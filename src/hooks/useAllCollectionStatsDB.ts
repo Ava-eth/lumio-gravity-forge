@@ -144,7 +144,7 @@ export function useAllCollectionStatsDB() {
             listings.forEach(listing => {
               const addr = listing.contract_address.toLowerCase();
               const currentFloor = allFloorPrices.get(addr);
-              const price = parseFloat(listing.price);
+              const price = parseFloat(String(listing.price));
               if (!currentFloor || price < currentFloor) {
                 allFloorPrices.set(addr, price);
               }
@@ -198,7 +198,7 @@ export function useAllCollectionStatsDB() {
             externalListings.forEach(listing => {
               const addr = listing.collection_address.toLowerCase();
               const currentFloor = allExternalFloorPrices.get(addr);
-              const price = parseFloat(listing.price);
+              const price = parseFloat(String(listing.price));
               if (!currentFloor || price < currentFloor) {
                 allExternalFloorPrices.set(addr, price);
               }

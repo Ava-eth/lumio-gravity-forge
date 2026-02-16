@@ -145,7 +145,7 @@ export function InstantSellCard({
           abi: ERC721_ABI,
           functionName: 'ownerOf',
           args: [BigInt(selectedNFT)],
-        }) as string;
+        } as any) as string;
         
         if (actualOwner.toLowerCase() !== address.toLowerCase()) {
           toast({

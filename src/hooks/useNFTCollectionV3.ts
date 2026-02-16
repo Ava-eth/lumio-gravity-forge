@@ -72,7 +72,8 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
   const contractAddress = collectionAddress as `0x${string}` | undefined;
 
   // Contract write hook
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
+  const { writeContract: _writeContract, data: hash, isPending, error } = useWriteContract();
+  const writeContract = _writeContract as (args: any) => void;
   
   // Wait for transaction
   const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
@@ -272,7 +273,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
   const { data: userMintCount, refetch: refetchUserMintCount } = useReadContract({
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
-    functionName: 'mintedPerWallet',
+    functionName: 'mintedPerWallet' as any,
     args: address ? [address] : undefined,
     query: { enabled: !!contractAddress && !!address },
   });
@@ -281,7 +282,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
   const { data: owner } = useReadContract({
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
-    functionName: 'owner',
+    functionName: 'owner' as any,
     query: { enabled: !!contractAddress },
   });
 
@@ -707,7 +708,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
         abi: NFT_COLLECTION_V3_ABI,
         functionName: 'findBestPhase',
         args: [address],
-      }) as [bigint, bigint] | null;
+      } as any) as [bigint, bigint] | null;
 
       if (!bestPhase || bestPhase[0] === BigInt(0) && bestPhase[1] === BigInt(0)) {
         toast({
@@ -1008,7 +1009,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
         abi: NFT_COLLECTION_V3_ABI,
         functionName: 'getPhase',
         args: [BigInt(phaseId)],
-      }) as any;
+      } as any) as any;
 
       // The contract returns a struct: (name, price, maxPerWallet, maxSupply, startTime, endTime, requiresAllowlist, active, minted)
       return {
@@ -1041,7 +1042,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
         abi: NFT_COLLECTION_V3_ABI,
         functionName: 'getAllPhases',
         args: [],
-      }) as any[];
+      } as any) as any[];
 
       if (!phasesData || !Array.isArray(phasesData)) return [];
 
@@ -1084,7 +1085,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
         abi: NFT_COLLECTION_V3_ABI,
         functionName: 'getEligiblePhases',
         args: [address, BigInt(amount)],
-      }) as [bigint[], string[], bigint[], bigint[]];
+      } as any) as [bigint[], string[], bigint[], bigint[]];
 
       // Contract returns [phaseIds, names, prices, remainingAmounts]
       const phaseIds = result[0];
@@ -1109,7 +1110,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
         abi: NFT_COLLECTION_V3_ABI,
         functionName: 'isOnAllowlist',
         args: [BigInt(phaseId), addressToCheck as `0x${string}`],
-      });
+      } as any);
 
       return result as boolean;
     } catch (error) {

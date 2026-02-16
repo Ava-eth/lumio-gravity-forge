@@ -115,7 +115,7 @@ export function useListedNFTsOnly(
         seller_address: listing.seller_wallet_address,
         seller: listing.seller_wallet_address, // Alias
         isLumioListing: true,
-        attributes: metadata.attributes,
+        attributes: metadata.attributes as any[],
       });
     });
 
@@ -140,7 +140,7 @@ export function useListedNFTsOnly(
         list_id: listing.list_id ?? undefined,
         marketplace_contract: listing.marketplace_contract ?? undefined,
         isLumioListing: false,
-        attributes: metadata.attributes,
+        attributes: metadata.attributes as any[],
         externalListing: { // Add external listing object
           list_id: listing.list_id,
           seller_address: listing.seller_address,

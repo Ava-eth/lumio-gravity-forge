@@ -9,7 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { useAccount } from "wagmi";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { cn } from "@/lib/utils";
-import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle } from "lucide-react";
+import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle, CheckCircle2 } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
 import LaunchpadSwap from "@/components/launchpad/LaunchpadSwap";
@@ -415,8 +415,8 @@ const Launchpad = () => {
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {myLaunches.map((project) => {
-                  const raised = parseFloat(project.amount_raised || '0');
-                  const target = parseFloat(project.funding_goal || '1');
+                  const raised = parseFloat(String((project as any).amount_raised || project.raised_amount || '0'));
+                  const target = parseFloat(String((project as any).funding_goal || project.hard_cap || '1'));
                   const progress = Math.min((raised / target) * 100, 100);
                   const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
                   const isEnded = endTime < Date.now();
@@ -425,9 +425,9 @@ const Launchpad = () => {
                   return (
                     <Card key={project.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                       <div className="relative h-32 bg-gradient-to-br from-primary/20 to-purple-600/20">
-                        {project.logo_url && (
+                        {(project as any).logo_url && (
                           <img
-                            src={project.logo_url}
+                            src={(project as any).logo_url}
                             alt={project.token_name}
                             className="absolute inset-0 w-full h-full object-cover"
                           />
@@ -440,7 +440,7 @@ const Launchpad = () => {
                         {project.is_verified && (
                           <div className="absolute top-2 left-2">
                             <Badge variant="secondary" className="bg-green-500/20 text-green-400">
-                              <CheckCircle className="h-3 w-3 mr-1" />
+                              <CheckCircle2 className="h-3 w-3 mr-1" />
                               Verified
                             </Badge>
                           </div>
@@ -466,10 +466,10 @@ const Launchpad = () => {
                         
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">
-                            {isEnded ? (isFunded ? 'Funded!' : 'Ended') : formatTimeRemaining(endTime)}
+                            {isEnded ? (isFunded ? 'Funded!' : 'Ended') : formatTimeRemaining(String(endTime))}
                           </span>
                           <span className="text-muted-foreground">
-                            {project.contributors_count || 0} contributors
+                            {(project as any).contributors_count || project.participants_count || 0} contributors
                           </span>
                         </div>
                         
@@ -540,26 +540,26 @@ const Launchpad = () => {
             ) : (
               <div className="space-y-4">
                 {myContributions.map((contribution) => {
-                  const project = contribution.launchpad_projects;
+                  const project = (contribution as any).launchpad_projects || (contribution as any).project;
                   if (!project) return null;
                   
-                  const raised = parseFloat(project.amount_raised || '0');
-                  const target = parseFloat(project.funding_goal || '1');
+                  const raised = parseFloat(String(project.amount_raised || project.raised_amount || '0'));
+                  const target = parseFloat(String(project.funding_goal || project.hard_cap || '1'));
                   const progress = Math.min((raised / target) * 100, 100);
                   const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
                   const isEnded = endTime < Date.now();
                   const isFunded = raised >= target;
-                  const contributedAmount = parseFloat(contribution.amount || '0');
-                  const tokensAllocated = parseFloat(contribution.tokens_allocated || '0');
+                  const contributedAmount = parseFloat(String(contribution.amount || '0'));
+                  const tokensAllocated = parseFloat(String(contribution.tokens_allocated || '0'));
                   
                   return (
                     <Card key={contribution.id} className="p-4 hover:shadow-lg transition-shadow">
                       <div className="flex items-center gap-4">
                         {/* Project Logo */}
                         <div className="h-16 w-16 rounded-lg bg-gradient-to-br from-primary/20 to-purple-600/20 flex-shrink-0 overflow-hidden">
-                          {project.logo_url ? (
+                          {project.logo_url || project.token_logo_url ? (
                             <img
-                              src={project.logo_url}
+                              src={project.logo_url || project.token_logo_url}
                               alt={project.token_name}
                               className="w-full h-full object-cover"
                             />
@@ -578,7 +578,7 @@ const Launchpad = () => {
                               {project.status}
                             </Badge>
                             {project.is_verified && (
-                              <CheckCircle className="h-4 w-4 text-green-500" />
+                              <CheckCircle2 className="h-4 w-4 text-green-500" />
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground">${project.token_symbol}</p>
@@ -600,10 +600,10 @@ const Launchpad = () => {
                             <span className="text-muted-foreground">{progress.toFixed(1)}% funded</span>
                           </div>
                           <div className="text-xs text-muted-foreground">
-                            {isEnded ? (isFunded ? 'Successfully Funded' : 'Not Funded') : formatTimeRemaining(endTime)}
+                            {isEnded ? (isFunded ? 'Successfully Funded' : 'Not Funded') : formatTimeRemaining(String(endTime))}
                           </div>
                           <div className="flex gap-2">
-                            {isEnded && isFunded && !contribution.claimed && (
+                            {isEnded && isFunded && !(contribution as any).claimed && (
                               <Button size="sm" variant="default">
                                 Claim Tokens
                               </Button>
