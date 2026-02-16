@@ -539,10 +539,10 @@ export function useLaunchpadStats() {
   });
 
   return {
-    projectCount: projectCount ? Number(projectCount) : 0,
-    totalVolume: totalVolume ? formatEther(totalVolume) : '0',
-    deployFee: deployFee ? formatEther(deployFee) : '2000',
-    presaleFee: presaleFee ? formatEther(presaleFee) : '2000',
+    projectCount: projectCount != null ? Number(projectCount) : 0,
+    totalVolume: totalVolume != null ? formatEther(totalVolume) : '0',
+    deployFee: deployFee != null ? formatEther(deployFee as bigint) : '2000',
+    presaleFee: presaleFee != null ? formatEther(presaleFee as bigint) : '2000',
   };
 }
 
