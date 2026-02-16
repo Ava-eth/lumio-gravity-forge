@@ -137,7 +137,7 @@ const LaunchpadFullLaunch = () => {
     tokenBanner: "",
   });
 
-  const { presaleFee } = useLaunchpadStats();
+  const { presaleFee, deployFee } = useLaunchpadStats();
   const launchFee = presaleFee ?? "0";
 
   const updateConfig = (key: keyof PresaleConfig, value: any) => {
@@ -181,23 +181,30 @@ const LaunchpadFullLaunch = () => {
       reflectionBps: 0,
     };
     
-    // Build presale config
+    // Build presale config matching the contract's PresaleConfig struct
+    // presaleRate = tokens per G in presale = presaleSupply / hardCap
+    // listingRate = tokens per G at listing = presaleSupply / (hardCap * listingPriceRatio)
+    const presaleRate = Number(config.presaleSupply) > 0 && Number(config.hardCap) > 0
+      ? String(Number(config.presaleSupply) / Number(config.hardCap))
+      : config.tokenPrice;
+    const listingRate = config.listingPrice && Number(config.listingPrice) > 0
+      ? String(1 / Number(config.listingPrice))
+      : presaleRate;
+    
     const presaleConfigData = {
-      mode: getLaunchModeValue(config.mode),
       softCap: config.softCap,
       hardCap: config.hardCap,
       minContribution: config.minContribution,
       maxContribution: config.maxContribution,
-      tokenPrice: config.tokenPrice,
-      presaleSupply: config.presaleSupply,
+      presaleRate: presaleRate,
+      listingRate: listingRate,
       startTime: startTimestamp,
       endTime: endTimestamp,
+      liquidityPercent: config.liquidityPercent,
+      liquidityLockDays: config.liquidityLockDuration,
       whitelistEnabled: config.whitelistEnabled,
-      vestingCliff: config.vestingEnabled ? config.vestingCliff : 0,
-      vestingDuration: config.vestingEnabled ? config.vestingDuration : 0,
-      instantReleaseBps: config.vestingEnabled ? config.instantReleasePercent : 100,
-      degenMultiplier: config.mode === "DEGEN" ? config.degenMultiplier : 1,
-      burnUnsold: config.burnUnsold,
+      vestingCliff: config.vestingEnabled ? config.vestingCliff * 86400 : 0,   // days -> seconds
+      vestingDuration: config.vestingEnabled ? config.vestingDuration * 86400 : 0, // days -> seconds
     };
     
     const txHash = await createPresale(tokenConfig, presaleConfigData);
