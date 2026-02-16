@@ -409,9 +409,10 @@ const LaunchpadTokenDeploy = () => {
               <Info className="h-4 w-4" />
               <AlertDescription>
                 Deployment fee: <strong>{deployFee} G</strong>
+                {Number(deployFee) === 0 && <span className="text-xs ml-1">(Free)</span>}
                 <br />
                 <span className="text-xs">
-                  This fee is paid in G tokens and goes to the platform treasury.
+                  This fee is read from the smart contract.
                 </span>
               </AlertDescription>
             </Alert>
