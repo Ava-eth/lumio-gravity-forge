@@ -557,7 +557,7 @@ const Launchpad = () => {
 
   return <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1">
         {/* Mobile Sidebar Toggle */}
         <Button variant="ghost" size="icon" className="fixed bottom-4 left-4 z-50 lg:hidden bg-card shadow-lg border" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
           {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -645,7 +645,7 @@ const Launchpad = () => {
         </aside>
 
         {/* Main Content */}
-        <main className="flex-1 overflow-y-auto">
+        <main className="flex-1 min-w-0">
           <div className="p-4 md:p-6 lg:p-8 max-w-6xl mx-auto">
             {/* Search Bar (visible in projects view) */}
             {activeView === 'projects' && <div className="mb-6 relative">
