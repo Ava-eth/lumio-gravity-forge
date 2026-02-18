@@ -265,7 +265,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                       <CardDescription className="flex items-center gap-2">
                         ${project.token_symbol}
                         {project.is_verified && (
-                          <CheckCircle2 className="h-3.5 w-3.5 text-primary fill-primary/20" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-blue-500 fill-blue-500/20" />
                         )}
                       </CardDescription>
                     </div>

@@ -418,7 +418,7 @@ const Launchpad = () => {
                         </div>
                         {project.is_verified && (
                           <div className="absolute top-2 left-2">
-                            <Badge variant="secondary" className="bg-green-500/20 text-green-400">
+                            <Badge variant="secondary" className="bg-blue-500/20 text-blue-400">
                               <CheckCircle2 className="h-3 w-3 mr-1" />
                               Verified
                             </Badge>
