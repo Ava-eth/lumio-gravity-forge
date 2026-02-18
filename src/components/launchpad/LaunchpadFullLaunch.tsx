@@ -277,42 +277,62 @@ const LaunchpadFullLaunch = () => {
           }
         }
         
+        // Also extract escrow address from ProjectCreated event
+        let escrowAddress: string | undefined;
+        for (const log of receipt.logs) {
+          try {
+            const decoded = decodeEventLog({
+              abi: LAUNCHPAD_FACTORY_ABI,
+              data: log.data,
+              topics: (log as any).topics,
+            });
+            if ((decoded as any).eventName === 'ProjectCreated') {
+              escrowAddress = ((decoded as any).args as any).escrow;
+            }
+          } catch {
+            // Not our event
+          }
+        }
+        
         // Save project to Supabase with chain_project_id
+        const insertData: Record<string, any> = {
+          token_name: config.tokenName,
+          token_symbol: config.tokenSymbol,
+          token_description: config.description,
+          token_logo_url: config.tokenLogo || null,
+          token_banner_url: config.tokenBanner || null,
+          token_address: tokenAddress || null,
+          total_supply: Number(config.totalSupply),
+          tokens_for_sale: Number(config.presaleSupply),
+          mode: config.mode,
+          status: 'pending',
+          soft_cap: Number(config.softCap),
+          hard_cap: Number(config.hardCap),
+          min_contribution: Number(config.minContribution),
+          max_contribution: Number(config.maxContribution),
+          token_price: Number(config.tokenPrice),
+          start_time: config.startTime ? new Date(config.startTime).toISOString() : null,
+          end_time: config.endTime ? new Date(config.endTime).toISOString() : null,
+          vesting_enabled: config.vestingEnabled,
+          vesting_cliff_days: config.vestingEnabled ? config.vestingCliff : null,
+          vesting_duration_days: config.vestingEnabled ? config.vestingDuration : null,
+          tge_unlock_percent: config.vestingEnabled ? config.instantReleasePercent : null,
+          whitelist_enabled: config.whitelistEnabled,
+          listing_price: config.autoListEnabled ? Number(config.listingPrice) : null,
+          liquidity_percent: config.autoListEnabled ? config.liquidityPercent : null,
+          website_url: config.website || null,
+          twitter_url: config.twitter || null,
+          telegram_url: config.telegram || null,
+          discord_url: config.discord || null,
+          creator_wallet: address.toLowerCase(),
+          factory_address: LAUNCHPAD_FACTORY_ADDRESS,
+          escrow_address: escrowAddress || null,
+          chain_project_id: chainProjectId ?? null,
+        };
+
         const { data: project, error: dbError } = await supabase
           .from('launchpad_projects')
-          .insert({
-            token_name: config.tokenName,
-            token_symbol: config.tokenSymbol,
-            token_description: config.description,
-            token_logo_url: config.tokenLogo || null,
-            token_banner_url: config.tokenBanner || null,
-            token_address: tokenAddress || null,
-            total_supply: Number(config.totalSupply),
-            tokens_for_sale: Number(config.presaleSupply),
-            mode: config.mode,
-            status: config.startTime && new Date(config.startTime).getTime() > Date.now() ? 'upcoming' : 'live',
-            soft_cap: Number(config.softCap),
-            hard_cap: Number(config.hardCap),
-            min_contribution: Number(config.minContribution),
-            max_contribution: Number(config.maxContribution),
-            token_price: Number(config.tokenPrice),
-            start_time: config.startTime ? new Date(config.startTime).toISOString() : null,
-            end_time: config.endTime ? new Date(config.endTime).toISOString() : null,
-            vesting_enabled: config.vestingEnabled,
-            vesting_cliff_days: config.vestingEnabled ? config.vestingCliff : null,
-            vesting_duration_days: config.vestingEnabled ? config.vestingDuration : null,
-            tge_unlock_percent: config.vestingEnabled ? config.instantReleasePercent : null,
-            whitelist_enabled: config.whitelistEnabled,
-            listing_price: config.autoListEnabled ? Number(config.listingPrice) : null,
-            liquidity_percent: config.autoListEnabled ? config.liquidityPercent : null,
-            website_url: config.website || null,
-            twitter_url: config.twitter || null,
-            telegram_url: config.telegram || null,
-            discord_url: config.discord || null,
-            creator_wallet: address.toLowerCase(),
-            factory_address: LAUNCHPAD_FACTORY_ADDRESS,
-            escrow_address: txHash,
-          })
+          .insert(insertData as any)
           .select()
           .single();
           
