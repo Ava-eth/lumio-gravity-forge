@@ -653,6 +653,31 @@ const LaunchpadProjectDetail = () => {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+                      {/* Launch Type */}
+                      <div className="p-3 rounded-lg border border-primary/30 bg-primary/10 text-center">
+                        {getModeIcon(project.mode)}
+                        <p className="text-sm font-medium mt-1">Type</p>
+                        <p className="text-xs text-muted-foreground">{project.mode.replace("_", " ")}</p>
+                      </div>
+                      {/* Verified */}
+                      <div className={cn(
+                        "p-3 rounded-lg border text-center",
+                        project.is_verified ? "border-green-500/30 bg-green-500/10" : "border-border"
+                      )}>
+                        <Check className={cn("h-5 w-5 mx-auto mb-1", project.is_verified ? "text-green-500" : "text-muted-foreground")} />
+                        <p className="text-sm font-medium">Verified</p>
+                        <p className="text-xs text-muted-foreground">{project.is_verified ? "Yes" : "No"}</p>
+                      </div>
+                      {/* KYC */}
+                      <div className={cn(
+                        "p-3 rounded-lg border text-center",
+                        galxeCheck?.verified ? "border-purple-500/30 bg-purple-500/10" : "border-border"
+                      )}>
+                        <Users className={cn("h-5 w-5 mx-auto mb-1", galxeCheck?.verified ? "text-purple-500" : "text-muted-foreground")} />
+                        <p className="text-sm font-medium">KYC</p>
+                        <p className="text-xs text-muted-foreground">{galxeCheck?.verified ? "Galxe Verified" : "Not Verified"}</p>
+                      </div>
+                      {/* Vesting */}
                       <div className={cn(
                         "p-3 rounded-lg border text-center",
                         project.vesting_enabled ? "border-green-500/30 bg-green-500/10" : "border-border"
@@ -666,6 +691,7 @@ const LaunchpadProjectDetail = () => {
                           {project.vesting_enabled ? `${project.tge_unlock_percent || 0}% TGE` : "Disabled"}
                         </p>
                       </div>
+                      {/* Whitelist */}
                       <div className={cn(
                         "p-3 rounded-lg border text-center",
                         project.whitelist_enabled ? "border-blue-500/30 bg-blue-500/10" : "border-border"
@@ -679,6 +705,7 @@ const LaunchpadProjectDetail = () => {
                           {project.whitelist_enabled ? "Required" : "Public"}
                         </p>
                       </div>
+                      {/* Auto-List */}
                       <div className={cn(
                         "p-3 rounded-lg border text-center",
                         project.listing_price ? "border-purple-500/30 bg-purple-500/10" : "border-border"

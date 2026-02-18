@@ -272,7 +272,6 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                   </div>
                   <div className="flex flex-col items-end gap-1">
                     {getStatusBadge(project)}
-                    {getModeBadge(project.mode)}
                   </div>
                 </div>
               </CardHeader>
@@ -358,6 +357,13 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
 
                 {/* Features */}
                 <div className="flex gap-2 flex-wrap">
+                  <Badge variant="secondary" className="text-xs">
+                    {project.mode === "DEGEN" && <Flame className="h-3 w-3 mr-0.5" />}
+                    {project.mode.replace("_", " ")}
+                  </Badge>
+                  {project.is_verified && (
+                    <Badge variant="secondary" className="text-xs">Verified</Badge>
+                  )}
                   {project.vesting_enabled && (
                     <Badge variant="secondary" className="text-xs">Vesting</Badge>
                   )}
