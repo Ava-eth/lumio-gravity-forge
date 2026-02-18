@@ -15,8 +15,8 @@ import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { cn } from "@/lib/utils";
 import { InfoTip } from "@/components/ui/info-tip";
 import { TransactionProgress } from "@/components/ui/transaction-progress";
-import { 
-  Rocket, 
+import {
+  Rocket,
   ExternalLink,
   Globe,
   Clock,
@@ -38,8 +38,8 @@ import {
   Loader2,
   Gift,
   RefreshCw,
-  Star
-} from "lucide-react";
+  Star, CircleCheckBig } from
+"lucide-react";
 import VerifiedBadge from "@/components/ui/verified-badge";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
@@ -55,7 +55,7 @@ import { toast } from "sonner";
 import { parseEther } from "viem";
 
 const LaunchpadProjectDetail = () => {
-  const { id } = useParams<{ id: string }>();
+  const { id } = useParams<{id: string;}>();
   const navigate = useNavigate();
   const { address, isConnected } = useAccount();
   const [contributionAmount, setContributionAmount] = useState("");
@@ -64,19 +64,19 @@ const LaunchpadProjectDetail = () => {
   const [depositLoading, setDepositLoading] = useState(false);
   const [approveLoading, setApproveLoading] = useState(false);
   const [showDepositReminder, setShowDepositReminder] = useState(false);
-  
+
   // Enable launchpad event listeners for real-time updates
   useLaunchpadEventListener();
-  
+
   const { data: project, isLoading, error, refetch: refetchProject } = useLaunchpadProject(id);
   const { data: galxeCheck } = useGalxePassportCheck(project?.creator_wallet);
   const { data: userContributions, refetch: refetchContributions } = useUserLaunchpadContributions(address);
   const { usdPrice: gPrice } = useGTokenPrice();
-  
+
   // Contract hooks
-  const { 
-    contribute, 
-    claimTokens, 
+  const {
+    contribute,
+    claimTokens,
     requestRefund,
     depositTokensToEscrow,
     startPresale,
@@ -86,10 +86,10 @@ const LaunchpadProjectDetail = () => {
     isSuccess: transactionSuccess,
     hash: transactionHash
   } = useLaunchpadFactory();
-  
+
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
-  
+
   // Track which action is in progress
   const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | null>(null);
   const isContributing = activeAction === 'contribute' && (isTransactionPending || isTransactionConfirming);
@@ -97,7 +97,7 @@ const LaunchpadProjectDetail = () => {
   const isRefunding = activeAction === 'refund' && (isTransactionPending || isTransactionConfirming);
   const isStartingPresale = activeAction === 'startPresale' && (isTransactionPending || isTransactionConfirming);
   const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
-  
+
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
@@ -107,9 +107,9 @@ const LaunchpadProjectDetail = () => {
     address as `0x${string}` | undefined
   );
   const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
-  
-  const userContribution = userContributions?.find(c => c.project_id === id);
-  
+
+  const userContribution = userContributions?.find((c) => c.project_id === id);
+
   // Creator check & escrow info
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
@@ -119,28 +119,28 @@ const LaunchpadProjectDetail = () => {
     hasChainId ? Number(chainProjectId) : undefined
   );
   const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
-  
+
   // Check on-chain presale status
   const onChainStatusPending = onChainProject?.status === 0; // ProjectStatus.PENDING
   const onChainStatusActive = onChainProject?.status === 1; // ProjectStatus.PRESALE_ACTIVE
-  
+
   // Use on-chain raised amount when available, fallback to Supabase
-  const effectiveRaised = onChainProject ? Number(onChainProject.totalRaised) : (project?.raised_amount || 0);
-  const effectiveParticipants = onChainProject ? onChainProject.participants : (project?.participants_count || 0);
-  const effectiveProgress = project?.hard_cap && project.hard_cap > 0 
-    ? Math.min((effectiveRaised / project.hard_cap) * 100, 100) 
-    : 0;
-  
+  const effectiveRaised = onChainProject ? Number(onChainProject.totalRaised) : project?.raised_amount || 0;
+  const effectiveParticipants = onChainProject ? onChainProject.participants : project?.participants_count || 0;
+  const effectiveProgress = project?.hard_cap && project.hard_cap > 0 ?
+  Math.min(effectiveRaised / project.hard_cap * 100, 100) :
+  0;
+
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
   const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
   const canClaim = isPresaleEnded && isFunded && onChainContribution > 0n;
   const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n;
-  
+
   // Handle contribution
   const handleContribute = async () => {
     if (!hasChainId || !contributionAmount) return;
-    
+
     try {
       setActiveAction('contribute');
       await contribute(Number(chainProjectId), contributionAmount);
@@ -150,7 +150,7 @@ const LaunchpadProjectDetail = () => {
       setActiveAction(null);
     }
   };
-  
+
   // Handle start presale (activate on-chain)
   const handleStartPresale = async () => {
     if (!hasChainId) return;
@@ -165,11 +165,11 @@ const LaunchpadProjectDetail = () => {
       setActiveAction(null);
     }
   };
-  
+
   // Handle claim tokens
   const handleClaim = async () => {
     if (!hasChainId) return;
-    
+
     try {
       setActiveAction('claim');
       await claimTokens(Number(chainProjectId));
@@ -179,11 +179,11 @@ const LaunchpadProjectDetail = () => {
       setActiveAction(null);
     }
   };
-  
+
   // Handle refund
   const handleRefund = async () => {
     if (!hasChainId) return;
-    
+
     try {
       setActiveAction('refund');
       await requestRefund(Number(chainProjectId));
@@ -209,22 +209,22 @@ const LaunchpadProjectDetail = () => {
 
   // ERC20 ABI for approve
   const ERC20_APPROVE_ABI = [
-    {
-      inputs: [{ name: 'spender', type: 'address' }, { name: 'amount', type: 'uint256' }],
-      name: 'approve',
-      outputs: [{ name: '', type: 'bool' }],
-      stateMutability: 'nonpayable',
-      type: 'function',
-    },
-  ] as const;
+  {
+    inputs: [{ name: 'spender', type: 'address' }, { name: 'amount', type: 'uint256' }],
+    name: 'approve',
+    outputs: [{ name: '', type: 'bool' }],
+    stateMutability: 'nonpayable',
+    type: 'function'
+  }] as
+  const;
 
   // Handle approve + deposit tokens to escrow
   const handleDepositTokens = async () => {
     if (!hasChainId || !project?.token_address || !writeContractAsync || !publicClient) return;
-    
+
     const amount = requiredTokens; // deposit full required amount
     if (Number(amount) <= 0) return;
-    
+
     try {
       setApproveLoading(true);
       // Step 1: Approve factory to spend tokens
@@ -232,17 +232,17 @@ const LaunchpadProjectDetail = () => {
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)],
+        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)]
       });
-      
+
       toast.success("Approval submitted, waiting for confirmation...");
       await publicClient.waitForTransactionReceipt({ hash: approveTx });
       setApproveLoading(false);
-      
+
       // Step 2: Deposit tokens to escrow
       setDepositLoading(true);
       await depositTokensToEscrow(chainProjectId, amount);
-      
+
       toast.success("Tokens deposited to escrow!");
       refetchRequired();
       refetchEscrow();
@@ -254,13 +254,13 @@ const LaunchpadProjectDetail = () => {
       setDepositLoading(false);
     }
   };
-  
+
   // Transaction progress action label
   const txProgressLabel = activeAction === 'contribute' ? 'Contributing' :
-    activeAction === 'claim' ? 'Claiming Tokens' :
-    activeAction === 'refund' ? 'Processing Refund' :
-    activeAction === 'startPresale' ? 'Activating Presale' :
-    activeAction === 'withdraw' ? 'Withdrawing Funds' : 'Transaction';
+  activeAction === 'claim' ? 'Claiming Tokens' :
+  activeAction === 'refund' ? 'Processing Refund' :
+  activeAction === 'startPresale' ? 'Activating Presale' :
+  activeAction === 'withdraw' ? 'Withdrawing Funds' : 'Transaction';
 
   // Refetch data after successful transactions
   useEffect(() => {
@@ -277,11 +277,11 @@ const LaunchpadProjectDetail = () => {
       );
     }
   }, [transactionSuccess, activeAction, refetchProject, refetchContributions]);
-  
+
   // Show deposit reminder for creator when presale is live/upcoming but tokens not deposited
   useEffect(() => {
-    if (isCreator && hasChainId && !tokensFullyDeposited && 
-        (project?.status === "live" || project?.status === "upcoming")) {
+    if (isCreator && hasChainId && !tokensFullyDeposited && (
+    project?.status === "live" || project?.status === "upcoming")) {
       // Small delay so the page renders first
       const timer = setTimeout(() => setShowDepositReminder(true), 1000);
       return () => clearTimeout(timer);
@@ -291,11 +291,11 @@ const LaunchpadProjectDetail = () => {
   // Calculate time remaining
   const getTimeStatus = () => {
     if (!project?.start_time || !project?.end_time) return null;
-    
+
     const now = new Date();
     const start = new Date(project.start_time);
     const end = new Date(project.end_time);
-    
+
     if (project.status === "upcoming" || now < start) {
       return { label: "Starts in", value: formatDistanceToNow(start, { addSuffix: false }) };
     } else if (project.status === "live" || now < end) {
@@ -303,39 +303,39 @@ const LaunchpadProjectDetail = () => {
     }
     return { label: "Ended", value: formatDistanceToNow(end, { addSuffix: true }) };
   };
-  
+
   const timeStatus = getTimeStatus();
-  
+
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     setCopied(true);
     toast.success("Copied to clipboard");
     setTimeout(() => setCopied(false), 2000);
   };
-  
+
   const formatValue = (value: number, prefix = "") => {
     if (value >= 1_000_000_000) return `${prefix}${(value / 1_000_000_000).toFixed(2)}B`;
     if (value >= 1_000_000) return `${prefix}${(value / 1_000_000).toFixed(2)}M`;
     if (value >= 1_000) return `${prefix}${(value / 1_000).toFixed(2)}K`;
     return `${prefix}${value.toLocaleString()}`;
   };
-  
+
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "live": return "bg-green-500/20 text-green-500 border-green-500/30";
-      case "upcoming": return "bg-blue-500/20 text-blue-500 border-blue-500/30";
-      case "ended": return "bg-gray-500/20 text-gray-400 border-gray-500/30";
-      case "cancelled": return "bg-red-500/20 text-red-500 border-red-500/30";
-      default: return "bg-yellow-500/20 text-yellow-500 border-yellow-500/30";
+      case "live":return "bg-green-500/20 text-green-500 border-green-500/30";
+      case "upcoming":return "bg-blue-500/20 text-blue-500 border-blue-500/30";
+      case "ended":return "bg-gray-500/20 text-gray-400 border-gray-500/30";
+      case "cancelled":return "bg-red-500/20 text-red-500 border-red-500/30";
+      default:return "bg-yellow-500/20 text-yellow-500 border-yellow-500/30";
     }
   };
-  
+
   const getModeIcon = (mode: string) => {
     switch (mode) {
-      case "PRESALE": return <Rocket className="h-4 w-4" />;
-      case "DEGEN": return <Flame className="h-4 w-4" />;
-      case "FAIR_LAUNCH": return <Users className="h-4 w-4" />;
-      default: return <Coins className="h-4 w-4" />;
+      case "PRESALE":return <Rocket className="h-4 w-4" />;
+      case "DEGEN":return <Flame className="h-4 w-4" />;
+      case "FAIR_LAUNCH":return <Users className="h-4 w-4" />;
+      default:return <Coins className="h-4 w-4" />;
     }
   };
 
@@ -354,10 +354,10 @@ const LaunchpadProjectDetail = () => {
           </div>
         </div>
         <Footer />
-      </div>
-    );
+      </div>);
+
   }
-  
+
   if (error || !project) {
     return (
       <div className="min-h-screen bg-background">
@@ -374,8 +374,8 @@ const LaunchpadProjectDetail = () => {
           </Button>
         </div>
         <Footer />
-      </div>
-    );
+      </div>);
+
   }
 
   return (
@@ -416,22 +416,22 @@ const LaunchpadProjectDetail = () => {
 
       <Navbar />
       {/* Banner */}
-      <div 
+      <div
         className="relative h-48 md:h-64 bg-gradient-to-r from-primary/20 to-primary/5 overflow-hidden"
         style={project.token_banner_url ? {
           backgroundImage: `url(${project.token_banner_url})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center'
-        } : undefined}
-      >
+        } : undefined}>
+
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
         <div className="container mx-auto px-4 h-full flex items-end pb-6">
-          <Button 
-            variant="ghost" 
-            size="sm" 
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => navigate("/launchpad")}
-            className="absolute top-4 left-4 bg-background/50 backdrop-blur-sm"
-          >
+            className="absolute top-4 left-4 bg-background/50 backdrop-blur-sm">
+
             <ChevronLeft className="h-4 w-4 mr-1" />
             Back
           </Button>
@@ -460,12 +460,12 @@ const LaunchpadProjectDetail = () => {
                     {project.token_name}
                     {project.is_verified && <VerifiedBadge size="lg" />}
                   </h1>
-                  {project.status === "live" && (
-                    <Badge className={getStatusColor(project.status)}>
+                  {project.status === "live" &&
+                  <Badge className={getStatusColor(project.status)}>
                       <span className="h-1.5 w-1.5 rounded-full bg-current mr-1.5 animate-pulse" />
                       LIVE
                     </Badge>
-                  )}
+                  }
                 </div>
                 
                 <p className="text-muted-foreground mb-4 max-w-2xl">
@@ -474,43 +474,43 @@ const LaunchpadProjectDetail = () => {
                 
                 {/* Socials */}
                 <div className="flex flex-wrap items-center gap-2">
-                  {project.website_url && (
-                    <Button variant="outline" size="sm" asChild>
+                  {project.website_url &&
+                  <Button variant="outline" size="sm" asChild>
                       <a href={project.website_url} target="_blank" rel="noopener noreferrer">
                         <Globe className="h-4 w-4 mr-1" />
                         Website
                       </a>
                     </Button>
-                  )}
-                  {project.twitter_url && (
-                    <Button variant="outline" size="sm" asChild>
+                  }
+                  {project.twitter_url &&
+                  <Button variant="outline" size="sm" asChild>
                       <a href={project.twitter_url} target="_blank" rel="noopener noreferrer">
                         <Twitter className="h-4 w-4 mr-1" />
                         Twitter
                       </a>
                     </Button>
-                  )}
-                  {project.telegram_url && (
-                    <Button variant="outline" size="sm" asChild>
+                  }
+                  {project.telegram_url &&
+                  <Button variant="outline" size="sm" asChild>
                       <a href={project.telegram_url} target="_blank" rel="noopener noreferrer">
                         <FaTelegram className="h-4 w-4 mr-1" />
                         Telegram
                       </a>
                     </Button>
-                  )}
-                  {project.discord_url && (
-                    <Button variant="outline" size="sm" asChild>
+                  }
+                  {project.discord_url &&
+                  <Button variant="outline" size="sm" asChild>
                       <a href={project.discord_url} target="_blank" rel="noopener noreferrer">
                         <FaDiscord className="h-4 w-4 mr-1" />
                         Discord
                       </a>
                     </Button>
-                  )}
-                  <Button 
-                    variant="outline" 
+                  }
+                  <Button
+                    variant="outline"
                     size="sm"
-                    onClick={() => copyToClipboard(window.location.href)}
-                  >
+                    onClick={() => copyToClipboard(window.location.href)}>
+
                     {copied ? <Check className="h-4 w-4 mr-1" /> : <Share2 className="h-4 w-4 mr-1" />}
                     Share
                   </Button>
@@ -518,12 +518,12 @@ const LaunchpadProjectDetail = () => {
               </div>
               
               {/* Time Status */}
-              {timeStatus && (
-                <div className="text-right">
+              {timeStatus &&
+              <div className="text-right">
                   <p className="text-sm text-muted-foreground">{timeStatus.label}</p>
                   <p className="text-xl font-bold text-primary">{timeStatus.value}</p>
                 </div>
-              )}
+              }
             </div>
           </CardContent>
         </Card>
@@ -627,18 +627,18 @@ const LaunchpadProjectDetail = () => {
                       <div className="p-4 rounded-lg bg-muted/50">
                         <p className="text-sm text-muted-foreground mb-1">Start Time</p>
                         <p className="font-semibold">
-                          {project.start_time 
-                            ? format(new Date(project.start_time), "PPP 'at' p")
-                            : "TBA"
+                          {project.start_time ?
+                          format(new Date(project.start_time), "PPP 'at' p") :
+                          "TBA"
                           }
                         </p>
                       </div>
                       <div className="p-4 rounded-lg bg-muted/50">
                         <p className="text-sm text-muted-foreground mb-1">End Time</p>
                         <p className="font-semibold">
-                          {project.end_time 
-                            ? format(new Date(project.end_time), "PPP 'at' p")
-                            : "TBA"
+                          {project.end_time ?
+                          format(new Date(project.end_time), "PPP 'at' p") :
+                          "TBA"
                           }
                         </p>
                       </div>
@@ -742,12 +742,12 @@ const LaunchpadProjectDetail = () => {
                           <code className="bg-muted px-2 py-0.5 rounded text-xs">
                             {project.creator_wallet.slice(0, 6)}...{project.creator_wallet.slice(-4)}
                           </code>
-                          <Button 
-                            variant="ghost" 
-                            size="sm" 
+                          <Button
+                            variant="ghost"
+                            size="sm"
                             className="h-6 w-6 p-0"
-                            onClick={() => copyToClipboard(project.creator_wallet)}
-                          >
+                            onClick={() => copyToClipboard(project.creator_wallet)}>
+
                             <Copy className="h-3 w-3" />
                           </Button>
                         </div>
@@ -765,12 +765,12 @@ const LaunchpadProjectDetail = () => {
                             {project.reputation_score}/100
                           </Badge>
                         </div>
-                        {galxeCheck?.verified && (
-                          <Badge className="mt-1 bg-purple-500/20 text-purple-500 border-purple-500/30">
-                            <AlertTriangle className="h-3 w-3 mr-1" />
+                        {galxeCheck?.verified &&
+                        <Badge className="mt-1 bg-purple-500/20 text-purple-500 border-purple-500/30">
+                            <CircleCheckBig className="h-3 w-3 mr-1" />
                             Galxe KYC Verified
                           </Badge>
-                        )}
+                        }
                       </div>
                     </div>
                   </CardContent>
@@ -795,13 +795,13 @@ const LaunchpadProjectDetail = () => {
                         <p className="text-sm text-muted-foreground">For Sale</p>
                         <p className="text-xl font-bold">{formatValue(project.tokens_for_sale)}</p>
                         <p className="text-xs text-muted-foreground">
-                          {((project.tokens_for_sale / project.total_supply) * 100).toFixed(1)}% of supply
+                          {(project.tokens_for_sale / project.total_supply * 100).toFixed(1)}% of supply
                         </p>
                       </div>
                     </div>
                     
-                    {project.vesting_enabled && (
-                      <div className="p-4 rounded-lg border">
+                    {project.vesting_enabled &&
+                    <div className="p-4 rounded-lg border">
                         <h4 className="font-semibold mb-3 flex items-center gap-2">
                           <Lock className="h-4 w-4 text-primary" />
                           Vesting Schedule
@@ -822,10 +822,10 @@ const LaunchpadProjectDetail = () => {
                           </div>
                         </div>
                       </div>
-                    )}
+                    }
                     
-                    {project.liquidity_percent && (
-                      <div className="p-4 rounded-lg border">
+                    {project.liquidity_percent &&
+                    <div className="p-4 rounded-lg border">
                         <h4 className="font-semibold mb-2 flex items-center gap-1">
                           Liquidity
                           <InfoTip>Percentage of raised funds that will be locked in a liquidity pool to ensure trading availability after launch.</InfoTip>
@@ -834,23 +834,23 @@ const LaunchpadProjectDetail = () => {
                           {project.liquidity_percent}% of raised funds will be added to liquidity
                         </p>
                       </div>
-                    )}
+                    }
                   </CardContent>
                 </Card>
               </TabsContent>
               
               <TabsContent value="chart" className="mt-6">
-                <LaunchpadChart 
-                  projectId={id || ''} 
+                <LaunchpadChart
+                  projectId={id || ''}
                   hardCap={project?.hard_cap || 0}
                   softCap={project?.soft_cap || 0}
-                  currentRaised={effectiveRaised}
-                />
+                  currentRaised={effectiveRaised} />
+
               </TabsContent>
               
               {/* Creator Manage Tab */}
-              {isCreator && (
-                <TabsContent value="manage" className="mt-6 space-y-6">
+              {isCreator &&
+              <TabsContent value="manage" className="mt-6 space-y-6">
                   <Card>
                     <CardHeader>
                       <CardTitle className="text-lg flex items-center gap-2">
@@ -880,8 +880,8 @@ const LaunchpadProjectDetail = () => {
                       </div>
 
                       {/* Escrow balances (only if chain ID exists) */}
-                      {hasChainId && (
-                        <div className="p-4 rounded-lg border bg-muted/30">
+                      {hasChainId &&
+                    <div className="p-4 rounded-lg border bg-muted/30">
                           <h4 className="font-semibold mb-3 flex items-center gap-2">
                             <Coins className="h-4 w-4 text-primary" />
                             Escrow Balances
@@ -897,36 +897,36 @@ const LaunchpadProjectDetail = () => {
                               <p className="font-bold">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</p>
                             </div>
                           </div>
-                          <Progress value={Number(requiredTokens) > 0 ? (Number(depositedTokens) / Number(requiredTokens)) * 100 : 0} className="h-2 mt-3" />
-                          {tokensFullyDeposited ? (
-                            <p className="text-xs text-green-500 mt-2 flex items-center gap-1"><Check className="h-3 w-3" /> Fully deposited</p>
-                          ) : (
-                            <p className="text-xs text-yellow-500 mt-2 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Tokens not fully deposited</p>
-                          )}
+                          <Progress value={Number(requiredTokens) > 0 ? Number(depositedTokens) / Number(requiredTokens) * 100 : 0} className="h-2 mt-3" />
+                          {tokensFullyDeposited ?
+                      <p className="text-xs text-green-500 mt-2 flex items-center gap-1"><Check className="h-3 w-3" /> Fully deposited</p> :
+
+                      <p className="text-xs text-yellow-500 mt-2 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Tokens not fully deposited</p>
+                      }
                         </div>
-                      )}
+                    }
 
                       {/* Start Presale button - shown when on-chain status is PENDING */}
-                      {hasChainId && onChainStatusPending && tokensFullyDeposited && (
-                        <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5">
+                      {hasChainId && onChainStatusPending && tokensFullyDeposited &&
+                    <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5">
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-amber-500">
                             <Rocket className="h-4 w-4" />
                             Presale Not Active On-Chain
                             <InfoTip>The contract status is PENDING. You need to activate it so contributors can send funds.</InfoTip>
                           </h4>
-                          <Button 
-                            onClick={handleStartPresale} 
-                            disabled={isStartingPresale}
-                            className="w-full"
-                          >
-                            {isStartingPresale ? (
-                              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Activating...</>
-                            ) : (
-                              <><Rocket className="h-4 w-4 mr-2" /> Start Presale On-Chain</>
-                            )}
+                          <Button
+                        onClick={handleStartPresale}
+                        disabled={isStartingPresale}
+                        className="w-full">
+
+                            {isStartingPresale ?
+                        <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Activating...</> :
+
+                        <><Rocket className="h-4 w-4 mr-2" /> Start Presale On-Chain</>
+                        }
                           </Button>
                         </div>
-                      )}
+                    }
 
                       {/* Raise stats */}
                       <div className="p-4 rounded-lg border bg-muted/30">
@@ -948,8 +948,8 @@ const LaunchpadProjectDetail = () => {
                       </div>
 
                       {/* Creator Withdraw Raised Funds */}
-                      {hasChainId && isPresaleEnded && isFunded && (
-                        <div className="p-4 rounded-lg border border-green-500/30 bg-green-500/5">
+                      {hasChainId && isPresaleEnded && isFunded &&
+                    <div className="p-4 rounded-lg border border-green-500/30 bg-green-500/5">
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-green-500">
                             <Coins className="h-4 w-4" />
                             Withdraw Raised Funds
@@ -958,41 +958,41 @@ const LaunchpadProjectDetail = () => {
                           <p className="text-sm text-muted-foreground mb-3">
                             Withdrawable: {formatValue(effectiveRaised * (1 - (project?.liquidity_percent || 0) / 100))} G
                           </p>
-                          <Button 
-                            onClick={handleWithdrawFunds} 
-                            disabled={isWithdrawing}
-                            className="w-full"
-                          >
-                            {isWithdrawing ? (
-                              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Withdrawing...</>
-                            ) : (
-                              <><Coins className="h-4 w-4 mr-2" /> Withdraw Funds</>
-                            )}
+                          <Button
+                        onClick={handleWithdrawFunds}
+                        disabled={isWithdrawing}
+                        className="w-full">
+
+                            {isWithdrawing ?
+                        <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Withdrawing...</> :
+
+                        <><Coins className="h-4 w-4 mr-2" /> Withdraw Funds</>
+                        }
                           </Button>
                         </div>
-                      )}
+                    }
 
-                      {!hasChainId && (
-                        <div className="p-4 rounded-lg border border-yellow-500/30 bg-yellow-500/5">
+                      {!hasChainId &&
+                    <div className="p-4 rounded-lg border border-yellow-500/30 bg-yellow-500/5">
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-yellow-500">
                             <AlertTriangle className="h-4 w-4" />
                             Action Required
                             <InfoTip>The on-chain project ID is missing. Contact support to recover it from your creation transaction hash.</InfoTip>
                           </h4>
                         </div>
-                      )}
+                    }
                     </CardContent>
                   </Card>
                 </TabsContent>
-              )}
+              }
             </Tabs>
           </div>
           
           {/* Right - Contribution Widget */}
           <div className="space-y-6">
             {/* Creator: Missing Chain ID Warning */}
-            {isCreator && !hasChainId && (
-              <Card className="border-yellow-500/50 bg-yellow-500/5">
+            {isCreator && !hasChainId &&
+            <Card className="border-yellow-500/50 bg-yellow-500/5">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 text-yellow-500" />
@@ -1010,11 +1010,11 @@ const LaunchpadProjectDetail = () => {
                   </div>
                 </CardContent>
               </Card>
-            )}
+            }
 
             {/* Creator Deposit Card */}
-            {isCreator && chainProjectId !== undefined && chainProjectId !== null && !tokensFullyDeposited && (
-              <Card className="border-primary/50" data-deposit-card>
+            {isCreator && chainProjectId !== undefined && chainProjectId !== null && !tokensFullyDeposited &&
+            <Card className="border-primary/50" data-deposit-card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Coins className="h-5 w-5 text-primary" />
@@ -1032,38 +1032,38 @@ const LaunchpadProjectDetail = () => {
                       <span className="text-muted-foreground">Deposited</span>
                       <span className="font-medium">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</span>
                     </div>
-                    <Progress value={Number(requiredTokens) > 0 ? (Number(depositedTokens) / Number(requiredTokens)) * 100 : 0} className="h-2" />
+                    <Progress value={Number(requiredTokens) > 0 ? Number(depositedTokens) / Number(requiredTokens) * 100 : 0} className="h-2" />
                   </div>
-                  <Button 
-                    className="w-full" 
-                    size="lg"
-                    onClick={handleDepositTokens}
-                    disabled={approveLoading || depositLoading}
-                  >
-                    {approveLoading ? (
-                      <>
+                  <Button
+                  className="w-full"
+                  size="lg"
+                  onClick={handleDepositTokens}
+                  disabled={approveLoading || depositLoading}>
+
+                    {approveLoading ?
+                  <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Approving...
-                      </>
-                    ) : depositLoading ? (
-                      <>
+                      </> :
+                  depositLoading ?
+                  <>
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Depositing...
-                      </>
-                    ) : (
-                      <>
+                      </> :
+
+                  <>
                         <Coins className="h-4 w-4 mr-2" />
                         Approve & Deposit Tokens
                       </>
-                    )}
+                  }
                   </Button>
                 </CardContent>
               </Card>
-            )}
+            }
 
             {/* Creator: Tokens Deposited Confirmation */}
-            {isCreator && tokensFullyDeposited && (
-              <Card className="border-green-500/30">
+            {isCreator && tokensFullyDeposited &&
+            <Card className="border-green-500/30">
                 <CardContent className="p-4">
                   <div className="flex items-center gap-2 text-green-500">
                     <Check className="h-5 w-5" />
@@ -1074,7 +1074,7 @@ const LaunchpadProjectDetail = () => {
                   </p>
                 </CardContent>
               </Card>
-            )}
+            }
 
             <Card className="sticky top-4">
               <CardHeader>
@@ -1085,20 +1085,20 @@ const LaunchpadProjectDetail = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 {/* Transaction Progress */}
-                {activeAction && (
-                  <TransactionProgress
-                    isPending={isTransactionPending}
-                    isConfirming={isTransactionConfirming}
-                    isSuccess={transactionSuccess}
-                    hash={transactionHash}
-                    label={txProgressLabel}
-                    onComplete={() => setActiveAction(null)}
-                  />
-                )}
-                {project.status === "live" ? (
+                {activeAction &&
+                <TransactionProgress
+                  isPending={isTransactionPending}
+                  isConfirming={isTransactionConfirming}
+                  isSuccess={transactionSuccess}
+                  hash={transactionHash}
+                  label={txProgressLabel}
+                  onComplete={() => setActiveAction(null)} />
+
+                }
+                {project.status === "live" ?
+                <>
+                    {isConnected ?
                   <>
-                    {isConnected ? (
-                      <>
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">Amount (G)</span>
@@ -1107,182 +1107,182 @@ const LaunchpadProjectDetail = () => {
                             </span>
                           </div>
                           <Input
-                            type="number"
-                            placeholder="Enter amount"
-                            value={contributionAmount}
-                            onChange={(e) => setContributionAmount(e.target.value)}
-                            min={project.min_contribution}
-                            max={project.max_contribution || undefined}
-                            disabled={isContributing}
-                          />
-                          {contributionAmount && (
-                            <p className="text-sm text-muted-foreground">
+                        type="number"
+                        placeholder="Enter amount"
+                        value={contributionAmount}
+                        onChange={(e) => setContributionAmount(e.target.value)}
+                        min={project.min_contribution}
+                        max={project.max_contribution || undefined}
+                        disabled={isContributing} />
+
+                          {contributionAmount &&
+                      <p className="text-sm text-muted-foreground">
                               You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
                             </p>
-                          )}
+                      }
                         </div>
                         
-                        <Button 
-                          className="w-full" 
-                          size="lg"
-                          onClick={handleContribute}
-                          disabled={isContributing || !contributionAmount || Number(contributionAmount) <= 0 || !hasChainId}
-                        >
-                          {isContributing ? (
-                            <>
+                        <Button
+                      className="w-full"
+                      size="lg"
+                      onClick={handleContribute}
+                      disabled={isContributing || !contributionAmount || Number(contributionAmount) <= 0 || !hasChainId}>
+
+                          {isContributing ?
+                      <>
                               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                               Contributing...
-                            </>
-                          ) : (
-                            <>
+                            </> :
+
+                      <>
                               <Rocket className="h-4 w-4 mr-2" />
                               Contribute
                             </>
-                          )}
+                      }
                         </Button>
                         
                         {/* User's contribution from database */}
-                        {userContribution && (
-                          <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
+                        {userContribution &&
+                    <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
                             <p className="text-sm font-medium">Your Contribution</p>
                             <p className="text-lg font-bold">{userContribution.amount} G</p>
                             <p className="text-xs text-muted-foreground">
                               ≈ {formatValue(userContribution.tokens_allocated)} {project.token_symbol}
                             </p>
                           </div>
-                        )}
+                    }
                         
                         {/* On-chain contribution info */}
-                        {onChainContribution && onChainContribution > 0n && (
-                          <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30">
+                        {onChainContribution && onChainContribution > 0n &&
+                    <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30">
                             <p className="text-sm font-medium text-green-400">On-chain Contribution</p>
                             <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
                           </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="text-center py-6">
+                    }
+                      </> :
+
+                  <div className="text-center py-6">
                         <p className="text-muted-foreground mb-4">Connect wallet to contribute</p>
                         <WalletSwitcher variant="default" />
                       </div>
-                    )}
-                  </>
-                ) : project.status === "upcoming" ? (
-                  <div className="text-center py-6">
+                  }
+                  </> :
+                project.status === "upcoming" ?
+                <div className="text-center py-6">
                     <Clock className="h-12 w-12 text-primary mx-auto mb-3" />
                     <p className="font-semibold">Sale Not Started</p>
                     <p className="text-sm text-muted-foreground">
-                      {project.start_time 
-                        ? `Starts ${formatDistanceToNow(new Date(project.start_time), { addSuffix: true })}`
-                        : "Start time TBA"
-                      }
+                      {project.start_time ?
+                    `Starts ${formatDistanceToNow(new Date(project.start_time), { addSuffix: true })}` :
+                    "Start time TBA"
+                    }
                     </p>
-                  </div>
-                ) : (
-                  <div className="space-y-4">
+                  </div> :
+
+                <div className="space-y-4">
                     {/* Sale Ended Status */}
                     <div className="text-center py-4">
-                      {isFunded ? (
-                        <>
+                      {isFunded ?
+                    <>
                           <Check className="h-12 w-12 text-green-500 mx-auto mb-3" />
                           <p className="font-semibold text-green-500">Successfully Funded!</p>
-                        </>
-                      ) : (
-                        <>
+                        </> :
+
+                    <>
                           <AlertTriangle className="h-12 w-12 text-yellow-500 mx-auto mb-3" />
                           <p className="font-semibold text-yellow-500">Funding Goal Not Reached</p>
                         </>
-                      )}
+                    }
                       <p className="text-sm text-muted-foreground">
                         Final raise: {formatValue(effectiveRaised)} G
                       </p>
                     </div>
                     
                     {/* Claim/Refund Actions */}
-                    {isConnected && onChainContribution && onChainContribution > 0n && (
-                      <div className="space-y-3">
+                    {isConnected && onChainContribution && onChainContribution > 0n &&
+                  <div className="space-y-3">
                         <Separator />
                         <div className="p-3 rounded-lg bg-muted/50">
                           <p className="text-sm font-medium mb-1">Your Contribution</p>
                           <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
                         </div>
                         
-                        {canClaim && (
-                          <Button 
-                            className="w-full" 
-                            size="lg"
-                            onClick={handleClaim}
-                            disabled={isClaiming}
-                          >
-                            {isClaiming ? (
-                              <>
+                        {canClaim &&
+                    <Button
+                      className="w-full"
+                      size="lg"
+                      onClick={handleClaim}
+                      disabled={isClaiming}>
+
+                            {isClaiming ?
+                      <>
                                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                                 Claiming...
-                              </>
-                            ) : (
-                              <>
+                              </> :
+
+                      <>
                                 <Gift className="h-4 w-4 mr-2" />
                                 Claim Tokens
                               </>
-                            )}
+                      }
                           </Button>
-                        )}
+                    }
                         
-                        {canRefund && (
-                          <Button 
-                            className="w-full" 
-                            size="lg"
-                            variant="outline"
-                            onClick={handleRefund}
-                            disabled={isRefunding}
-                          >
-                            {isRefunding ? (
-                              <>
+                        {canRefund &&
+                    <Button
+                      className="w-full"
+                      size="lg"
+                      variant="outline"
+                      onClick={handleRefund}
+                      disabled={isRefunding}>
+
+                            {isRefunding ?
+                      <>
                                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                                 Processing Refund...
-                              </>
-                            ) : (
-                              <>
+                              </> :
+
+                      <>
                                 <RefreshCw className="h-4 w-4 mr-2" />
                                 Claim Refund
                               </>
-                            )}
+                      }
                           </Button>
-                        )}
+                    }
                       </div>
-                    )}
+                  }
                   </div>
-                )}
+                }
                 
                 <Separator />
                 
                 {/* Token Contract */}
-                {project.token_address && (
-                  <div>
+                {project.token_address &&
+                <div>
                     <p className="text-sm text-muted-foreground mb-2">Token Contract</p>
                     <div className="flex items-center gap-2">
                       <code className="flex-1 bg-muted px-3 py-2 rounded text-xs truncate">
                         {project.token_address}
                       </code>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => copyToClipboard(project.token_address!)}
-                      >
+                      <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => copyToClipboard(project.token_address!)}>
+
                         <Copy className="h-3 w-3" />
                       </Button>
                       <Button variant="outline" size="sm" asChild>
-                        <a 
-                          href={`https://explorer.gravity.xyz/address/${project.token_address}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
+                        <a
+                        href={`https://explorer.gravity.xyz/address/${project.token_address}`}
+                        target="_blank"
+                        rel="noopener noreferrer">
+
                           <ExternalLink className="h-3 w-3" />
                         </a>
                       </Button>
                     </div>
                   </div>
-                )}
+                }
               </CardContent>
             </Card>
             
@@ -1303,8 +1303,8 @@ const LaunchpadProjectDetail = () => {
       </div>
       
       <Footer />
-    </div>
-  );
+    </div>);
+
 };
 
 export default LaunchpadProjectDetail;
