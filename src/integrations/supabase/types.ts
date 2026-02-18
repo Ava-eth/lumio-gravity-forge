@@ -338,8 +338,14 @@ export type Database = {
           answers: Json | null
           assignment_id: string
           attempt_number: number
+          file_urls: string[] | null
           id: string
+          notes: string | null
           passed: boolean
+          review_notes: string | null
+          review_status: string
+          reviewed_at: string | null
+          reviewed_by: string | null
           score: number | null
           submitted_at: string
           user_address: string
@@ -348,8 +354,14 @@ export type Database = {
           answers?: Json | null
           assignment_id: string
           attempt_number?: number
+          file_urls?: string[] | null
           id?: string
+          notes?: string | null
           passed?: boolean
+          review_notes?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           score?: number | null
           submitted_at?: string
           user_address: string
@@ -358,8 +370,14 @@ export type Database = {
           answers?: Json | null
           assignment_id?: string
           attempt_number?: number
+          file_urls?: string[] | null
           id?: string
+          notes?: string | null
           passed?: boolean
+          review_notes?: string | null
+          review_status?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
           score?: number | null
           submitted_at?: string
           user_address?: string
