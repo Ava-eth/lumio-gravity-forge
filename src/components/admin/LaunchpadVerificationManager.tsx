@@ -18,10 +18,14 @@ import {
   ShieldOff,
   Rocket,
   Users,
-  Calendar
+  Calendar,
+  RefreshCw
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
+import { usePublicClient } from 'wagmi';
+import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
+import { formatEther } from 'viem';
 
 interface LaunchpadProject {
   id: string;
@@ -45,9 +49,11 @@ interface LaunchpadProject {
 export function LaunchpadVerificationManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const publicClient = usePublicClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'live' | 'ended'>('all');
   const [verificationFilter, setVerificationFilter] = useState<'all' | 'verified' | 'unverified'>('all');
+  const [syncingId, setSyncingId] = useState<string | null>(null);
 
   // Fetch launchpad projects
   const { data: projects = [], isLoading, refetch } = useQuery({
@@ -140,6 +146,59 @@ export function LaunchpadVerificationManager() {
         description: err.message || "Failed to update featured status",
         variant: "destructive",
       });
+    }
+  };
+
+  // Sync raised amount from on-chain
+  const syncRaisedAmount = async (project: LaunchpadProject) => {
+    if (!publicClient || !project.chain_project_id) {
+      toast({
+        title: "Cannot Sync",
+        description: "No chain project ID available for this project.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setSyncingId(project.id);
+    try {
+      const data = await publicClient.readContract({
+        address: LAUNCHPAD_FACTORY_ADDRESS,
+        abi: LAUNCHPAD_FACTORY_ABI as any,
+        functionName: 'projects',
+        args: [BigInt(project.chain_project_id)],
+      } as any);
+
+      const result = data as any;
+      const totalRaised = Number(formatEther(result[5]));
+      const participants = Number(result[6]);
+
+      const { error } = await supabase
+        .from('launchpad_projects')
+        .update({
+          raised_amount: totalRaised,
+          participants_count: participants,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', project.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Synced",
+        description: `${project.token_name}: ${totalRaised.toFixed(2)} G raised, ${participants} participants`,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['admin-launchpad-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['launchpad'] });
+    } catch (err: any) {
+      toast({
+        title: "Sync Failed",
+        description: err.message || "Failed to sync on-chain data",
+        variant: "destructive",
+      });
+    } finally {
+      setSyncingId(null);
     }
   };
 
@@ -285,6 +344,18 @@ export function LaunchpadVerificationManager() {
                         <span className="text-sm">
                           {project.raised_amount?.toFixed(2) || '0'} / {project.hard_cap?.toFixed(2) || '0'} G
                         </span>
+                        {project.chain_project_id != null && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-5 w-5 ml-1"
+                            onClick={() => syncRaisedAmount(project)}
+                            disabled={syncingId === project.id}
+                            title="Sync from on-chain"
+                          >
+                            <RefreshCw className={`h-3 w-3 ${syncingId === project.id ? 'animate-spin' : ''}`} />
+                          </Button>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>
