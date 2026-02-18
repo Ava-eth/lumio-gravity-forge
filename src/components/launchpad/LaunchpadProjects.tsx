@@ -18,7 +18,7 @@ import {
   ArrowUpRight, 
   ExternalLink,
   TrendingUp,
-  Shield,
+  CheckCircle2,
   Clock
 } from "lucide-react";
 import { 
@@ -265,7 +265,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                       <CardDescription className="flex items-center gap-2">
                         ${project.token_symbol}
                         {project.is_verified && (
-                          <Shield className="h-3 w-3 text-blue-500" />
+                          <CheckCircle2 className="h-3.5 w-3.5 text-primary fill-primary/20" />
                         )}
                       </CardDescription>
                     </div>

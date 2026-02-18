@@ -9,7 +9,7 @@ import {
   TrendingUp, 
   ArrowRight,
   Flame,
-  Shield,
+  CheckCircle2,
   Rocket
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -103,10 +103,7 @@ const LaunchpadSpotlight = ({ onViewProject, onContribute }: LaunchpadSpotlightP
                     </Badge>
                   )}
                   {project.is_verified && (
-                    <Badge variant="outline" className="border-primary/30 text-primary text-xs rounded-md">
-                      <Shield className="h-3 w-3 mr-1" />
-                      Verified
-                    </Badge>
+                    <CheckCircle2 className="h-4 w-4 text-primary fill-primary/20" />
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">${project.token_symbol}</p>

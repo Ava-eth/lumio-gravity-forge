@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { formatEther } from 'viem';
-import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw } from 'lucide-react';
+import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw, Rocket } from 'lucide-react';
 import { 
   NFT_COLLECTION_FACTORY_CONFIG, 
   NFT_COLLECTION_FACTORY_V1_CONFIG,
@@ -320,6 +321,13 @@ export default function TreasuryManager() {
     functionName: 'owner',
   });
 
+  // Get Launchpad Factory owner
+  const { data: launchpadFactoryOwner } = useReadContract({
+    address: LAUNCHPAD_FACTORY_ADDRESS,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    functionName: 'owner',
+  });
+
   const isFactoryV1Owner = address && factoryV1Owner && address.toLowerCase() === (factoryV1Owner as string).toLowerCase();
   const isFactoryV2Owner = address && factoryV2Owner && address.toLowerCase() === (factoryV2Owner as string).toLowerCase();
   const isFactoryV3Owner = address && factoryV3Owner && address.toLowerCase() === (factoryV3Owner as string).toLowerCase();
@@ -327,6 +335,7 @@ export default function TreasuryManager() {
   const isMarketplaceV2Owner = address && marketplaceV2Owner && address.toLowerCase() === (marketplaceV2Owner as string).toLowerCase();
   const isOpenMarketV2Owner = address && openMarketV2Owner && address.toLowerCase() === (openMarketV2Owner as string).toLowerCase();
   const isOpenMarketV1Owner = address && openMarketV1Owner && address.toLowerCase() === (openMarketV1Owner as string).toLowerCase();
+  const isLaunchpadFactoryOwner = address && launchpadFactoryOwner && address.toLowerCase() === (launchpadFactoryOwner as string).toLowerCase();
 
   return (
     <div className="space-y-6">
@@ -429,6 +438,18 @@ export default function TreasuryManager() {
           withdrawFunctionName="withdraw"
           abi={OPEN_MARKET_V1_CONFIG.abi}
           isOwner={!!isOpenMarketV1Owner}
+        />
+
+        {/* Launchpad Factory - Deployment + Launch + Platform Fees */}
+        <TreasuryCard
+          title="Launchpad Factory"
+          description="Deployment fees, launch fees, 10% platform cut"
+          icon={<Rocket className="w-6 h-6" />}
+          contractAddress={LAUNCHPAD_FACTORY_ADDRESS}
+          contractName="Launchpad Factory"
+          withdrawFunctionName="withdrawTreasury"
+          abi={LAUNCHPAD_FACTORY_ABI}
+          isOwner={!!isLaunchpadFactoryOwner}
         />
       </div>
 
