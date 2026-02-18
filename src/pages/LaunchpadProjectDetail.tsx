@@ -37,7 +37,8 @@ import {
   Share2,
   Loader2,
   Gift,
-  RefreshCw
+  RefreshCw,
+  Star
 } from "lucide-react";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
@@ -424,6 +425,12 @@ const LaunchpadProjectDetail = () => {
                       KYC
                     </Badge>
                   )}
+                  {isCreator && (
+                    <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/30 gap-1">
+                      <Star className="h-3 w-3" />
+                      Owner
+                    </Badge>
+                  )}
                 </div>
                 
                 <p className="text-muted-foreground mb-4 max-w-2xl">
@@ -491,10 +498,11 @@ const LaunchpadProjectDetail = () => {
           {/* Left - Details */}
           <div className="lg:col-span-2 space-y-6">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className={cn("grid w-full", isCreator ? "grid-cols-4" : "grid-cols-3")}>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
                 <TabsTrigger value="chart">Chart</TabsTrigger>
+                {isCreator && <TabsTrigger value="manage">Manage</TabsTrigger>}
               </TabsList>
               
               <TabsContent value="overview" className="mt-6 space-y-6">
@@ -754,11 +762,130 @@ const LaunchpadProjectDetail = () => {
                   </CardContent>
                 </Card>
               </TabsContent>
+              
+              {/* Creator Manage Tab */}
+              {isCreator && (
+                <TabsContent value="manage" className="mt-6 space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="text-lg flex items-center gap-2">
+                        <Star className="h-5 w-5 text-amber-500" />
+                        Project Management
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      {/* On-chain status */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-3 rounded-lg border">
+                          <p className="text-xs text-muted-foreground">Chain Project ID</p>
+                          <p className="font-bold text-lg">{hasChainId ? chainProjectId : <span className="text-yellow-500">Not Set</span>}</p>
+                        </div>
+                        <div className="p-3 rounded-lg border">
+                          <p className="text-xs text-muted-foreground">Status</p>
+                          <p className="font-bold text-lg capitalize">{project?.status}</p>
+                        </div>
+                        <div className="p-3 rounded-lg border">
+                          <p className="text-xs text-muted-foreground">Token Address</p>
+                          <p className="font-mono text-xs truncate">{project?.token_address || "Not deployed"}</p>
+                        </div>
+                        <div className="p-3 rounded-lg border">
+                          <p className="text-xs text-muted-foreground">Escrow Address</p>
+                          <p className="font-mono text-xs truncate">{project?.escrow_address || "Not set"}</p>
+                        </div>
+                      </div>
+
+                      {/* Escrow balances (only if chain ID exists) */}
+                      {hasChainId && (
+                        <div className="p-4 rounded-lg border bg-muted/30">
+                          <h4 className="font-semibold mb-3 flex items-center gap-2">
+                            <Coins className="h-4 w-4 text-primary" />
+                            Escrow Balances
+                          </h4>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <p className="text-xs text-muted-foreground">Tokens Deposited</p>
+                              <p className="font-bold">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</p>
+                            </div>
+                            <div>
+                              <p className="text-xs text-muted-foreground">Required</p>
+                              <p className="font-bold">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</p>
+                            </div>
+                          </div>
+                          <Progress value={Number(requiredTokens) > 0 ? (Number(depositedTokens) / Number(requiredTokens)) * 100 : 0} className="h-2 mt-3" />
+                          {tokensFullyDeposited ? (
+                            <p className="text-xs text-green-500 mt-2 flex items-center gap-1"><Check className="h-3 w-3" /> Fully deposited</p>
+                          ) : (
+                            <p className="text-xs text-yellow-500 mt-2 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Tokens not fully deposited</p>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Raise stats */}
+                      <div className="p-4 rounded-lg border bg-muted/30">
+                        <h4 className="font-semibold mb-3">Raise Summary</h4>
+                        <div className="grid grid-cols-3 gap-4 text-center">
+                          <div>
+                            <p className="text-xl font-bold text-primary">{formatValue(project?.raised_amount || 0)} G</p>
+                            <p className="text-xs text-muted-foreground">Raised</p>
+                          </div>
+                          <div>
+                            <p className="text-xl font-bold">{project?.participants_count || 0}</p>
+                            <p className="text-xs text-muted-foreground">Participants</p>
+                          </div>
+                          <div>
+                            <p className="text-xl font-bold">{project?.hard_cap ? ((project.raised_amount / project.hard_cap) * 100).toFixed(1) : 0}%</p>
+                            <p className="text-xs text-muted-foreground">Filled</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {!hasChainId && (
+                        <div className="p-4 rounded-lg border border-yellow-500/30 bg-yellow-500/5">
+                          <h4 className="font-semibold mb-2 flex items-center gap-2 text-yellow-500">
+                            <AlertTriangle className="h-4 w-4" />
+                            Action Required
+                          </h4>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Run the recovery script in your browser console to extract the on-chain project ID from the creation transaction. Then update the database via Supabase SQL editor.
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+              )}
             </Tabs>
           </div>
           
           {/* Right - Contribution Widget */}
           <div className="space-y-6">
+            {/* Creator: Missing Chain ID Warning */}
+            {isCreator && !hasChainId && (
+              <Card className="border-yellow-500/50 bg-yellow-500/5">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5 text-yellow-500" />
+                    On-Chain Setup Incomplete
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <p className="text-sm text-muted-foreground">
+                    Your project's on-chain ID was not saved during creation. This means deposit, contribute, and claim features are disabled.
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    To fix this, run the recovery script in your browser console to extract the project ID from your creation transaction, then update the database.
+                  </p>
+                  <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
+                    <p className="font-medium text-foreground">Project Info:</p>
+                    <p>DB ID: <code className="bg-muted px-1 rounded">{project?.id}</code></p>
+                    <p>Status: <code className="bg-muted px-1 rounded">{project?.status}</code></p>
+                    <p>Token: <code className="bg-muted px-1 rounded">{project?.token_address || "Not set"}</code></p>
+                    <p>Chain Project ID: <code className="bg-muted px-1 rounded text-yellow-500">Missing</code></p>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Creator Deposit Card */}
             {isCreator && chainProjectId !== undefined && chainProjectId !== null && !tokensFullyDeposited && (
               <Card className="border-primary/50" data-deposit-card>
