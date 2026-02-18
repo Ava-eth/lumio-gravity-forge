@@ -10,11 +10,13 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { useBootcampClasses, useUserProgress, useUserXP, useBootcampActions } from "@/hooks/useBootcamp";
 import { useWallet } from "@/hooks/useWallet";
 import BootcampSignupDialog from "@/components/bootcamp/BootcampSignupDialog";
-import FloatingVideoButton from "@/components/bootcamp/FloatingVideoButton";
+import { awardLP } from "@/services/lpPurchaseApi";
+import { useToast } from "@/hooks/use-toast";
 import {
   GraduationCap, Trophy, Calendar, Clock, PlayCircle, CheckCircle2, TrendingUp,
   Users, Palette, Rocket, Shield, Code, Heart, Zap, Gift, Award, BookOpen,
-  Building, Megaphone, ChevronLeft, ChevronRight, Briefcase, Star, Target
+  Building, Megaphone, ChevronLeft, ChevronRight, Briefcase, Star, Target,
+  Diamond, Play
 } from "lucide-react";
 
 interface BootcampClass {
@@ -33,12 +35,15 @@ interface BootcampClass {
 export function BootcampPage() {
   const { address } = useWallet();
   const { classes, loading: loadingClasses } = useBootcampClasses();
-  const { progress, loading: loadingProgress } = useUserProgress(address);
-  const { xp } = useUserXP(address);
+  const { progress, loading: loadingProgress, refetch: refetchProgress } = useUserProgress(address);
+  const { xp, refetch: refetchXP } = useUserXP(address);
   const { updateProgress } = useBootcampActions(address);
   const [selectedClass, setSelectedClass] = useState<BootcampClass | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showSignupDialog, setShowSignupDialog] = useState(false);
+  const { toast } = useToast();
+
+  const LP_PER_CLASS = 1000;
 
   const carouselSlides = [
     {
@@ -61,7 +66,7 @@ export function BootcampPage() {
     },
     {
       title: "Earn Rewards",
-      description: "Complete modules to earn XP, level up, and unlock exclusive rewards and recognition",
+      description: "Complete modules to earn LP, level up, and unlock exclusive rewards and recognition",
       icon: Trophy,
       gradient: "from-red-500 to-orange-500",
     },
@@ -81,10 +86,54 @@ export function BootcampPage() {
   const isClassCompleted = (classId: string) => getProgressForClass(classId)?.completed || false;
   const isClassAvailable = (scheduledDate: string) => new Date(scheduledDate) <= new Date();
 
+  // Find the next class to continue (first available, not completed, with or without progress)
+  const getNextContinueClass = (): BootcampClass | null => {
+    // First: find a class with progress but not completed
+    const inProgress = classes.find((c) => {
+      const p = getProgressForClass(c.id);
+      return p && !p.completed && p.watch_progress > 0 && isClassAvailable(c.scheduled_date);
+    });
+    if (inProgress) return inProgress;
+
+    // Second: find the first available class not completed
+    const nextAvailable = classes.find((c) => isClassAvailable(c.scheduled_date) && !isClassCompleted(c.id));
+    return nextAvailable || null;
+  };
+
+  const continueClass = getNextContinueClass();
+
   const handleWatchClass = (classItem: BootcampClass) => setSelectedClass(classItem);
+
   const handleCompleteClass = async () => {
     if (!selectedClass || !address) return;
     await updateProgress(selectedClass.id, 100, selectedClass.xp_reward);
+
+    // Award LP via the LP API (same as Rewards page)
+    try {
+      const claimId = `bootcamp-${selectedClass.id}-${address}-${Date.now()}`;
+      await awardLP({
+        wallet_address: address,
+        amount: LP_PER_CLASS,
+        reward_type: 'bootcamp_class',
+        reward_card_id: selectedClass.id,
+        reward_card_title: selectedClass.title,
+        claim_id: claimId,
+      });
+      toast({
+        title: '🎉 Class Completed!',
+        description: `You earned ${LP_PER_CLASS} LP!`,
+      });
+    } catch (err: any) {
+      console.error('LP award error:', err);
+      // Still mark as complete even if LP award fails
+      toast({
+        title: '✅ Class Completed!',
+        description: 'Progress saved. LP reward may be delayed.',
+      });
+    }
+
+    refetchProgress();
+    refetchXP();
     setSelectedClass(null);
   };
 
@@ -113,7 +162,7 @@ export function BootcampPage() {
   ];
 
   const rewards = [
-    { icon: Briefcase, color: "text-blue-400", bg: "bg-blue-500/10", title: "XP System", desc: "Earn XP for completing modules and level up your profile" },
+    { icon: Diamond, color: "text-cyan-400", bg: "bg-cyan-500/10", title: "LP System", desc: "Earn LP for completing modules and level up your profile" },
     { icon: Award, color: "text-purple-400", bg: "bg-purple-500/10", title: "Certificates", desc: "Receive NFT certificates upon completing bootcamp" },
     { icon: Trophy, color: "text-emerald-400", bg: "bg-emerald-500/10", title: "Leaderboards", desc: "Compete with peers and showcase your achievements" },
     { icon: CheckCircle2, color: "text-orange-400", bg: "bg-orange-500/10", title: "Verified Badge", desc: "Graduate projects get verified status on Lumio" },
@@ -151,53 +200,55 @@ export function BootcampPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
       <div className="flex-1">
-        {/* ─── HERO CAROUSEL ─── */}
-        <div className="relative overflow-hidden">
-          <div className="relative h-[320px] sm:h-[380px] md:h-[440px]">
-            {carouselSlides.map((slide, index) => {
-              const Icon = slide.icon;
-              return (
-                <div
-                  key={index}
-                  className={`absolute inset-0 transition-all duration-700 ease-in-out ${
-                    index === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
-                  }`}
-                >
-                  <div className={`h-full bg-gradient-to-br ${slide.gradient} flex flex-col items-center justify-center text-white text-center px-6`}>
-                    <div className="bg-white/15 backdrop-blur-sm p-5 rounded-2xl mb-6">
-                      <Icon className="w-12 h-12 md:w-16 md:h-16" />
+        {/* ─── HERO CAROUSEL with padding ─── */}
+        <div className="px-4 md:px-8 pt-4">
+          <div className="relative overflow-hidden rounded-2xl">
+            <div className="relative h-[280px] sm:h-[340px] md:h-[400px]">
+              {carouselSlides.map((slide, index) => {
+                const Icon = slide.icon;
+                return (
+                  <div
+                    key={index}
+                    className={`absolute inset-0 transition-all duration-700 ease-in-out ${
+                      index === currentSlide ? "opacity-100 scale-100" : "opacity-0 scale-105"
+                    }`}
+                  >
+                    <div className={`h-full bg-gradient-to-br ${slide.gradient} flex flex-col items-center justify-center text-white text-center px-6`}>
+                      <div className="bg-white/15 backdrop-blur-sm p-5 rounded-2xl mb-6">
+                        <Icon className="w-12 h-12 md:w-16 md:h-16" />
+                      </div>
+                      <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 tracking-tight">{slide.title}</h2>
+                      <p className="text-sm sm:text-base md:text-lg max-w-2xl opacity-90 leading-relaxed">{slide.description}</p>
                     </div>
-                    <h2 className="text-2xl sm:text-3xl md:text-5xl font-bold mb-3 tracking-tight">{slide.title}</h2>
-                    <p className="text-sm sm:text-base md:text-lg max-w-2xl opacity-90 leading-relaxed">{slide.description}</p>
                   </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
 
-          <button
-            onClick={prevSlide}
-            className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white p-2.5 rounded-full transition-all"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <button
-            onClick={nextSlide}
-            className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white p-2.5 rounded-full transition-all"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+            <button
+              onClick={prevSlide}
+              className="absolute left-3 md:left-6 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white p-2.5 rounded-full transition-all"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              onClick={nextSlide}
+              className="absolute right-3 md:right-6 top-1/2 -translate-y-1/2 bg-black/40 hover:bg-black/60 backdrop-blur-sm text-white p-2.5 rounded-full transition-all"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
 
-          <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2">
-            {carouselSlides.map((_, index) => (
-              <button
-                key={index}
-                onClick={() => setCurrentSlide(index)}
-                className={`h-2 rounded-full transition-all duration-300 ${
-                  index === currentSlide ? "bg-white w-8" : "bg-white/40 w-2"
-                }`}
-              />
-            ))}
+            <div className="absolute bottom-5 left-1/2 -translate-x-1/2 flex gap-2">
+              {carouselSlides.map((_, index) => (
+                <button
+                  key={index}
+                  onClick={() => setCurrentSlide(index)}
+                  className={`h-2 rounded-full transition-all duration-300 ${
+                    index === currentSlide ? "bg-white w-8" : "bg-white/40 w-2"
+                  }`}
+                />
+              ))}
+            </div>
           </div>
         </div>
 
@@ -225,20 +276,22 @@ export function BootcampPage() {
             </div>
           </div>
 
-          {/* ─── XP PROGRESS DASHBOARD ─── */}
+          {/* ─── LP PROGRESS DASHBOARD ─── */}
           {address && xp && (
-            <div className="rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 to-accent/5 p-6 md:p-8">
+            <div className="rounded-2xl border border-cyan-500/15 bg-gradient-to-br from-cyan-500/5 to-accent/5 p-6 md:p-8">
               <div className="flex items-center gap-2.5 mb-6">
-                <div className="p-2 rounded-lg bg-primary/10">
-                  <Trophy className="w-5 h-5 text-primary" />
+                <div className="p-2 rounded-lg bg-cyan-500/10">
+                  <Diamond className="w-5 h-5 text-cyan-400" />
                 </div>
                 <h3 className="text-xl font-bold">Your Progress</h3>
               </div>
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
                 <div className="rounded-xl bg-background/60 border border-border/50 p-4 text-center">
-                  <div className="text-2xl md:text-3xl font-bold text-primary">{xp.total_xp || 0}</div>
-                  <div className="text-xs text-muted-foreground mt-1">Total XP</div>
+                  <div className="text-2xl md:text-3xl font-bold text-cyan-400">{completedCount * LP_PER_CLASS}</div>
+                  <div className="text-xs text-muted-foreground mt-1 flex items-center justify-center gap-1">
+                    <Diamond className="w-3 h-3" /> Total LP Earned
+                  </div>
                 </div>
                 <div className="rounded-xl bg-background/60 border border-border/50 p-4 text-center">
                   <div className="text-2xl md:text-3xl font-bold text-accent">Lv. {xp.current_level || 1}</div>
@@ -248,14 +301,14 @@ export function BootcampPage() {
                 <div className="rounded-xl bg-background/60 border border-border/50 p-4 text-center">
                   <div className="text-2xl md:text-3xl font-bold text-emerald-500 flex items-center justify-center gap-1.5">
                     <CheckCircle2 className="w-5 h-5" />
-                    {xp.classes_completed || 0}
+                    {completedCount}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">Completed</div>
                 </div>
                 <div className="rounded-xl bg-background/60 border border-border/50 p-4 text-center">
                   <div className="text-2xl md:text-3xl font-bold text-blue-500 flex items-center justify-center gap-1.5">
                     <Target className="w-5 h-5" />
-                    {classes.length - (xp.classes_completed || 0)}
+                    {classes.length - completedCount}
                   </div>
                   <div className="text-xs text-muted-foreground mt-1">Remaining</div>
                 </div>
@@ -274,8 +327,8 @@ export function BootcampPage() {
 
           {!address && (
             <div className="rounded-2xl border border-orange-500/30 bg-orange-500/5 p-6 text-center">
-              <Trophy className="w-10 h-10 mx-auto mb-2 text-orange-500" />
-              <p className="font-medium">Connect your wallet to track progress and earn XP!</p>
+              <Diamond className="w-10 h-10 mx-auto mb-2 text-cyan-400" />
+              <p className="font-medium">Connect your wallet to track progress and earn LP!</p>
             </div>
           )}
 
@@ -406,7 +459,7 @@ export function BootcampPage() {
               Scheduled Classes
             </h2>
             <p className="text-muted-foreground max-w-xl mx-auto text-sm">
-              Track your progress, complete classes, and earn rewards as you master the Gravity ecosystem
+              Track your progress, complete classes, and earn LP rewards as you master the Gravity ecosystem
             </p>
           </div>
 
@@ -500,9 +553,9 @@ export function BootcampPage() {
                       )}
                     </div>
 
-                    <div className="flex items-center gap-1 text-xs font-semibold text-primary">
-                      <Zap className="w-3.5 h-3.5" />
-                      +{classItem.xp_reward} XP
+                    <div className="flex items-center gap-1 text-xs font-semibold text-cyan-400">
+                      <Diamond className="w-3.5 h-3.5" />
+                      +{LP_PER_CLASS} LP
                     </div>
 
                     {classProgress && !completed && classProgress.watch_progress > 0 && (
@@ -563,16 +616,16 @@ export function BootcampPage() {
                       {selectedClass.instructor_name}
                     </div>
                   )}
-                  <div className="flex items-center gap-1.5 text-primary font-medium">
-                    <Zap className="w-4 h-4" />
-                    +{selectedClass.xp_reward} XP
+                  <div className="flex items-center gap-1.5 text-cyan-400 font-medium">
+                    <Diamond className="w-4 h-4" />
+                    +{LP_PER_CLASS} LP
                   </div>
                 </div>
               </div>
               {address && !isClassCompleted(selectedClass.id) && (
                 <Button className="w-full" size="lg" onClick={handleCompleteClass}>
                   <CheckCircle2 className="w-5 h-5 mr-2" />
-                  Mark as Complete & Earn {selectedClass.xp_reward} XP
+                  Mark as Complete & Earn {LP_PER_CLASS} LP
                 </Button>
               )}
             </div>
@@ -583,12 +636,23 @@ export function BootcampPage() {
       {/* ─── SIGNUP DIALOG ─── */}
       <BootcampSignupDialog open={showSignupDialog} onOpenChange={setShowSignupDialog} />
 
-      {/* ─── FLOATING VIDEO BUTTON ─── */}
-      {selectedClass && (
-        <FloatingVideoButton
-          videoUrl={selectedClass.video_url}
-          onOpenVideoPanel={() => setSelectedClass(selectedClass)}
-        />
+      {/* ─── FLOATING CONTINUE BUTTON ─── */}
+      {continueClass && !selectedClass && (
+        <div className="fixed bottom-6 right-6 z-50 group">
+          <Button
+            onClick={() => handleWatchClass(continueClass)}
+            size="lg"
+            className="h-14 pl-4 pr-5 rounded-full shadow-2xl hover:scale-105 transition-all duration-200 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 gap-2.5"
+          >
+            <Play className="h-5 w-5 fill-current" />
+            <span className="text-sm font-medium">
+              Continue: {continueClass.title.length > 25 ? continueClass.title.slice(0, 25) + '…' : continueClass.title}
+            </span>
+          </Button>
+          <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-popover text-popover-foreground text-xs rounded-lg border border-border opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none shadow-lg">
+            Resume your last class
+          </div>
+        </div>
       )}
 
       <Footer />
