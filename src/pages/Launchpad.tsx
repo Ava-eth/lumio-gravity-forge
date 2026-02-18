@@ -60,7 +60,7 @@ const Launchpad = () => {
 
   const hasProjects = allProjects && allProjects.length > 0;
   const toggleSection = (sectionId: string) => {
-    setExpandedSections(prev => prev.includes(sectionId) ? prev.filter(id => id !== sectionId) : [...prev, sectionId]);
+    setExpandedSections((prev) => prev.includes(sectionId) ? prev.filter((id) => id !== sectionId) : [...prev, sectionId]);
   };
   const formatValue = (value: number, prefix = "") => {
     if (value >= 1_000_000_000) return `${prefix}${(value / 1_000_000_000).toFixed(2)}B`;
@@ -138,7 +138,7 @@ const Launchpad = () => {
                 <h1 className="text-4xl md:text-5xl font-bold mb-6 leading-tight">Zero-Knowledge<br />
                   <span className="text-primary">Token Deployment</span>
                 </h1>
-                <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Trustless, permissionless launches with on-chain escrow &amp; automated liquidity — deployed in seconds, live in minutes.</p>
+                <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Trustless, permissionless Token Launchpad — deployed in seconds, live in minutes.</p>
                 <div className="flex items-center gap-4">
                   {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-presale")}>
                       Create now
@@ -353,34 +353,34 @@ const Launchpad = () => {
                   Manage your token launches
                 </p>
               </div>
-              {isConnected && (
-                <Button onClick={() => setActiveView("create-presale")}>
+              {isConnected &&
+            <Button onClick={() => setActiveView("create-presale")}>
                   <Plus className="h-4 w-4 mr-2" />
                   Create Launch
                 </Button>
-              )}
+            }
             </div>
-            {!isConnected ? (
-              <Card className="py-20 text-center">
+            {!isConnected ?
+          <Card className="py-20 text-center">
                 <Gift className="h-12 w-12 text-primary mx-auto mb-4" />
                 <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
                 <p className="text-muted-foreground mb-6 max-w-md mx-auto">
                   Connect your wallet to view your launches
                 </p>
                 <WalletSwitcher variant="default" size="lg" />
-              </Card>
-            ) : launchesLoading ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {[1, 2, 3].map((i) => (
-                  <Card key={i} className="p-6 animate-pulse">
+              </Card> :
+          launchesLoading ?
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map((i) =>
+            <Card key={i} className="p-6 animate-pulse">
                     <div className="h-32 bg-muted rounded-lg mb-4" />
                     <div className="h-4 bg-muted rounded w-3/4 mb-2" />
                     <div className="h-3 bg-muted rounded w-1/2" />
                   </Card>
-                ))}
-              </div>
-            ) : !myLaunches || myLaunches.length === 0 ? (
-              <Card className="py-20 text-center">
+            )}
+              </div> :
+          !myLaunches || myLaunches.length === 0 ?
+          <Card className="py-20 text-center">
                 <Gift className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold mb-2">No Launches Yet</h3>
                 <p className="text-muted-foreground mb-6">
@@ -390,40 +390,40 @@ const Launchpad = () => {
                   <Plus className="h-4 w-4 mr-2" />
                   Create Your First Launch
                 </Button>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              </Card> :
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {myLaunches.map((project) => {
-                  const raised = parseFloat(String((project as any).amount_raised || project.raised_amount || '0'));
-                  const target = parseFloat(String((project as any).funding_goal || project.hard_cap || '1'));
-                  const progress = Math.min((raised / target) * 100, 100);
-                  const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
-                  const isEnded = endTime < Date.now();
-                  const isFunded = raised >= target;
-                  
-                  return (
-                    <Card key={project.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+              const raised = parseFloat(String((project as any).amount_raised || project.raised_amount || '0'));
+              const target = parseFloat(String((project as any).funding_goal || project.hard_cap || '1'));
+              const progress = Math.min(raised / target * 100, 100);
+              const endTime = project.end_time ? new Date(project.end_time).getTime() : 0;
+              const isEnded = endTime < Date.now();
+              const isFunded = raised >= target;
+
+              return (
+                <Card key={project.id} className="overflow-hidden hover:shadow-lg transition-shadow">
                       <div className="relative h-32 bg-gradient-to-br from-primary/20 to-purple-600/20">
-                        {(project as any).logo_url && (
-                          <img
-                            src={(project as any).logo_url}
-                            alt={project.token_name}
-                            className="absolute inset-0 w-full h-full object-cover"
-                          />
-                        )}
+                        {(project as any).logo_url &&
+                    <img
+                      src={(project as any).logo_url}
+                      alt={project.token_name}
+                      className="absolute inset-0 w-full h-full object-cover" />
+
+                    }
                         <div className="absolute top-2 right-2">
                           <Badge variant={project.status === 'live' ? 'default' : project.status === 'upcoming' ? 'secondary' : 'outline'}>
                             {project.status}
                           </Badge>
                         </div>
-                        {project.is_verified && (
-                          <div className="absolute top-2 left-2">
+                        {project.is_verified &&
+                    <div className="absolute top-2 left-2">
                             <Badge variant="secondary" className="bg-blue-500/20 text-blue-400">
                               <CheckCircle2 className="h-3 w-3 mr-1" />
                               Verified
                             </Badge>
                           </div>
-                        )}
+                    }
                       </div>
                       <div className="p-4 space-y-4">
                         <div>
@@ -445,7 +445,7 @@ const Launchpad = () => {
                         
                         <div className="flex items-center justify-between text-sm">
                           <span className="text-muted-foreground">
-                            {isEnded ? (isFunded ? 'Funded!' : 'Ended') : formatTimeRemaining(String(endTime))}
+                            {isEnded ? isFunded ? 'Funded!' : 'Ended' : formatTimeRemaining(String(endTime))}
                           </span>
                           <span className="text-muted-foreground">
                             {(project as any).contributors_count || project.participants_count || 0} contributors
@@ -467,11 +467,11 @@ const Launchpad = () => {
                           </Button>
                         </div>
                       </div>
-                    </Card>
-                  );
-                })}
+                    </Card>);
+
+            })}
               </div>
-            )}
+          }
           </div>;
       case 'my-contributions':
         return <div className="space-y-6">
@@ -481,19 +481,19 @@ const Launchpad = () => {
                 Track your presale investments
               </p>
             </div>
-            {!isConnected ? (
-              <Card className="py-20 text-center">
+            {!isConnected ?
+          <Card className="py-20 text-center">
                 <History className="h-12 w-12 text-primary mx-auto mb-4" />
                 <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
                 <p className="text-muted-foreground mb-6 max-w-md mx-auto">
                   Connect your wallet to view your contributions
                 </p>
                 <WalletSwitcher variant="default" size="lg" />
-              </Card>
-            ) : contributionsLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <Card key={i} className="p-6 animate-pulse">
+              </Card> :
+          contributionsLoading ?
+          <div className="space-y-4">
+                {[1, 2, 3].map((i) =>
+            <Card key={i} className="p-6 animate-pulse">
                     <div className="flex items-center gap-4">
                       <div className="h-12 w-12 rounded-full bg-muted" />
                       <div className="flex-1">
@@ -503,10 +503,10 @@ const Launchpad = () => {
                       <div className="h-8 bg-muted rounded w-24" />
                     </div>
                   </Card>
-                ))}
-              </div>
-            ) : !myContributions || myContributions.length === 0 ? (
-              <Card className="py-20 text-center">
+            )}
+              </div> :
+          !myContributions || myContributions.length === 0 ?
+          <Card className="py-20 text-center">
                 <History className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
                 <h3 className="text-xl font-bold mb-2">No Contributions Yet</h3>
                 <p className="text-muted-foreground mb-6">
@@ -515,13 +515,13 @@ const Launchpad = () => {
                 <Button onClick={() => setActiveView("projects")}>
                   Browse Projects
                 </Button>
-              </Card>
-            ) : (
-              <div className="space-y-4">
+              </Card> :
+
+          <div className="space-y-4">
                 {myContributions.map((contribution) => {
-                  const project = contribution.project;
-                  return (
-                    <Card key={contribution.id} className="p-4 hover:shadow-md transition-shadow">
+              const project = contribution.project;
+              return (
+                <Card key={contribution.id} className="p-4 hover:shadow-md transition-shadow">
                       <div className="flex items-center gap-4">
                         <div className="h-12 w-12 rounded-xl bg-primary/20 flex items-center justify-center text-sm font-bold">
                           {project?.token_symbol?.slice(0, 2) || '??'}
@@ -544,11 +544,11 @@ const Launchpad = () => {
                           </Link>
                         </Button>
                       </div>
-                    </Card>
-                  );
-                })}
+                    </Card>);
+
+            })}
               </div>
-            )}
+          }
           </div>;
       default:
         return null;
@@ -577,7 +577,7 @@ const Launchpad = () => {
             </button>
 
             {/* Sections */}
-            {sidebarSections.map(section => <div key={section.id}>
+            {sidebarSections.map((section) => <div key={section.id}>
                 <button onClick={() => {
               if (section.action) {
                 setActiveView(section.action);
@@ -602,12 +602,12 @@ const Launchpad = () => {
                 
                 {/* Sub Items */}
                 {section.items && expandedSections.includes(section.id) && <div className="ml-4 mt-1 space-y-0.5 border-l border-border/50 pl-3">
-                    {section.items.map(item => <button key={item.id} onClick={() => {
-                  if (!item.comingSoon) {
-                    setActiveView(item.id);
-                    setIsSidebarOpen(false);
-                  }
-                }} className={cn("w-full text-left px-3 py-2 rounded-md text-sm transition-colors", item.comingSoon && "opacity-50 cursor-not-allowed", activeView === item.id ? "bg-foreground text-background font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")} disabled={item.comingSoon}>
+                    {section.items.map((item) => <button key={item.id} onClick={() => {
+                if (!item.comingSoon) {
+                  setActiveView(item.id);
+                  setIsSidebarOpen(false);
+                }
+              }} className={cn("w-full text-left px-3 py-2 rounded-md text-sm transition-colors", item.comingSoon && "opacity-50 cursor-not-allowed", activeView === item.id ? "bg-foreground text-background font-medium" : "text-muted-foreground hover:text-foreground hover:bg-muted/50")} disabled={item.comingSoon}>
                         {item.label}
                         {item.comingSoon && <Badge variant="outline" className="ml-2 text-[9px] px-1 py-0 h-4">
                             Soon
@@ -619,7 +619,7 @@ const Launchpad = () => {
 
           {/* Bottom Section */}
           <div className="p-3 border-t border-border/50 space-y-1">
-            {bottomMenuItems.map(item => <button key={item.id} onClick={() => {
+            {bottomMenuItems.map((item) => <button key={item.id} onClick={() => {
             if (!item.requiresWallet || isConnected) {
               setActiveView(item.id);
               setIsSidebarOpen(false);
@@ -650,7 +650,7 @@ const Launchpad = () => {
             {/* Search Bar (visible in projects view) */}
             {activeView === 'projects' && <div className="mb-6 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input placeholder="Search by name, symbol, or address..." value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-9 bg-card/50" />
+                <Input placeholder="Search by name, symbol, or address..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 bg-card/50" />
               </div>}
             
             {renderView()}
