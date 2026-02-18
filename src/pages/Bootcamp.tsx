@@ -11,6 +11,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 import { useBootcampClasses, useUserProgress, useUserXP, useBootcampActions } from "@/hooks/useBootcamp";
 import { useWallet } from "@/hooks/useWallet";
 import BootcampSignupDialog from "@/components/bootcamp/BootcampSignupDialog";
+import AssignmentSubmission from "@/components/bootcamp/AssignmentSubmission";
 import { awardLP } from "@/services/lpPurchaseApi";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -669,6 +670,8 @@ export function BootcampPage() {
                   Mark as Complete & Earn {LP_PER_CLASS} LP
                 </Button>
               )}
+              {/* Assignments for this class */}
+              <AssignmentSubmission classId={selectedClass.id} />
             </div>
           </DialogContent>
         </Dialog>

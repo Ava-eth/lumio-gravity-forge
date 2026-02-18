@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import AdminBootcampSignups from "./AdminBootcampSignups";
+import AdminBootcampSubmissions from "./AdminBootcampSubmissions";
 
 interface BootcampClass {
   id: string;
@@ -393,9 +394,10 @@ export function AdminBootcamp() {
   return (
     <div className="space-y-6">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-5">
+        <TabsList className="grid w-full grid-cols-6">
           <TabsTrigger value="classes">Classes</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
+          <TabsTrigger value="submissions">Submissions</TabsTrigger>
           <TabsTrigger value="announcements">Announcements</TabsTrigger>
           <TabsTrigger value="content">Page Content</TabsTrigger>
           <TabsTrigger value="participants">Participants</TabsTrigger>
@@ -673,6 +675,11 @@ export function AdminBootcamp() {
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+
+        {/* ═══ SUBMISSIONS TAB ═══ */}
+        <TabsContent value="submissions" className="space-y-6">
+          <AdminBootcampSubmissions />
         </TabsContent>
 
         {/* ═══ ANNOUNCEMENTS TAB ═══ */}
