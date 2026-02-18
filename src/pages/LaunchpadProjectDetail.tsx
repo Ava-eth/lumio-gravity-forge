@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
+import { LaunchpadChart } from "@/components/launchpad/LaunchpadChart";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useLaunchpadProjects";
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
@@ -815,23 +816,12 @@ const LaunchpadProjectDetail = () => {
               </TabsContent>
               
               <TabsContent value="chart" className="mt-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <BarChart3 className="h-5 w-5 text-primary" />
-                      Performance Chart
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="h-64 flex items-center justify-center text-muted-foreground">
-                      <div className="text-center">
-                        <BarChart3 className="h-12 w-12 mx-auto mb-3 opacity-50" />
-                        <p>Chart will be available after token launch</p>
-                        <p className="text-sm">Price and volume data will appear here</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <LaunchpadChart 
+                  projectId={id || ''} 
+                  hardCap={project?.hard_cap || 0}
+                  softCap={project?.soft_cap || 0}
+                  currentRaised={effectiveRaised}
+                />
               </TabsContent>
               
               {/* Creator Manage Tab */}
