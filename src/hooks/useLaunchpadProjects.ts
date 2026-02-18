@@ -7,6 +7,19 @@ import { toast } from "sonner";
 export type LaunchMode = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
 export type LaunchStatus = "pending" | "upcoming" | "live" | "ended" | "cancelled" | "refunding";
 
+/**
+ * Normalize project status: pending with future start_time = upcoming, pending with past start_time = live
+ */
+function normalizeProjectStatus(project: { status: string; start_time: string | null }): string {
+  if (project.status === 'pending') {
+    if (project.start_time && new Date(project.start_time).getTime() > Date.now()) {
+      return 'upcoming';
+    }
+    return 'live';
+  }
+  return project.status;
+}
+
 export interface LaunchpadProject {
   id: string;
   chain_project_id?: number; // On-chain project ID from LaunchpadFactory
@@ -129,24 +142,13 @@ export function useLaunchpadProjects(options: UseLaunchpadProjectsOptions = {}) 
       }
 
       // Add computed progress percentage and normalize status
-      return (data || []).map(project => {
-        // Normalize status: pending with future start_time = upcoming, pending with past start_time = live
-        let normalizedStatus = project.status;
-        if (normalizedStatus === 'pending') {
-          if (project.start_time && new Date(project.start_time).getTime() > Date.now()) {
-            normalizedStatus = 'upcoming';
-          } else {
-            normalizedStatus = 'live';
-          }
-        }
-        return {
-          ...project,
-          status: normalizedStatus,
-          progress_percent: project.hard_cap > 0 
-            ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
-            : 0
-        };
-      }) as LaunchpadProject[];
+      return (data || []).map(project => ({
+        ...project,
+        status: normalizeProjectStatus(project),
+        progress_percent: project.hard_cap > 0 
+          ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
+          : 0
+      })) as LaunchpadProject[];
     },
     enabled,
     staleTime: 30000, // Cache for 30 seconds
@@ -253,19 +255,9 @@ export function useLaunchpadProject(id: string | undefined) {
 
       if (!data) return null;
 
-      // Normalize status: pending with future start_time = upcoming, pending with past start_time = live
-      let normalizedStatus = data.status;
-      if (normalizedStatus === 'pending') {
-        if (data.start_time && new Date(data.start_time).getTime() > Date.now()) {
-          normalizedStatus = 'upcoming';
-        } else {
-          normalizedStatus = 'live';
-        }
-      }
-
       return {
         ...data,
-        status: normalizedStatus,
+        status: normalizeProjectStatus(data),
         progress_percent: data.hard_cap > 0 
           ? Math.min((data.raised_amount / data.hard_cap) * 100, 100)
           : 0
@@ -295,12 +287,7 @@ export function useLaunchpadStats() {
       const projects = data || [];
       
       // Normalize statuses for counting
-      const normalized = projects.map(p => {
-        if (p.status === 'pending') {
-          return p.start_time && new Date(p.start_time).getTime() > Date.now() ? 'upcoming' : 'live';
-        }
-        return p.status;
-      });
+      const normalized = projects.map(p => normalizeProjectStatus(p));
 
       return {
         totalProjects: projects.length,
@@ -456,6 +443,7 @@ export function useUserLaunchpadLaunches(wallet: string | undefined) {
 
       return (data || []).map(project => ({
         ...project,
+        status: normalizeProjectStatus(project),
         progress_percent: project.hard_cap > 0 
           ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
           : 0
