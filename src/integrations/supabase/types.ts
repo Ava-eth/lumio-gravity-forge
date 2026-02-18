@@ -306,6 +306,103 @@ export type Database = {
         }
         Relationships: []
       }
+      bootcamp_assignment_submissions: {
+        Row: {
+          answers: Json | null
+          assignment_id: string
+          attempt_number: number
+          id: string
+          passed: boolean
+          score: number | null
+          submitted_at: string
+          user_address: string
+        }
+        Insert: {
+          answers?: Json | null
+          assignment_id: string
+          attempt_number?: number
+          id?: string
+          passed?: boolean
+          score?: number | null
+          submitted_at?: string
+          user_address: string
+        }
+        Update: {
+          answers?: Json | null
+          assignment_id?: string
+          attempt_number?: number
+          id?: string
+          passed?: boolean
+          score?: number | null
+          submitted_at?: string
+          user_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bootcamp_assignment_submissions_assignment_id_fkey"
+            columns: ["assignment_id"]
+            isOneToOne: false
+            referencedRelation: "bootcamp_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      bootcamp_assignments: {
+        Row: {
+          assignment_type: string
+          class_id: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          is_compulsory: boolean
+          max_attempts: number | null
+          passing_score: number | null
+          questions: Json | null
+          sort_order: number | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          assignment_type?: string
+          class_id: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_compulsory?: boolean
+          max_attempts?: number | null
+          passing_score?: number | null
+          questions?: Json | null
+          sort_order?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          assignment_type?: string
+          class_id?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_compulsory?: boolean
+          max_attempts?: number | null
+          passing_score?: number | null
+          questions?: Json | null
+          sort_order?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "bootcamp_assignments_class_id_fkey"
+            columns: ["class_id"]
+            isOneToOne: false
+            referencedRelation: "bootcamp_classes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       bootcamp_attendance: {
         Row: {
           attended_at: string
@@ -347,6 +444,7 @@ export type Database = {
           id: string
           instructor_name: string | null
           is_published: boolean
+          lp_reward: number
           scheduled_date: string
           thumbnail_url: string | null
           title: string
@@ -363,6 +461,7 @@ export type Database = {
           id?: string
           instructor_name?: string | null
           is_published?: boolean
+          lp_reward?: number
           scheduled_date: string
           thumbnail_url?: string | null
           title: string
@@ -379,6 +478,7 @@ export type Database = {
           id?: string
           instructor_name?: string | null
           is_published?: boolean
+          lp_reward?: number
           scheduled_date?: string
           thumbnail_url?: string | null
           title?: string
@@ -386,6 +486,39 @@ export type Database = {
           video_duration?: number | null
           video_url?: string
           xp_reward?: number
+        }
+        Relationships: []
+      }
+      bootcamp_page_content: {
+        Row: {
+          content: Json
+          id: string
+          is_active: boolean
+          section_key: string
+          section_label: string
+          sort_order: number | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          content?: Json
+          id?: string
+          is_active?: boolean
+          section_key: string
+          section_label: string
+          sort_order?: number | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          content?: Json
+          id?: string
+          is_active?: boolean
+          section_key?: string
+          section_label?: string
+          sort_order?: number | null
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
