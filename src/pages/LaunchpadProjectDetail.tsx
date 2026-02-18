@@ -92,9 +92,10 @@ const LaunchpadProjectDetail = () => {
   
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
-  const { project: onChainProject } = useLaunchpadProjectOnChain(chainProjectId !== undefined ? Number(chainProjectId) : undefined);
+  const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
+  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined);
   const { contribution: onChainContributionStr } = useUserContribution(
-    chainProjectId !== undefined ? Number(chainProjectId) : undefined,
+    hasChainId ? Number(chainProjectId) : undefined,
     address as `0x${string}` | undefined
   );
   const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
@@ -104,10 +105,10 @@ const LaunchpadProjectDetail = () => {
   // Creator check & escrow info
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
-    chainProjectId !== undefined ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined
   );
   const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
-    chainProjectId !== undefined ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined
   );
   const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
   
@@ -119,11 +120,11 @@ const LaunchpadProjectDetail = () => {
   
   // Handle contribution
   const handleContribute = async () => {
-    if (chainProjectId === undefined || !contributionAmount) return;
+    if (!hasChainId || !contributionAmount) return;
     
     try {
       setActiveAction('contribute');
-      await contribute(chainProjectId, contributionAmount);
+      await contribute(Number(chainProjectId), contributionAmount);
     } catch (err: any) {
       console.error("Contribution error:", err);
       toast.error(err?.message || "Failed to contribute");
@@ -133,11 +134,11 @@ const LaunchpadProjectDetail = () => {
   
   // Handle claim tokens
   const handleClaim = async () => {
-    if (chainProjectId === undefined) return;
+    if (!hasChainId) return;
     
     try {
       setActiveAction('claim');
-      await claimTokens(chainProjectId);
+      await claimTokens(Number(chainProjectId));
     } catch (err: any) {
       console.error("Claim error:", err);
       toast.error(err?.message || "Failed to claim tokens");
@@ -147,11 +148,11 @@ const LaunchpadProjectDetail = () => {
   
   // Handle refund
   const handleRefund = async () => {
-    if (chainProjectId === undefined) return;
+    if (!hasChainId) return;
     
     try {
       setActiveAction('refund');
-      await requestRefund(chainProjectId);
+      await requestRefund(Number(chainProjectId));
     } catch (err: any) {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
@@ -172,7 +173,7 @@ const LaunchpadProjectDetail = () => {
 
   // Handle approve + deposit tokens to escrow
   const handleDepositTokens = async () => {
-    if (chainProjectId === undefined || !project?.token_address || !writeContractAsync || !publicClient) return;
+    if (!hasChainId || !project?.token_address || !writeContractAsync || !publicClient) return;
     
     const amount = requiredTokens; // deposit full required amount
     if (Number(amount) <= 0) return;
@@ -815,7 +816,7 @@ const LaunchpadProjectDetail = () => {
                           className="w-full" 
                           size="lg"
                           onClick={handleContribute}
-                          disabled={isContributing || !contributionAmount || Number(contributionAmount) <= 0}
+                          disabled={isContributing || !contributionAmount || Number(contributionAmount) <= 0 || !hasChainId}
                         >
                           {isContributing ? (
                             <>
