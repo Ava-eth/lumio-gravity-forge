@@ -100,7 +100,6 @@ const LaunchpadSwap = () => {
       const { data } = await supabase
         .from("launchpad_projects")
         .select("token_address, token_symbol, token_name")
-        .eq("status", "launched")
         .not("token_address", "is", null);
       
       if (data) {
@@ -463,48 +462,20 @@ const LaunchpadSwap = () => {
           )}
 
           {/* Approval / Swap Buttons */}
-          {needsApproval && fromToken && !fromToken.isNative ? (
-            <Button
-              className="w-full"
-              size="lg"
-              onClick={handleApprove}
-              disabled={isPending || isConfirming}
-            >
-              {isPending || isConfirming ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Approving...
-                </>
-              ) : (
-                `Approve ${fromToken.symbol}`
-              )}
-            </Button>
-          ) : (
-            <Button
-              className="w-full"
-              size="lg"
-              onClick={handleSwap}
-              disabled={!address || !fromToken || !toToken || !fromAmount || isPending || isConfirming}
-            >
-              {!address ? (
-                "Connect Wallet"
-              ) : !fromToken || !toToken ? (
-                "Select Tokens"
-              ) : !fromAmount ? (
-                "Enter Amount"
-              ) : isPending || isConfirming ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {isPending ? "Confirm in Wallet..." : "Swapping..."}
-                </>
-              ) : (
-                <>
-                  <ArrowDownUp className="mr-2 h-4 w-4" />
-                  Swap
-                </>
-              )}
-            </Button>
-          )}
+          <Button
+            className="w-full"
+            size="lg"
+            disabled
+          >
+            <ArrowDownUp className="mr-2 h-4 w-4" />
+            Swap — Coming Soon
+          </Button>
+          <Alert>
+            <Info className="h-4 w-4" />
+            <AlertDescription>
+              Swap functionality is coming soon. A dedicated AMM liquidity pool is being developed. You can browse available tokens above.
+            </AlertDescription>
+          </Alert>
 
           {isSuccess && (
             <Alert className="border-accent bg-accent/10">
