@@ -1,14 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Slider } from "@/components/ui/slider";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
-import { parseEther, formatEther } from "viem";
+import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt, useBalance } from "wagmi";
+import { parseEther, formatEther, type Address } from "viem";
 import { 
   Loader2, 
   ArrowDownUp, 
@@ -19,16 +18,68 @@ import {
   Settings2
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
+import { supabase } from "@/integrations/supabase/client";
+import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 
-interface TokenInfo {
+// Minimal ERC20 ABI for balance + approve
+const ERC20_ABI = [
+  {
+    inputs: [{ name: "account", type: "address" }],
+    name: "balanceOf",
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [
+      { name: "spender", type: "address" },
+      { name: "value", type: "uint256" },
+    ],
+    name: "approve",
+    outputs: [{ name: "", type: "bool" }],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { name: "owner", type: "address" },
+      { name: "spender", type: "address" },
+    ],
+    name: "allowance",
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "symbol",
+    outputs: [{ name: "", type: "string" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "decimals",
+    outputs: [{ name: "", type: "uint8" }],
+    stateMutability: "view",
+    type: "function",
+  },
+] as const;
+
+interface TokenOption {
   address: string;
   symbol: string;
   name: string;
-  balance: string;
-  decimals: number;
-  logo?: string;
+  isNative?: boolean;
 }
+
+// G token is native currency on Gravity Chain — represented as zero address
+const G_TOKEN: TokenOption = {
+  address: "0x0000000000000000000000000000000000000000",
+  symbol: "G",
+  name: "Gravity (Native)",
+  isNative: true,
+};
 
 const LaunchpadSwap = () => {
   const { address } = useAccount();
@@ -38,31 +89,107 @@ const LaunchpadSwap = () => {
   const [toAmount, setToAmount] = useState("");
   const [slippage, setSlippage] = useState(0.5);
   const [showSettings, setShowSettings] = useState(false);
-  
-  // Mock tokens for UI - will be replaced with actual launched tokens
-  const [fromToken, setFromToken] = useState<TokenInfo | null>({
-    address: "0x0000000000000000000000000000000000000000",
-    symbol: "G",
-    name: "Gravity",
-    balance: "100.0",
-    decimals: 18,
+  const [fromTokenAddr, setFromTokenAddr] = useState<string>(G_TOKEN.address);
+  const [toTokenAddr, setToTokenAddr] = useState<string>("");
+  const [launchedTokens, setLaunchedTokens] = useState<TokenOption[]>([]);
+  const [needsApproval, setNeedsApproval] = useState(false);
+
+  // Fetch launched tokens from Supabase
+  useEffect(() => {
+    const fetchTokens = async () => {
+      const { data } = await supabase
+        .from("launchpad_projects")
+        .select("token_address, token_symbol, token_name")
+        .eq("status", "launched")
+        .not("token_address", "is", null);
+      
+      if (data) {
+        const tokens: TokenOption[] = data
+          .filter((p) => p.token_address)
+          .map((p) => ({
+            address: p.token_address!,
+            symbol: p.token_symbol,
+            name: p.token_name,
+          }));
+        setLaunchedTokens(tokens);
+      }
+    };
+    fetchTokens();
+  }, []);
+
+  // All available tokens = G + launched tokens
+  const availableTokens = useMemo(() => [G_TOKEN, ...launchedTokens], [launchedTokens]);
+
+  const fromToken = useMemo(() => availableTokens.find((t) => t.address === fromTokenAddr) || null, [availableTokens, fromTokenAddr]);
+  const toToken = useMemo(() => availableTokens.find((t) => t.address === toTokenAddr) || null, [availableTokens, toTokenAddr]);
+
+  // Native G balance
+  const { data: nativeBalance } = useBalance({ address });
+
+  // ERC20 balance for fromToken (if not native)
+  const { data: erc20Balance } = useReadContract({
+    address: fromToken && !fromToken.isNative ? (fromTokenAddr as Address) : undefined,
+    abi: ERC20_ABI,
+    functionName: "balanceOf",
+    args: address ? [address] : undefined,
+    query: { enabled: !!address && !!fromToken && !fromToken.isNative },
   });
-  
-  const [toToken, setToToken] = useState<TokenInfo | null>(null);
 
-  // Mock available tokens (launched via launchpad)
-  const availableTokens: TokenInfo[] = [
-    {
-      address: "0x0000000000000000000000000000000000000000",
-      symbol: "G",
-      name: "Gravity",
-      balance: "100.0",
-      decimals: 18,
-    },
-  ];
+  // ERC20 allowance for fromToken (if not native)
+  const { data: allowance } = useReadContract({
+    address: fromToken && !fromToken.isNative ? (fromTokenAddr as Address) : undefined,
+    abi: ERC20_ABI,
+    functionName: "allowance",
+    args: address ? [address, LAUNCHPAD_FACTORY_ADDRESS] : undefined,
+    query: { enabled: !!address && !!fromToken && !fromToken.isNative },
+  });
 
-  const { writeContract, data: hash, isPending, error } = useWriteContract();
-  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
+  // Check approval need whenever fromAmount or allowance changes
+  useEffect(() => {
+    if (!fromToken || fromToken.isNative || !fromAmount || !allowance) {
+      setNeedsApproval(false);
+      return;
+    }
+    try {
+      const needed = parseEther(fromAmount);
+      setNeedsApproval((allowance as bigint) < needed);
+    } catch {
+      setNeedsApproval(false);
+    }
+  }, [fromAmount, allowance, fromToken]);
+
+  const displayBalance = useMemo(() => {
+    if (!fromToken) return "0";
+    if (fromToken.isNative) {
+      return nativeBalance ? Number(formatEther(nativeBalance.value)).toFixed(4) : "0";
+    }
+    return erc20Balance ? Number(formatEther(erc20Balance as bigint)).toFixed(4) : "0";
+  }, [fromToken, nativeBalance, erc20Balance]);
+
+  // Write contract hooks
+  const { writeContractAsync, isPending } = useWriteContract();
+  const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
+  const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash: txHash });
+
+  const handleApprove = async () => {
+    if (!fromToken || fromToken.isNative || !fromAmount) return;
+    try {
+      const hash = await writeContractAsync({
+        address: fromTokenAddr as Address,
+        abi: ERC20_ABI,
+        functionName: "approve",
+        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(fromAmount)],
+      } as any);
+      setTxHash(hash);
+      toast({ title: "Approval submitted", description: "Waiting for confirmation..." });
+    } catch (err: any) {
+      toast({
+        title: "Approval failed",
+        description: err.shortMessage || err.message || "An error occurred",
+        variant: "destructive",
+      });
+    }
+  };
 
   const handleSwap = async () => {
     if (!address || !fromToken || !toToken || !fromAmount) {
@@ -74,17 +201,38 @@ const LaunchpadSwap = () => {
       return;
     }
 
-    toast({
-      title: "Swap Initiated",
-      description: "Please confirm the transaction in your wallet",
-    });
-    // TODO: Integrate with LAUNCHPAD_FACTORY_CONFIG swap function
+    try {
+      const minOut = toAmount
+        ? (Number(toAmount) * (1 - slippage / 100)).toString()
+        : "0";
+
+      const hash = await writeContractAsync({
+        address: LAUNCHPAD_FACTORY_ADDRESS,
+        abi: LAUNCHPAD_FACTORY_ABI,
+        functionName: "swap",
+        args: [
+          fromTokenAddr as Address,
+          toTokenAddr as Address,
+          parseEther(fromAmount),
+          parseEther(minOut),
+        ],
+      } as any);
+
+      setTxHash(hash);
+      toast({ title: "Swap submitted", description: "Waiting for confirmation..." });
+    } catch (err: any) {
+      toast({
+        title: "Swap failed",
+        description: err.shortMessage || err.message || "An error occurred",
+        variant: "destructive",
+      });
+    }
   };
 
   const handleFlipTokens = () => {
-    const temp = fromToken;
-    setFromToken(toToken);
-    setToToken(temp);
+    const tempAddr = fromTokenAddr;
+    setFromTokenAddr(toTokenAddr);
+    setToTokenAddr(tempAddr);
     setFromAmount(toAmount);
     setToAmount(fromAmount);
   };
@@ -94,9 +242,9 @@ const LaunchpadSwap = () => {
       setToAmount("");
       return;
     }
-    // Mock calculation - will be replaced with actual price from contract
-    const mockRate = 1000; // 1 G = 1000 tokens
-    setToAmount((Number(inputAmount) * mockRate).toFixed(2));
+    // Contract uses 0.3% fee on a simplified 1:1 rate
+    const fee = Number(inputAmount) * 0.003;
+    setToAmount((Number(inputAmount) - fee).toFixed(6));
   };
 
   const slippageOptions = [0.1, 0.5, 1.0, 3.0];
@@ -163,7 +311,7 @@ const LaunchpadSwap = () => {
               <Label>You Pay</Label>
               {fromToken && (
                 <span className="text-xs text-muted-foreground">
-                  Balance: {fromToken.balance} {fromToken.symbol}
+                  Balance: {displayBalance} {fromToken.symbol}
                 </span>
               )}
             </div>
@@ -179,10 +327,10 @@ const LaunchpadSwap = () => {
                 className="text-xl font-semibold"
               />
               <Select
-                value={fromToken?.address || ""}
+                value={fromTokenAddr}
                 onValueChange={(value) => {
-                  const token = availableTokens.find(t => t.address === value);
-                  setFromToken(token || null);
+                  setFromTokenAddr(value);
+                  if (value === toTokenAddr) setToTokenAddr("");
                 }}
               >
                 <SelectTrigger className="w-32">
@@ -205,11 +353,9 @@ const LaunchpadSwap = () => {
                   size="sm"
                   className="flex-1 text-xs"
                   onClick={() => {
-                    if (fromToken) {
-                      const amount = (Number(fromToken.balance) * percent / 100).toFixed(4);
-                      setFromAmount(amount);
-                      calculateOutput(amount);
-                    }
+                    const amount = (Number(displayBalance) * percent / 100).toFixed(4);
+                    setFromAmount(amount);
+                    calculateOutput(amount);
                   }}
                 >
                   {percent}%
@@ -234,11 +380,6 @@ const LaunchpadSwap = () => {
           <div className="bg-muted rounded-lg p-4 space-y-3">
             <div className="flex items-center justify-between">
               <Label>You Receive</Label>
-              {toToken && (
-                <span className="text-xs text-muted-foreground">
-                  Balance: {toToken.balance} {toToken.symbol}
-                </span>
-              )}
             </div>
             <div className="flex gap-3">
               <Input
@@ -249,21 +390,23 @@ const LaunchpadSwap = () => {
                 className="text-xl font-semibold bg-transparent"
               />
               <Select
-                value={toToken?.address || ""}
+                value={toTokenAddr}
                 onValueChange={(value) => {
-                  const token = availableTokens.find(t => t.address === value);
-                  setToToken(token || null);
+                  setToTokenAddr(value);
+                  if (value === fromTokenAddr) setFromTokenAddr("");
                 }}
               >
                 <SelectTrigger className="w-32">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
-                  {availableTokens.map((token) => (
-                    <SelectItem key={token.address} value={token.address}>
-                      {token.symbol}
-                    </SelectItem>
-                  ))}
+                  {availableTokens
+                    .filter((t) => t.address !== fromTokenAddr)
+                    .map((token) => (
+                      <SelectItem key={token.address} value={token.address}>
+                        {token.symbol}
+                      </SelectItem>
+                    ))}
                 </SelectContent>
               </Select>
             </div>
@@ -274,7 +417,7 @@ const LaunchpadSwap = () => {
             <div className="bg-muted/50 rounded-lg p-3 space-y-2 text-sm">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Rate</span>
-                <span>1 {fromToken.symbol} = 1000 {toToken.symbol}</span>
+                <span>1 {fromToken.symbol} ≈ 1 {toToken.symbol} (simplified)</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Slippage</span>
@@ -282,7 +425,7 @@ const LaunchpadSwap = () => {
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Min. Received</span>
-                <span>{(Number(toAmount) * (1 - slippage / 100)).toFixed(2)} {toToken.symbol}</span>
+                <span>{(Number(toAmount) * (1 - slippage / 100)).toFixed(6)} {toToken.symbol}</span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Platform Fee</span>
@@ -310,35 +453,62 @@ const LaunchpadSwap = () => {
             </Alert>
           )}
 
-          {/* Swap Button */}
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={handleSwap}
-            disabled={!address || !fromToken || !toToken || !fromAmount || isPending || isConfirming}
-          >
-            {!address ? (
-              "Connect Wallet"
-            ) : !fromToken || !toToken ? (
-              "Select Tokens"
-            ) : !fromAmount ? (
-              "Enter Amount"
-            ) : isPending || isConfirming ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {isPending ? "Confirm in Wallet..." : "Swapping..."}
-              </>
-            ) : (
-              <>
-                <ArrowDownUp className="mr-2 h-4 w-4" />
-                Swap
-              </>
-            )}
-          </Button>
+          {launchedTokens.length === 0 && (
+            <Alert>
+              <Info className="h-4 w-4" />
+              <AlertDescription>
+                No launched tokens available yet. Tokens will appear here once projects are launched.
+              </AlertDescription>
+            </Alert>
+          )}
+
+          {/* Approval / Swap Buttons */}
+          {needsApproval && fromToken && !fromToken.isNative ? (
+            <Button
+              className="w-full"
+              size="lg"
+              onClick={handleApprove}
+              disabled={isPending || isConfirming}
+            >
+              {isPending || isConfirming ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Approving...
+                </>
+              ) : (
+                `Approve ${fromToken.symbol}`
+              )}
+            </Button>
+          ) : (
+            <Button
+              className="w-full"
+              size="lg"
+              onClick={handleSwap}
+              disabled={!address || !fromToken || !toToken || !fromAmount || isPending || isConfirming}
+            >
+              {!address ? (
+                "Connect Wallet"
+              ) : !fromToken || !toToken ? (
+                "Select Tokens"
+              ) : !fromAmount ? (
+                "Enter Amount"
+              ) : isPending || isConfirming ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {isPending ? "Confirm in Wallet..." : "Swapping..."}
+                </>
+              ) : (
+                <>
+                  <ArrowDownUp className="mr-2 h-4 w-4" />
+                  Swap
+                </>
+              )}
+            </Button>
+          )}
 
           {isSuccess && (
-            <Alert className="border-green-500 bg-green-500/10">
-              <TrendingUp className="h-4 w-4 text-green-500" />
+            <Alert className="border-accent bg-accent/10">
+              <TrendingUp className="h-4 w-4 text-accent" />
               <AlertDescription>
                 Swap completed successfully!
               </AlertDescription>
