@@ -22,8 +22,6 @@ import {
   Clock,
   Users,
   Target,
-  Shield,
-  ShieldCheck,
   Calendar,
   Copy,
   Check,
@@ -42,6 +40,7 @@ import {
   RefreshCw,
   Star
 } from "lucide-react";
+import VerifiedBadge from "@/components/ui/verified-badge";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
 import { LaunchpadChart } from "@/components/launchpad/LaunchpadChart";
@@ -457,32 +456,14 @@ const LaunchpadProjectDetail = () => {
               {/* Info */}
               <div className="flex-1">
                 <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <h1 className="text-2xl md:text-3xl font-bold">{project.token_name}</h1>
-                  <Badge variant="outline" className="uppercase">{project.token_symbol}</Badge>
-                  <Badge className={getStatusColor(project.status)}>
-                    {project.status === "live" && <span className="h-1.5 w-1.5 rounded-full bg-current mr-1.5 animate-pulse" />}
-                    {project.status.toUpperCase()}
-                  </Badge>
-                  <Badge variant="outline" className="gap-1">
-                    {getModeIcon(project.mode)}
-                    {project.mode.replace("_", " ")}
-                  </Badge>
-                  {project.is_verified && (
-                    <Badge className="bg-blue-500/20 text-blue-500 border-blue-500/30 gap-1">
-                      <ShieldCheck className="h-3 w-3" />
-                      Verified
-                    </Badge>
-                  )}
-                  {galxeCheck?.verified && (
-                    <Badge className="bg-purple-500/20 text-purple-500 border-purple-500/30 gap-1">
-                      <Shield className="h-3 w-3" />
-                      KYC
-                    </Badge>
-                  )}
-                  {isCreator && (
-                    <Badge className="bg-amber-500/20 text-amber-500 border-amber-500/30 gap-1">
-                      <Star className="h-3 w-3" />
-                      Owner
+                  <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+                    {project.token_name}
+                    {project.is_verified && <VerifiedBadge size="lg" />}
+                  </h1>
+                  {project.status === "live" && (
+                    <Badge className={getStatusColor(project.status)}>
+                      <span className="h-1.5 w-1.5 rounded-full bg-current mr-1.5 animate-pulse" />
+                      LIVE
                     </Badge>
                   )}
                 </div>
@@ -759,7 +740,7 @@ const LaunchpadProjectDetail = () => {
                         </div>
                         {galxeCheck?.verified && (
                           <Badge className="mt-1 bg-purple-500/20 text-purple-500 border-purple-500/30">
-                            <Shield className="h-3 w-3 mr-1" />
+                            <AlertTriangle className="h-3 w-3 mr-1" />
                             Galxe KYC Verified
                           </Badge>
                         )}
@@ -1282,7 +1263,7 @@ const LaunchpadProjectDetail = () => {
             <Card>
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
-                  <Shield className="h-4 w-4 text-yellow-500" />
+                  <AlertTriangle className="h-4 w-4 text-yellow-500" />
                   Safety
                   <InfoTip side="left">
                     Always do your own research (DYOR). Check the team's background & KYC status. Review tokenomics and vesting schedules. Never invest more than you can afford to lose.
