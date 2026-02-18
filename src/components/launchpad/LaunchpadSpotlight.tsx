@@ -103,7 +103,7 @@ const LaunchpadSpotlight = ({ onViewProject, onContribute }: LaunchpadSpotlightP
                     </Badge>
                   )}
                   {project.is_verified && (
-                    <CheckCircle2 className="h-4 w-4 text-primary fill-primary/20" />
+                    <CheckCircle2 className="h-4 w-4 text-blue-500 fill-blue-500/20" />
                   )}
                 </div>
                 <p className="text-sm text-muted-foreground">${project.token_symbol}</p>

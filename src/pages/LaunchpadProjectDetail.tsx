@@ -662,9 +662,9 @@ const LaunchpadProjectDetail = () => {
                       {/* Verified */}
                       <div className={cn(
                         "p-3 rounded-lg border text-center",
-                        project.is_verified ? "border-green-500/30 bg-green-500/10" : "border-border"
+                        project.is_verified ? "border-blue-500/30 bg-blue-500/10" : "border-border"
                       )}>
-                        <Check className={cn("h-5 w-5 mx-auto mb-1", project.is_verified ? "text-green-500" : "text-muted-foreground")} />
+                        <Check className={cn("h-5 w-5 mx-auto mb-1", project.is_verified ? "text-blue-500" : "text-muted-foreground")} />
                         <p className="text-sm font-medium">Verified</p>
                         <p className="text-xs text-muted-foreground">{project.is_verified ? "Yes" : "No"}</p>
                       </div>
