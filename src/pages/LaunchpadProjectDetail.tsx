@@ -13,6 +13,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { cn } from "@/lib/utils";
+import { InfoTip } from "@/components/ui/info-tip";
+import { TransactionProgress } from "@/components/ui/transaction-progress";
 import { 
   Rocket, 
   ExternalLink,
@@ -232,6 +234,12 @@ const LaunchpadProjectDetail = () => {
     }
   };
   
+  // Transaction progress action label
+  const txProgressLabel = activeAction === 'contribute' ? 'Contributing' :
+    activeAction === 'claim' ? 'Claiming Tokens' :
+    activeAction === 'refund' ? 'Processing Refund' :
+    activeAction === 'startPresale' ? 'Activating Presale' : 'Transaction';
+
   // Refetch data after successful transactions
   useEffect(() => {
     if (transactionSuccess && activeAction) {
@@ -241,6 +249,7 @@ const LaunchpadProjectDetail = () => {
       toast.success(
         activeAction === 'contribute' ? "Contribution successful!" :
         activeAction === 'claim' ? "Tokens claimed successfully!" :
+        activeAction === 'startPresale' ? "Presale activated on-chain!" :
         "Refund processed successfully!"
       );
     }
@@ -530,9 +539,12 @@ const LaunchpadProjectDetail = () => {
                 {/* Progress Card */}
                 <Card>
                   <CardHeader>
-                   <CardTitle className="text-lg flex items-center gap-2">
+                    <CardTitle className="text-lg flex items-center gap-2">
                       <Target className="h-5 w-5 text-primary" />
                       Raise Progress
+                      <InfoTip side="right">
+                        Shows the total G tokens raised vs. the hard cap goal. The soft cap is the minimum required for the presale to succeed.
+                      </InfoTip>
                       {(() => {
                         // Trend indicator: green arrow if activity in last 2 days, red if refunding, dash if idle
                         const updatedAt = project.updated_at ? new Date(project.updated_at).getTime() : 0;
@@ -566,19 +578,31 @@ const LaunchpadProjectDetail = () => {
                     
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 pt-4 border-t">
                       <div>
-                        <p className="text-sm text-muted-foreground">Participants</p>
+                        <p className="text-sm text-muted-foreground flex items-center gap-1">
+                          Participants
+                          <InfoTip>Number of unique wallets that have contributed to this presale.</InfoTip>
+                        </p>
                         <p className="text-lg font-semibold">{project.participants_count}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Token Price</p>
+                        <p className="text-sm text-muted-foreground flex items-center gap-1">
+                          Token Price
+                          <InfoTip>Price per token during this presale phase. May differ from the listing price.</InfoTip>
+                        </p>
                         <p className="text-lg font-semibold">{project.token_price} G</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Min</p>
+                        <p className="text-sm text-muted-foreground flex items-center gap-1">
+                          Min
+                          <InfoTip>Minimum contribution per wallet required to participate.</InfoTip>
+                        </p>
                         <p className="text-lg font-semibold">{project.min_contribution} G</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Max</p>
+                        <p className="text-sm text-muted-foreground flex items-center gap-1">
+                          Max
+                          <InfoTip>Maximum contribution per wallet. "∞" means no cap.</InfoTip>
+                        </p>
                         <p className="text-lg font-semibold">{project.max_contribution || "∞"} G</p>
                       </div>
                     </div>
@@ -629,7 +653,10 @@ const LaunchpadProjectDetail = () => {
                         project.vesting_enabled ? "border-green-500/30 bg-green-500/10" : "border-border"
                       )}>
                         <Lock className={cn("h-5 w-5 mx-auto mb-1", project.vesting_enabled ? "text-green-500" : "text-muted-foreground")} />
-                        <p className="text-sm font-medium">Vesting</p>
+                        <p className="text-sm font-medium flex items-center justify-center gap-1">
+                          Vesting
+                          <InfoTip>Vesting locks tokens and releases them over time. TGE% is unlocked immediately at launch.</InfoTip>
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {project.vesting_enabled ? `${project.tge_unlock_percent || 0}% TGE` : "Disabled"}
                         </p>
@@ -639,7 +666,10 @@ const LaunchpadProjectDetail = () => {
                         project.whitelist_enabled ? "border-blue-500/30 bg-blue-500/10" : "border-border"
                       )}>
                         <Users className={cn("h-5 w-5 mx-auto mb-1", project.whitelist_enabled ? "text-blue-500" : "text-muted-foreground")} />
-                        <p className="text-sm font-medium">Whitelist</p>
+                        <p className="text-sm font-medium flex items-center justify-center gap-1">
+                          Whitelist
+                          <InfoTip>When enabled, only pre-approved wallets can contribute. "Public" means anyone can participate.</InfoTip>
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {project.whitelist_enabled ? "Required" : "Public"}
                         </p>
@@ -649,7 +679,10 @@ const LaunchpadProjectDetail = () => {
                         project.listing_price ? "border-purple-500/30 bg-purple-500/10" : "border-border"
                       )}>
                         <TrendingUp className={cn("h-5 w-5 mx-auto mb-1", project.listing_price ? "text-purple-500" : "text-muted-foreground")} />
-                        <p className="text-sm font-medium">Auto-List</p>
+                        <p className="text-sm font-medium flex items-center justify-center gap-1">
+                          Auto-List
+                          <InfoTip>If enabled, the token will automatically be listed on a DEX after the presale ends at the specified price.</InfoTip>
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {project.listing_price ? `${project.listing_price} G` : "Manual"}
                         </p>
@@ -689,7 +722,10 @@ const LaunchpadProjectDetail = () => {
                       </div>
                       <div className="text-right">
                         <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground">Rep Score</span>
+                          <span className="text-sm text-muted-foreground flex items-center gap-1">
+                            Rep Score
+                            <InfoTip>Reputation score based on past project success, liquidity management, and community trust.</InfoTip>
+                          </span>
                           <Badge variant="outline" className={cn(
                             project.reputation_score >= 80 ? "text-green-500" :
                             project.reputation_score >= 50 ? "text-yellow-500" : "text-red-500"
@@ -712,7 +748,10 @@ const LaunchpadProjectDetail = () => {
               <TabsContent value="tokenomics" className="mt-6">
                 <Card>
                   <CardHeader>
-                    <CardTitle className="text-lg">Token Distribution</CardTitle>
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      Token Distribution
+                      <InfoTip>Breakdown of total token supply and how much is available for purchase during this presale.</InfoTip>
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <div className="grid md:grid-cols-2 gap-4">
@@ -734,6 +773,7 @@ const LaunchpadProjectDetail = () => {
                         <h4 className="font-semibold mb-3 flex items-center gap-2">
                           <Lock className="h-4 w-4 text-primary" />
                           Vesting Schedule
+                          <InfoTip>TGE Unlock is the percentage released immediately. Cliff is the waiting period before linear vesting begins. Duration is how long the remaining tokens vest.</InfoTip>
                         </h4>
                         <div className="grid grid-cols-3 gap-4 text-center">
                           <div>
@@ -754,7 +794,10 @@ const LaunchpadProjectDetail = () => {
                     
                     {project.liquidity_percent && (
                       <div className="p-4 rounded-lg border">
-                        <h4 className="font-semibold mb-2">Liquidity</h4>
+                        <h4 className="font-semibold mb-2 flex items-center gap-1">
+                          Liquidity
+                          <InfoTip>Percentage of raised funds that will be locked in a liquidity pool to ensure trading availability after launch.</InfoTip>
+                        </h4>
                         <p className="text-muted-foreground">
                           {project.liquidity_percent}% of raised funds will be added to liquidity
                         </p>
@@ -821,6 +864,7 @@ const LaunchpadProjectDetail = () => {
                           <h4 className="font-semibold mb-3 flex items-center gap-2">
                             <Coins className="h-4 w-4 text-primary" />
                             Escrow Balances
+                            <InfoTip>The escrow contract holds tokens for the presale. All required tokens must be deposited before the presale can be activated.</InfoTip>
                           </h4>
                           <div className="grid grid-cols-2 gap-4">
                             <div>
@@ -847,10 +891,8 @@ const LaunchpadProjectDetail = () => {
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-amber-500">
                             <Rocket className="h-4 w-4" />
                             Presale Not Active On-Chain
+                            <InfoTip>The contract status is PENDING. You need to activate it so contributors can send funds.</InfoTip>
                           </h4>
-                          <p className="text-sm text-muted-foreground mb-3">
-                            Your presale is still in PENDING status on-chain. Tokens are deposited and ready. Click below to activate the presale so contributors can participate.
-                          </p>
                           <Button 
                             onClick={handleStartPresale} 
                             disabled={isStartingPresale}
@@ -889,10 +931,8 @@ const LaunchpadProjectDetail = () => {
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-yellow-500">
                             <AlertTriangle className="h-4 w-4" />
                             Action Required
+                            <InfoTip>The on-chain project ID is missing. Contact support to recover it from your creation transaction hash.</InfoTip>
                           </h4>
-                          <p className="text-sm text-muted-foreground mb-3">
-                            Run the recovery script in your browser console to extract the on-chain project ID from the creation transaction. Then update the database via Supabase SQL editor.
-                          </p>
                         </div>
                       )}
                     </CardContent>
@@ -911,15 +951,10 @@ const LaunchpadProjectDetail = () => {
                   <CardTitle className="text-lg flex items-center gap-2">
                     <AlertTriangle className="h-5 w-5 text-yellow-500" />
                     On-Chain Setup Incomplete
+                    <InfoTip>The on-chain project ID wasn't saved during creation. Contact support or use the recovery process to link your project to the blockchain.</InfoTip>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    Your project's on-chain ID was not saved during creation. This means deposit, contribute, and claim features are disabled.
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    To fix this, run the recovery script in your browser console to extract the project ID from your creation transaction, then update the database.
-                  </p>
                   <div className="p-3 rounded-lg bg-muted/50 text-xs space-y-1">
                     <p className="font-medium text-foreground">Project Info:</p>
                     <p>DB ID: <code className="bg-muted px-1 rounded">{project?.id}</code></p>
@@ -938,12 +973,10 @@ const LaunchpadProjectDetail = () => {
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Coins className="h-5 w-5 text-primary" />
                     Deposit Tokens to Escrow
+                    <InfoTip>You must deposit the full token amount into the escrow contract before the presale can accept contributions. This is a 2-step process: approve + deposit.</InfoTip>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <p className="text-sm text-muted-foreground">
-                    Before your presale can start, you must deposit the required tokens into the escrow contract.
-                  </p>
                   <div className="p-3 rounded-lg bg-muted/50 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Required</span>
@@ -999,9 +1032,23 @@ const LaunchpadProjectDetail = () => {
 
             <Card className="sticky top-4">
               <CardHeader>
-                <CardTitle className="text-lg">Contribute</CardTitle>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  Contribute
+                  <InfoTip>Send G tokens to participate in this presale. You'll receive project tokens proportional to your contribution.</InfoTip>
+                </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
+                {/* Transaction Progress */}
+                {activeAction && (
+                  <TransactionProgress
+                    isPending={isTransactionPending}
+                    isConfirming={isTransactionConfirming}
+                    isSuccess={transactionSuccess}
+                    hash={transactionHash}
+                    label={txProgressLabel}
+                    onComplete={() => setActiveAction(null)}
+                  />
+                )}
                 {project.status === "live" ? (
                   <>
                     {isConnected ? (
@@ -1198,15 +1245,12 @@ const LaunchpadProjectDetail = () => {
               <CardHeader className="pb-3">
                 <CardTitle className="text-sm flex items-center gap-2">
                   <Shield className="h-4 w-4 text-yellow-500" />
-                  Safety Tips
+                  Safety
+                  <InfoTip side="left">
+                    Always do your own research (DYOR). Check the team's background & KYC status. Review tokenomics and vesting schedules. Never invest more than you can afford to lose.
+                  </InfoTip>
                 </CardTitle>
               </CardHeader>
-              <CardContent className="text-xs text-muted-foreground space-y-2">
-                <p>• Always DYOR (Do Your Own Research)</p>
-                <p>• Check the team's background and KYC status</p>
-                <p>• Review tokenomics and vesting schedules</p>
-                <p>• Never invest more than you can afford to lose</p>
-              </CardContent>
             </Card>
           </div>
         </div>
