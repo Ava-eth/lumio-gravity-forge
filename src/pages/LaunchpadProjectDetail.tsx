@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
@@ -60,6 +61,7 @@ const LaunchpadProjectDetail = () => {
   const [activeTab, setActiveTab] = useState("overview");
   const [depositLoading, setDepositLoading] = useState(false);
   const [approveLoading, setApproveLoading] = useState(false);
+  const [showDepositReminder, setShowDepositReminder] = useState(false);
   
   // Enable launchpad event listeners for real-time updates
   useLaunchpadEventListener();
@@ -222,6 +224,16 @@ const LaunchpadProjectDetail = () => {
     }
   }, [transactionSuccess, activeAction, refetchProject, refetchContributions]);
   
+  // Show deposit reminder for creator when presale is live/upcoming but tokens not deposited
+  useEffect(() => {
+    if (isCreator && hasChainId && !tokensFullyDeposited && 
+        (project?.status === "live" || project?.status === "upcoming")) {
+      // Small delay so the page renders first
+      const timer = setTimeout(() => setShowDepositReminder(true), 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [isCreator, hasChainId, tokensFullyDeposited, project?.status]);
+
   // Calculate time remaining
   const getTimeStatus = () => {
     if (!project?.start_time || !project?.end_time) return null;
@@ -314,8 +326,41 @@ const LaunchpadProjectDetail = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Deposit Reminder Dialog for Creator */}
+      <AlertDialog open={showDepositReminder} onOpenChange={setShowDepositReminder}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-yellow-500" />
+              Tokens Not Deposited
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>
+                Your presale is <strong>{project?.status === "live" ? "LIVE" : "starting soon"}</strong> but you haven't deposited the required tokens into the escrow contract yet.
+              </p>
+              <p>
+                Contributors won't be able to claim their tokens until you deposit. Please deposit <strong>{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</strong> to the escrow as soon as possible.
+              </p>
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Remind Me Later</AlertDialogCancel>
+            <AlertDialogAction onClick={() => {
+              setShowDepositReminder(false);
+              setActiveTab("overview");
+              // Scroll to deposit card
+              setTimeout(() => {
+                document.querySelector('[data-deposit-card]')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 100);
+            }}>
+              <Coins className="h-4 w-4 mr-2" />
+              Deposit Now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <Navbar />
-      
       {/* Banner */}
       <div 
         className="relative h-48 md:h-64 bg-gradient-to-r from-primary/20 to-primary/5 overflow-hidden"
@@ -716,7 +761,7 @@ const LaunchpadProjectDetail = () => {
           <div className="space-y-6">
             {/* Creator Deposit Card */}
             {isCreator && chainProjectId !== undefined && chainProjectId !== null && !tokensFullyDeposited && (
-              <Card className="border-primary/50">
+              <Card className="border-primary/50" data-deposit-card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Coins className="h-5 w-5 text-primary" />
