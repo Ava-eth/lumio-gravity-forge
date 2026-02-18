@@ -543,8 +543,8 @@ export function RaffleSectionV2({ walletAddress }: RaffleSectionV2Props) {
               </div>
             )}
 
-            {/* Winner Display (if raffle ended) */}
-            {raffle.status === 'completed' && raffle.winner_wallet && (
+            {/* Winner Display (if raffle ended or completed) */}
+            {(raffle.status === 'completed' || raffle.status === 'ended') && raffle.winner_wallet && (
               <motion.div
                 className="text-center p-6 rounded-xl bg-gradient-to-r from-yellow-500/10 to-amber-500/5 border border-yellow-500/30"
                 initial={{ scale: 0.9, opacity: 0 }}
