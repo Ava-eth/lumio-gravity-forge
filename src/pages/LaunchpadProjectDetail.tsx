@@ -55,7 +55,6 @@ import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
 import { parseEther } from "viem";
 
-
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -82,6 +81,7 @@ const LaunchpadProjectDetail = () => {
     requestRefund,
     depositTokensToEscrow,
     startPresale,
+    withdrawRaisedFunds,
     isPending: isTransactionPending,
     isConfirming: isTransactionConfirming,
     isSuccess: transactionSuccess,
@@ -92,11 +92,12 @@ const LaunchpadProjectDetail = () => {
   const { writeContractAsync } = useWriteContract();
   
   // Track which action is in progress
-  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | null>(null);
+  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | null>(null);
   const isContributing = activeAction === 'contribute' && (isTransactionPending || isTransactionConfirming);
   const isClaiming = activeAction === 'claim' && (isTransactionPending || isTransactionConfirming);
   const isRefunding = activeAction === 'refund' && (isTransactionPending || isTransactionConfirming);
   const isStartingPresale = activeAction === 'startPresale' && (isTransactionPending || isTransactionConfirming);
+  const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
   
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
@@ -193,7 +194,20 @@ const LaunchpadProjectDetail = () => {
       setActiveAction(null);
     }
   };
-  
+
+  // Handle creator withdraw raised funds
+  const handleWithdrawFunds = async () => {
+    if (!hasChainId) return;
+    try {
+      setActiveAction('withdraw');
+      await withdrawRaisedFunds(Number(chainProjectId));
+    } catch (err: any) {
+      console.error("Withdraw error:", err);
+      toast.error(err?.message || "Failed to withdraw funds");
+      setActiveAction(null);
+    }
+  };
+
   // ERC20 ABI for approve
   const ERC20_APPROVE_ABI = [
     {
@@ -246,7 +260,8 @@ const LaunchpadProjectDetail = () => {
   const txProgressLabel = activeAction === 'contribute' ? 'Contributing' :
     activeAction === 'claim' ? 'Claiming Tokens' :
     activeAction === 'refund' ? 'Processing Refund' :
-    activeAction === 'startPresale' ? 'Activating Presale' : 'Transaction';
+    activeAction === 'startPresale' ? 'Activating Presale' :
+    activeAction === 'withdraw' ? 'Withdrawing Funds' : 'Transaction';
 
   // Refetch data after successful transactions
   useEffect(() => {
@@ -258,6 +273,7 @@ const LaunchpadProjectDetail = () => {
         activeAction === 'contribute' ? "Contribution successful!" :
         activeAction === 'claim' ? "Tokens claimed successfully!" :
         activeAction === 'startPresale' ? "Presale activated on-chain!" :
+        activeAction === 'withdraw' ? "Funds withdrawn successfully!" :
         "Refund processed successfully!"
       );
     }
@@ -922,6 +938,31 @@ const LaunchpadProjectDetail = () => {
                           </div>
                         </div>
                       </div>
+
+                      {/* Creator Withdraw Raised Funds */}
+                      {hasChainId && isPresaleEnded && isFunded && (
+                        <div className="p-4 rounded-lg border border-green-500/30 bg-green-500/5">
+                          <h4 className="font-semibold mb-2 flex items-center gap-2 text-green-500">
+                            <Coins className="h-4 w-4" />
+                            Withdraw Raised Funds
+                            <InfoTip>Withdraw the G tokens raised during the presale (minus the liquidity portion). Only available after a successful presale.</InfoTip>
+                          </h4>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Withdrawable: {formatValue(effectiveRaised * (1 - (project?.liquidity_percent || 0) / 100))} G
+                          </p>
+                          <Button 
+                            onClick={handleWithdrawFunds} 
+                            disabled={isWithdrawing}
+                            className="w-full"
+                          >
+                            {isWithdrawing ? (
+                              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Withdrawing...</>
+                            ) : (
+                              <><Coins className="h-4 w-4 mr-2" /> Withdraw Funds</>
+                            )}
+                          </Button>
+                        </div>
+                      )}
 
                       {!hasChainId && (
                         <div className="p-4 rounded-lg border border-yellow-500/30 bg-yellow-500/5">
