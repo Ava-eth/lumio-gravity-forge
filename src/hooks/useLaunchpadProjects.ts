@@ -251,12 +251,25 @@ export function useLaunchpadProject(id: string | undefined) {
         throw error;
       }
 
-      return data ? {
+      if (!data) return null;
+
+      // Normalize status: pending with future start_time = upcoming, pending with past start_time = live
+      let normalizedStatus = data.status;
+      if (normalizedStatus === 'pending') {
+        if (data.start_time && new Date(data.start_time).getTime() > Date.now()) {
+          normalizedStatus = 'upcoming';
+        } else {
+          normalizedStatus = 'live';
+        }
+      }
+
+      return {
         ...data,
+        status: normalizedStatus,
         progress_percent: data.hard_cap > 0 
           ? Math.min((data.raised_amount / data.hard_cap) * 100, 100)
           : 0
-      } as LaunchpadProject : null;
+      } as LaunchpadProject;
     },
     enabled: !!id,
     staleTime: 15000,
