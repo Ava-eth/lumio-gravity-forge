@@ -1321,6 +1321,29 @@ export function useLaunchpadFactory() {
   );
 
   /**
+   * Start presale (when on-chain status is PENDING and tokens are deposited)
+   */
+  const startPresale = useCallback(
+    async (projectId: number) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'startPresale',
+          args: [BigInt(projectId)],
+        });
+        toast({ title: 'Start presale submitted', description: 'Activating presale on-chain...' });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Start presale failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
    * Creator deposits tokens to escrow for presale
    */
   const depositTokensToEscrow = useCallback(
@@ -1352,6 +1375,7 @@ export function useLaunchpadFactory() {
     swap,
     withdrawRaisedFunds,
     adminWithdrawEscrow,
+    startPresale,
     depositTokensToEscrow,
     hash,
     isPending,

@@ -78,6 +78,7 @@ const LaunchpadProjectDetail = () => {
     claimTokens, 
     requestRefund,
     depositTokensToEscrow,
+    startPresale,
     isPending: isTransactionPending,
     isConfirming: isTransactionConfirming,
     isSuccess: transactionSuccess,
@@ -88,10 +89,11 @@ const LaunchpadProjectDetail = () => {
   const { writeContractAsync } = useWriteContract();
   
   // Track which action is in progress
-  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | null>(null);
+  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | null>(null);
   const isContributing = activeAction === 'contribute' && (isTransactionPending || isTransactionConfirming);
   const isClaiming = activeAction === 'claim' && (isTransactionPending || isTransactionConfirming);
   const isRefunding = activeAction === 'refund' && (isTransactionPending || isTransactionConfirming);
+  const isStartingPresale = activeAction === 'startPresale' && (isTransactionPending || isTransactionConfirming);
   
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
@@ -115,6 +117,10 @@ const LaunchpadProjectDetail = () => {
   );
   const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
   
+  // Check on-chain presale status
+  const onChainStatusPending = onChainProject?.status === 0; // ProjectStatus.PENDING
+  const onChainStatusActive = onChainProject?.status === 1; // ProjectStatus.PRESALE_ACTIVE
+  
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
   const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
@@ -131,6 +137,21 @@ const LaunchpadProjectDetail = () => {
     } catch (err: any) {
       console.error("Contribution error:", err);
       toast.error(err?.message || "Failed to contribute");
+      setActiveAction(null);
+    }
+  };
+  
+  // Handle start presale (activate on-chain)
+  const handleStartPresale = async () => {
+    if (!hasChainId) return;
+    try {
+      setActiveAction('startPresale');
+      await startPresale(Number(chainProjectId));
+      toast.success("Presale activated on-chain!");
+    } catch (err: any) {
+      console.error("Start presale error:", err);
+      toast.error(err?.message || "Failed to start presale");
+    } finally {
       setActiveAction(null);
     }
   };
@@ -817,6 +838,30 @@ const LaunchpadProjectDetail = () => {
                           ) : (
                             <p className="text-xs text-yellow-500 mt-2 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Tokens not fully deposited</p>
                           )}
+                        </div>
+                      )}
+
+                      {/* Start Presale button - shown when on-chain status is PENDING */}
+                      {hasChainId && onChainStatusPending && tokensFullyDeposited && (
+                        <div className="p-4 rounded-lg border border-amber-500/30 bg-amber-500/5">
+                          <h4 className="font-semibold mb-2 flex items-center gap-2 text-amber-500">
+                            <Rocket className="h-4 w-4" />
+                            Presale Not Active On-Chain
+                          </h4>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            Your presale is still in PENDING status on-chain. Tokens are deposited and ready. Click below to activate the presale so contributors can participate.
+                          </p>
+                          <Button 
+                            onClick={handleStartPresale} 
+                            disabled={isStartingPresale}
+                            className="w-full"
+                          >
+                            {isStartingPresale ? (
+                              <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Activating...</>
+                            ) : (
+                              <><Rocket className="h-4 w-4 mr-2" /> Start Presale On-Chain</>
+                            )}
+                          </Button>
                         </div>
                       )}
 
