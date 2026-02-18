@@ -1049,6 +1049,7 @@ export type Database = {
       }
       launchpad_projects: {
         Row: {
+          chain_project_id: number | null
           created_at: string
           creator_avatar_url: string | null
           creator_name: string | null
@@ -1094,6 +1095,7 @@ export type Database = {
           whitelist_enabled: boolean | null
         }
         Insert: {
+          chain_project_id?: number | null
           created_at?: string
           creator_avatar_url?: string | null
           creator_name?: string | null
@@ -1139,6 +1141,7 @@ export type Database = {
           whitelist_enabled?: boolean | null
         }
         Update: {
+          chain_project_id?: number | null
           created_at?: string
           creator_avatar_url?: string | null
           creator_name?: string | null

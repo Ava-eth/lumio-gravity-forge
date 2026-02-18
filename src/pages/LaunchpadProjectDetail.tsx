@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useAccount } from "wagmi";
+import { useAccount, useWriteContract, usePublicClient } from "wagmi";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { cn } from "@/lib/utils";
 import { 
@@ -45,10 +45,11 @@ import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useL
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
-import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
 import { parseEther } from "viem";
+
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -57,6 +58,8 @@ const LaunchpadProjectDetail = () => {
   const [contributionAmount, setContributionAmount] = useState("");
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
+  const [depositLoading, setDepositLoading] = useState(false);
+  const [approveLoading, setApproveLoading] = useState(false);
   
   // Enable launchpad event listeners for real-time updates
   useLaunchpadEventListener();
@@ -71,11 +74,15 @@ const LaunchpadProjectDetail = () => {
     contribute, 
     claimTokens, 
     requestRefund,
+    depositTokensToEscrow,
     isPending: isTransactionPending,
     isConfirming: isTransactionConfirming,
     isSuccess: transactionSuccess,
     hash: transactionHash
   } = useLaunchpadFactory();
+  
+  const publicClient = usePublicClient();
+  const { writeContractAsync } = useWriteContract();
   
   // Track which action is in progress
   const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | null>(null);
@@ -93,6 +100,16 @@ const LaunchpadProjectDetail = () => {
   const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
   
   const userContribution = userContributions?.find(c => c.project_id === id);
+  
+  // Creator check & escrow info
+  const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
+  const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
+    chainProjectId !== undefined ? Number(chainProjectId) : undefined
+  );
+  const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
+    chainProjectId !== undefined ? Number(chainProjectId) : undefined
+  );
+  const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
   
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
@@ -139,6 +156,54 @@ const LaunchpadProjectDetail = () => {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
       setActiveAction(null);
+    }
+  };
+  
+  // ERC20 ABI for approve
+  const ERC20_APPROVE_ABI = [
+    {
+      inputs: [{ name: 'spender', type: 'address' }, { name: 'amount', type: 'uint256' }],
+      name: 'approve',
+      outputs: [{ name: '', type: 'bool' }],
+      stateMutability: 'nonpayable',
+      type: 'function',
+    },
+  ] as const;
+
+  // Handle approve + deposit tokens to escrow
+  const handleDepositTokens = async () => {
+    if (chainProjectId === undefined || !project?.token_address || !writeContractAsync || !publicClient) return;
+    
+    const amount = requiredTokens; // deposit full required amount
+    if (Number(amount) <= 0) return;
+    
+    try {
+      setApproveLoading(true);
+      // Step 1: Approve factory to spend tokens
+      const approveTx = await (writeContractAsync as any)({
+        address: project.token_address as `0x${string}`,
+        abi: ERC20_APPROVE_ABI,
+        functionName: 'approve',
+        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)],
+      });
+      
+      toast.success("Approval submitted, waiting for confirmation...");
+      await publicClient.waitForTransactionReceipt({ hash: approveTx });
+      setApproveLoading(false);
+      
+      // Step 2: Deposit tokens to escrow
+      setDepositLoading(true);
+      await depositTokensToEscrow(chainProjectId, amount);
+      
+      toast.success("Tokens deposited to escrow!");
+      refetchRequired();
+      refetchEscrow();
+      setDepositLoading(false);
+    } catch (err: any) {
+      console.error("Deposit error:", err);
+      toast.error(err?.shortMessage || err?.message || "Failed to deposit tokens");
+      setApproveLoading(false);
+      setDepositLoading(false);
     }
   };
   
@@ -648,6 +713,72 @@ const LaunchpadProjectDetail = () => {
           
           {/* Right - Contribution Widget */}
           <div className="space-y-6">
+            {/* Creator Deposit Card */}
+            {isCreator && chainProjectId !== undefined && chainProjectId !== null && !tokensFullyDeposited && (
+              <Card className="border-primary/50">
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-lg flex items-center gap-2">
+                    <Coins className="h-5 w-5 text-primary" />
+                    Deposit Tokens to Escrow
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-sm text-muted-foreground">
+                    Before your presale can start, you must deposit the required tokens into the escrow contract.
+                  </p>
+                  <div className="p-3 rounded-lg bg-muted/50 space-y-2">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Required</span>
+                      <span className="font-medium">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Deposited</span>
+                      <span className="font-medium">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</span>
+                    </div>
+                    <Progress value={Number(requiredTokens) > 0 ? (Number(depositedTokens) / Number(requiredTokens)) * 100 : 0} className="h-2" />
+                  </div>
+                  <Button 
+                    className="w-full" 
+                    size="lg"
+                    onClick={handleDepositTokens}
+                    disabled={approveLoading || depositLoading}
+                  >
+                    {approveLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Approving...
+                      </>
+                    ) : depositLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Depositing...
+                      </>
+                    ) : (
+                      <>
+                        <Coins className="h-4 w-4 mr-2" />
+                        Approve & Deposit Tokens
+                      </>
+                    )}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {/* Creator: Tokens Deposited Confirmation */}
+            {isCreator && tokensFullyDeposited && (
+              <Card className="border-green-500/30">
+                <CardContent className="p-4">
+                  <div className="flex items-center gap-2 text-green-500">
+                    <Check className="h-5 w-5" />
+                    <span className="font-medium">Tokens deposited to escrow</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {Number(depositedTokens).toLocaleString()} {project?.token_symbol} ready for presale
+                  </p>
+                </CardContent>
+              </Card>
+            )}
+
             <Card className="sticky top-4">
               <CardHeader>
                 <CardTitle className="text-lg">Contribute</CardTitle>
