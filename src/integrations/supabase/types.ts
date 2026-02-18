@@ -306,6 +306,33 @@ export type Database = {
         }
         Relationships: []
       }
+      bootcamp_announcements: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          message: string
+          type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          message: string
+          type?: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          message?: string
+          type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       bootcamp_assignment_submissions: {
         Row: {
           answers: Json | null

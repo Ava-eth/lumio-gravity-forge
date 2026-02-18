@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
+import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -16,7 +17,7 @@ import {
   GraduationCap, Trophy, Calendar, Clock, PlayCircle, CheckCircle2, TrendingUp,
   Users, Palette, Rocket, Shield, Code, Heart, Zap, Gift, Award, BookOpen,
   Building, Megaphone, ChevronLeft, ChevronRight, Briefcase, Star, Target,
-  Diamond, Play
+  Diamond, Play, AlertTriangle, Info, CheckCircle, XCircle, X
 } from "lucide-react";
 
 interface BootcampClass {
@@ -41,7 +42,22 @@ export function BootcampPage() {
   const [selectedClass, setSelectedClass] = useState<BootcampClass | null>(null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [showSignupDialog, setShowSignupDialog] = useState(false);
+  const [announcements, setAnnouncements] = useState<{ id: string; message: string; type: string }[]>([]);
+  const [dismissedAnnouncements, setDismissedAnnouncements] = useState<Set<string>>(new Set());
   const { toast } = useToast();
+
+  // Fetch active announcements
+  useEffect(() => {
+    const fetchAnnouncements = async () => {
+      const { data } = await supabase
+        .from('bootcamp_announcements')
+        .select('id, message, type')
+        .eq('is_active', true)
+        .order('created_at', { ascending: false });
+      if (data) setAnnouncements(data);
+    };
+    fetchAnnouncements();
+  }, []);
 
   const LP_PER_CLASS = 1000;
 
@@ -199,6 +215,31 @@ export function BootcampPage() {
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <Navbar />
+
+      {/* ─── ANNOUNCEMENT BANNER ─── */}
+      {announcements.filter(a => !dismissedAnnouncements.has(a.id)).map(a => {
+        const styles: Record<string, { bg: string; border: string; icon: typeof AlertTriangle }> = {
+          warning: { bg: 'bg-amber-500/10', border: 'border-amber-500/30', icon: AlertTriangle },
+          info: { bg: 'bg-blue-500/10', border: 'border-blue-500/30', icon: Info },
+          success: { bg: 'bg-emerald-500/10', border: 'border-emerald-500/30', icon: CheckCircle },
+          error: { bg: 'bg-red-500/10', border: 'border-red-500/30', icon: XCircle },
+        };
+        const style = styles[a.type] || styles.warning;
+        const Icon = style.icon;
+        return (
+          <div key={a.id} className={`${style.bg} border-b ${style.border} px-4 py-2.5 flex items-center gap-3`}>
+            <Icon className="w-4 h-4 shrink-0 text-foreground/70" />
+            <p className="text-sm text-foreground/80 flex-1">{a.message}</p>
+            <button
+              onClick={() => setDismissedAnnouncements(prev => new Set(prev).add(a.id))}
+              className="text-foreground/40 hover:text-foreground/70 transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        );
+      })}
+
       <div className="flex-1">
         {/* ─── HERO CAROUSEL with padding ─── */}
         <div className="px-4 md:px-8 pt-4">
@@ -641,16 +682,13 @@ export function BootcampPage() {
         <div className="fixed bottom-6 right-6 z-50 group">
           <Button
             onClick={() => handleWatchClass(continueClass)}
-            size="lg"
-            className="h-14 pl-4 pr-5 rounded-full shadow-2xl hover:scale-105 transition-all duration-200 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-700 hover:to-blue-700 gap-2.5"
+            size="icon"
+            className="h-14 w-14 rounded-full shadow-2xl hover:scale-110 transition-all duration-200 bg-gradient-to-br from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90"
           >
-            <Play className="h-5 w-5 fill-current" />
-            <span className="text-sm font-medium">
-              Continue: {continueClass.title.length > 25 ? continueClass.title.slice(0, 25) + '…' : continueClass.title}
-            </span>
+            <Play className="h-6 w-6 fill-current" />
           </Button>
           <div className="absolute bottom-full right-0 mb-2 px-3 py-1.5 bg-popover text-popover-foreground text-xs rounded-lg border border-border opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap pointer-events-none shadow-lg">
-            Resume your last class
+            Continue: {continueClass.title.length > 30 ? continueClass.title.slice(0, 30) + '…' : continueClass.title}
           </div>
         </div>
       )}

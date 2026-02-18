@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
-import { Plus, Edit, Trash2, Eye, EyeOff, Save, FileText, ClipboardCheck } from "lucide-react";
+import { Plus, Edit, Trash2, Eye, EyeOff, Save, FileText, ClipboardCheck, Megaphone } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
@@ -52,11 +52,21 @@ interface PageContent {
   sort_order: number;
 }
 
+interface Announcement {
+  id: string;
+  message: string;
+  type: string;
+  is_active: boolean;
+  created_at: string;
+}
+
 export function AdminBootcamp() {
   const [activeTab, setActiveTab] = useState("classes");
   const [classes, setClasses] = useState<BootcampClass[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [pageContent, setPageContent] = useState<PageContent[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [announcementForm, setAnnouncementForm] = useState({ message: "", type: "warning" });
   const [loading, setLoading] = useState(true);
   const [editingClass, setEditingClass] = useState<BootcampClass | null>(null);
   const [editingAssignment, setEditingAssignment] = useState<Assignment | null>(null);
@@ -97,7 +107,7 @@ export function AdminBootcamp() {
 
   const fetchAll = async () => {
     setLoading(true);
-    await Promise.all([fetchClasses(), fetchAssignments(), fetchPageContent()]);
+    await Promise.all([fetchClasses(), fetchAssignments(), fetchPageContent(), fetchAnnouncements()]);
     setLoading(false);
   };
 
@@ -139,8 +149,61 @@ export function AdminBootcamp() {
       console.error("Error fetching page content:", error);
     }
   };
+  const fetchAnnouncements = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("bootcamp_announcements" as any)
+        .select("*")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      setAnnouncements((data as any) || []);
+    } catch (error: any) {
+      console.error("Error fetching announcements:", error);
+    }
+  };
 
-  // ─── CLASS MANAGEMENT ───
+  const handleAddAnnouncement = async () => {
+    if (!announcementForm.message.trim()) {
+      toast({ title: "Error", description: "Message is required", variant: "destructive" });
+      return;
+    }
+    try {
+      const { error } = await (supabase.from("bootcamp_announcements" as any) as any).insert([{
+        message: announcementForm.message,
+        type: announcementForm.type,
+      }]);
+      if (error) throw error;
+      toast({ title: "✅ Announcement Added" });
+      setAnnouncementForm({ message: "", type: "warning" });
+      fetchAnnouncements();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const handleToggleAnnouncement = async (a: Announcement) => {
+    try {
+      const { error } = await (supabase.from("bootcamp_announcements" as any) as any).update({ is_active: !a.is_active }).eq("id", a.id);
+      if (error) throw error;
+      fetchAnnouncements();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  };
+
+  const handleDeleteAnnouncement = async (id: string) => {
+    if (!confirm("Delete this announcement?")) return;
+    try {
+      const { error } = await (supabase.from("bootcamp_announcements" as any) as any).delete().eq("id", id);
+      if (error) throw error;
+      toast({ title: "✅ Announcement Deleted" });
+      fetchAnnouncements();
+    } catch (error: any) {
+      toast({ title: "Error", description: error.message, variant: "destructive" });
+    }
+  };
+
+
   const resetForm = () => {
     setFormData({
       title: "", description: "", video_url: "", video_duration: 0, scheduled_date: "",
@@ -330,9 +393,10 @@ export function AdminBootcamp() {
   return (
     <div className="space-y-6">
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4">
+        <TabsList className="grid w-full grid-cols-5">
           <TabsTrigger value="classes">Classes</TabsTrigger>
           <TabsTrigger value="assignments">Assignments</TabsTrigger>
+          <TabsTrigger value="announcements">Announcements</TabsTrigger>
           <TabsTrigger value="content">Page Content</TabsTrigger>
           <TabsTrigger value="participants">Participants</TabsTrigger>
         </TabsList>
@@ -609,6 +673,77 @@ export function AdminBootcamp() {
               </CardContent>
             </Card>
           )}
+        </TabsContent>
+
+        {/* ═══ ANNOUNCEMENTS TAB ═══ */}
+        <TabsContent value="announcements" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Megaphone className="w-5 h-5" />
+                Add Announcement
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label>Message</Label>
+                <Input
+                  value={announcementForm.message}
+                  onChange={(e) => setAnnouncementForm({ ...announcementForm, message: e.target.value })}
+                  placeholder="Important: Classes will be paused this weekend..."
+                />
+              </div>
+              <div>
+                <Label>Type</Label>
+                <Select value={announcementForm.type} onValueChange={(v) => setAnnouncementForm({ ...announcementForm, type: v })}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="warning">⚠️ Warning</SelectItem>
+                    <SelectItem value="info">ℹ️ Info</SelectItem>
+                    <SelectItem value="success">✅ Success</SelectItem>
+                    <SelectItem value="error">❌ Error</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <Button onClick={handleAddAnnouncement} className="w-full">
+                <Plus className="w-4 h-4 mr-2" />
+                Add Announcement
+              </Button>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Active Announcements ({announcements.length})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-3">
+                {announcements.length === 0 && <p className="text-muted-foreground text-center py-4">No announcements yet.</p>}
+                {announcements.map((a) => (
+                  <div key={a.id} className="flex items-center justify-between p-4 border rounded-lg">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={a.is_active ? "default" : "outline"} className="text-[10px]">
+                          {a.type}
+                        </Badge>
+                        {!a.is_active && <Badge variant="outline" className="text-[10px] text-muted-foreground">Hidden</Badge>}
+                      </div>
+                      <p className="text-sm mt-1">{a.message}</p>
+                      <p className="text-xs text-muted-foreground mt-0.5">{new Date(a.created_at).toLocaleString()}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant={a.is_active ? "default" : "outline"} onClick={() => handleToggleAnnouncement(a)}>
+                        {a.is_active ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                      </Button>
+                      <Button size="sm" variant="destructive" onClick={() => handleDeleteAnnouncement(a.id)}>
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
         </TabsContent>
 
         {/* ═══ PARTICIPANTS TAB ═══ */}
