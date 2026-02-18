@@ -101,7 +101,7 @@ export function LaunchpadVerificationManager() {
       });
 
       queryClient.invalidateQueries({ queryKey: ['admin-launchpad-projects'] });
-      queryClient.invalidateQueries({ queryKey: ['launchpad-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['launchpad'] });
     } catch (err: any) {
       toast({
         title: "Error",
@@ -133,7 +133,7 @@ export function LaunchpadVerificationManager() {
       });
 
       queryClient.invalidateQueries({ queryKey: ['admin-launchpad-projects'] });
-      queryClient.invalidateQueries({ queryKey: ['launchpad-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['launchpad'] });
     } catch (err: any) {
       toast({
         title: "Error",
