@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { useBootcampClasses, useUserProgress, useUserXP, useBootcampActions } from "@/hooks/useBootcamp";
 import { useWallet } from "@/hooks/useWallet";
 import BootcampSignupDialog from "@/components/bootcamp/BootcampSignupDialog";
@@ -278,125 +279,122 @@ export function BootcampPage() {
             </div>
           )}
 
-          {/* ─── BOOTCAMP OVERVIEW ─── */}
-          <section>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
-                <GraduationCap className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-2xl md:text-3xl font-bold">Bootcamp Overview</h2>
-                <p className="text-sm text-muted-foreground">Everything you need to launch on Gravity Chain</p>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-border/50 bg-card/50 p-6 md:p-8 space-y-6">
-              <p className="text-muted-foreground leading-relaxed">
-                The Lumio Bootcamp is designed to empower creators and NFT projects to successfully launch and grow
-                on the Gravity Chain ecosystem. Whether you're a first-time creator or an experienced developer,
-                our comprehensive curriculum will guide you through every step of building a thriving NFT community.
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {[
-                  { icon: Rocket, color: "text-blue-400", label: "Launch Projects", desc: "Deploy your NFT collections on Gravity Chain" },
-                  { icon: Users, color: "text-emerald-400", label: "Build Community", desc: "Engage and grow your collector base" },
-                  { icon: Trophy, color: "text-amber-400", label: "Earn Rewards", desc: "Get recognized and rewarded for progress" },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-start gap-3 p-4 rounded-xl bg-background/60 border border-border/50">
-                    <item.icon className={`w-5 h-5 ${item.color} flex-shrink-0 mt-0.5`} />
-                    <div>
-                      <h4 className="font-semibold text-sm">{item.label}</h4>
-                      <p className="text-xs text-muted-foreground mt-0.5">{item.desc}</p>
+          {/* ─── BOOTCAMP GUIDE (Collapsible) ─── */}
+          <div className="rounded-2xl border border-border/50 bg-card/30 overflow-hidden">
+            <Accordion type="single" collapsible className="w-full">
+              <AccordionItem value="overview" className="border-b border-border/30">
+                <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <div className="p-1.5 rounded-lg bg-primary/10">
+                      <GraduationCap className="w-4 h-4 text-primary" />
                     </div>
+                    <span className="font-semibold text-sm">Bootcamp Overview</span>
                   </div>
-                ))}
-              </div>
-            </div>
-          </section>
-
-          {/* ─── LEARNING MODULES ─── */}
-          <section>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2.5 rounded-xl bg-primary/10 border border-primary/20">
-                <BookOpen className="w-6 h-6 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-2xl md:text-3xl font-bold">Learning Modules</h2>
-                <p className="text-sm text-muted-foreground">Master essential skills through our structured curriculum</p>
-              </div>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-              {modules.map((mod, i) => {
-                const Icon = mod.icon;
-                return (
-                  <div
-                    key={i}
-                    className={`group relative rounded-xl border p-5 transition-all duration-200 hover:shadow-lg hover:shadow-primary/5 hover:-translate-y-0.5 ${mod.bg}`}
-                  >
-                    <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-background/60 flex-shrink-0">
-                        <Icon className={`w-5 h-5 ${mod.color}`} />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <span className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider">Module {String(i + 1).padStart(2, "0")}</span>
-                        <h4 className="font-semibold text-sm mt-0.5 leading-snug">{mod.title}</h4>
-                      </div>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-3 leading-relaxed">{mod.desc}</p>
-                    <Badge variant="outline" className={`mt-3 text-[10px] ${getDifficultyColor(mod.level)}`}>
-                      {mod.level}
-                    </Badge>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* ─── INCENTIVES & REWARDS ─── */}
-          <section>
-            <div className="flex items-center gap-3 mb-4">
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20">
-                <Gift className="w-6 h-6 text-amber-400" />
-              </div>
-              <div>
-                <h2 className="text-2xl md:text-3xl font-bold">Incentives & Rewards</h2>
-                <p className="text-sm text-muted-foreground">Earn recognition and exclusive benefits as you progress</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-              {rewards.map((r, i) => {
-                const Icon = r.icon;
-                return (
-                  <div key={i} className="rounded-xl border border-border/50 bg-card/50 p-5 text-center group hover:border-primary/30 transition-colors">
-                    <div className={`w-12 h-12 rounded-full ${r.bg} flex items-center justify-center mx-auto mb-3`}>
-                      <Icon className={`w-6 h-6 ${r.color}`} />
-                    </div>
-                    <h4 className="font-semibold text-sm mb-1">{r.title}</h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed">{r.desc}</p>
-                  </div>
-                );
-              })}
-            </div>
-
-            <div className="rounded-xl border border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5 p-5 md:p-6">
-              <div className="flex items-start gap-4">
-                <div className="p-2.5 rounded-lg bg-primary/10 flex-shrink-0">
-                  <Star className="w-6 h-6 text-primary" />
-                </div>
-                <div>
-                  <h4 className="text-lg font-semibold mb-3">Exclusive Benefits for Graduates</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {graduateBenefits.map((benefit, i) => (
-                      <div key={i} className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
-                        <span>{benefit}</span>
+                </AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <p className="text-sm text-muted-foreground leading-relaxed mb-4">
+                    The Lumio Bootcamp is designed to empower creators and NFT projects to successfully launch and grow
+                    on the Gravity Chain ecosystem. Whether you're a first-time creator or an experienced developer,
+                    our comprehensive curriculum will guide you through every step of building a thriving NFT community.
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {[
+                      { icon: Rocket, color: "text-blue-400", label: "Launch Projects", desc: "Deploy your NFT collections on Gravity Chain" },
+                      { icon: Users, color: "text-emerald-400", label: "Build Community", desc: "Engage and grow your collector base" },
+                      { icon: Trophy, color: "text-amber-400", label: "Earn Rewards", desc: "Get recognized and rewarded for progress" },
+                    ].map((item, i) => (
+                      <div key={i} className="flex items-start gap-3 p-3 rounded-lg bg-background/60 border border-border/50">
+                        <item.icon className={`w-4 h-4 ${item.color} flex-shrink-0 mt-0.5`} />
+                        <div>
+                          <h4 className="font-semibold text-xs">{item.label}</h4>
+                          <p className="text-[11px] text-muted-foreground mt-0.5">{item.desc}</p>
+                        </div>
                       </div>
                     ))}
                   </div>
-                </div>
-              </div>
-            </div>
-          </section>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="modules" className="border-b border-border/30">
+                <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <div className="p-1.5 rounded-lg bg-primary/10">
+                      <BookOpen className="w-4 h-4 text-primary" />
+                    </div>
+                    <span className="font-semibold text-sm">Learning Modules</span>
+                    <Badge variant="secondary" className="text-[10px] ml-1">{modules.length} modules</Badge>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {modules.map((mod, i) => {
+                      const Icon = mod.icon;
+                      return (
+                        <div key={i} className={`rounded-lg border p-4 ${mod.bg}`}>
+                          <div className="flex items-start gap-2.5">
+                            <div className="p-1.5 rounded bg-background/60 flex-shrink-0">
+                              <Icon className={`w-4 h-4 ${mod.color}`} />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <span className="text-[9px] font-mono text-muted-foreground uppercase tracking-wider">Module {String(i + 1).padStart(2, "0")}</span>
+                              <h4 className="font-semibold text-xs mt-0.5 leading-snug">{mod.title}</h4>
+                            </div>
+                          </div>
+                          <p className="text-[11px] text-muted-foreground mt-2 leading-relaxed">{mod.desc}</p>
+                          <Badge variant="outline" className={`mt-2 text-[9px] ${getDifficultyColor(mod.level)}`}>
+                            {mod.level}
+                          </Badge>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+
+              <AccordionItem value="rewards" className="border-0">
+                <AccordionTrigger className="px-5 py-4 hover:no-underline hover:bg-muted/30">
+                  <div className="flex items-center gap-3">
+                    <div className="p-1.5 rounded-lg bg-amber-500/10">
+                      <Gift className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <span className="font-semibold text-sm">Incentives & Rewards</span>
+                  </div>
+                </AccordionTrigger>
+                <AccordionContent className="px-5 pb-5">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+                    {rewards.map((r, i) => {
+                      const Icon = r.icon;
+                      return (
+                        <div key={i} className="rounded-lg border border-border/50 bg-card/50 p-4 text-center">
+                          <div className={`w-10 h-10 rounded-full ${r.bg} flex items-center justify-center mx-auto mb-2`}>
+                            <Icon className={`w-5 h-5 ${r.color}`} />
+                          </div>
+                          <h4 className="font-semibold text-xs mb-0.5">{r.title}</h4>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">{r.desc}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="rounded-lg border border-primary/20 bg-gradient-to-r from-primary/5 to-accent/5 p-4">
+                    <div className="flex items-start gap-3">
+                      <Star className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                      <div>
+                        <h4 className="font-semibold text-sm mb-2">Exclusive Benefits for Graduates</h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                          {graduateBenefits.map((benefit, i) => (
+                            <div key={i} className="flex items-center gap-2 text-xs text-muted-foreground">
+                              <CheckCircle2 className="w-3 h-3 text-emerald-500 flex-shrink-0" />
+                              <span>{benefit}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+          </div>
 
           {/* ─── YOUR LEARNING JOURNEY HEADER ─── */}
           <div className="text-center pt-4">
