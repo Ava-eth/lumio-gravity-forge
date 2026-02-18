@@ -123,6 +123,13 @@ const LaunchpadProjectDetail = () => {
   const onChainStatusPending = onChainProject?.status === 0; // ProjectStatus.PENDING
   const onChainStatusActive = onChainProject?.status === 1; // ProjectStatus.PRESALE_ACTIVE
   
+  // Use on-chain raised amount when available, fallback to Supabase
+  const effectiveRaised = onChainProject ? Number(onChainProject.totalRaised) : (project?.raised_amount || 0);
+  const effectiveParticipants = onChainProject ? onChainProject.participants : (project?.participants_count || 0);
+  const effectiveProgress = project?.hard_cap && project.hard_cap > 0 
+    ? Math.min((effectiveRaised / project.hard_cap) * 100, 100) 
+    : 0;
+  
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
   const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
@@ -552,7 +559,7 @@ const LaunchpadProjectDetail = () => {
                         if (project.status === "refunding" || project.status === "cancelled") {
                           return <span className="flex items-center text-red-500 text-sm font-normal ml-auto"><TrendingUp className="h-4 w-4 rotate-180 mr-1" />Refunding</span>;
                         }
-                        if (project.raised_amount > 0 && updatedAt > twoDaysAgo) {
+                        if (effectiveRaised > 0 && updatedAt > twoDaysAgo) {
                           return <span className="flex items-center text-green-500 text-sm font-normal ml-auto"><TrendingUp className="h-4 w-4 mr-1" />Active</span>;
                         }
                         return <span className="flex items-center text-muted-foreground text-sm font-normal ml-auto">— Idle</span>;
@@ -563,15 +570,15 @@ const LaunchpadProjectDetail = () => {
                     <div className="mb-4">
                       <div className="flex justify-between mb-2">
                         <span className="text-2xl font-bold">
-                          {formatValue(project.raised_amount)} G
+                          {formatValue(effectiveRaised)} G
                         </span>
                         <span className="text-muted-foreground">
                           / {formatValue(project.hard_cap)} G
                         </span>
                       </div>
-                      <Progress value={project.progress_percent || 0} className="h-3" />
+                      <Progress value={effectiveProgress} className="h-3" />
                       <div className="flex justify-between mt-2 text-sm text-muted-foreground">
-                        <span>{(project.progress_percent || 0).toFixed(1)}% raised</span>
+                        <span>{effectiveProgress.toFixed(1)}% raised</span>
                         <span>Soft: {formatValue(project.soft_cap)} G</span>
                       </div>
                     </div>
@@ -582,7 +589,7 @@ const LaunchpadProjectDetail = () => {
                           Participants
                           <InfoTip>Number of unique wallets that have contributed to this presale.</InfoTip>
                         </p>
-                        <p className="text-lg font-semibold">{project.participants_count}</p>
+                        <p className="text-lg font-semibold">{effectiveParticipants}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
@@ -912,15 +919,15 @@ const LaunchpadProjectDetail = () => {
                         <h4 className="font-semibold mb-3">Raise Summary</h4>
                         <div className="grid grid-cols-3 gap-4 text-center">
                           <div>
-                            <p className="text-xl font-bold text-primary">{formatValue(project?.raised_amount || 0)} G</p>
+                            <p className="text-xl font-bold text-primary">{formatValue(effectiveRaised)} G</p>
                             <p className="text-xs text-muted-foreground">Raised</p>
                           </div>
                           <div>
-                            <p className="text-xl font-bold">{project?.participants_count || 0}</p>
+                            <p className="text-xl font-bold">{effectiveParticipants}</p>
                             <p className="text-xs text-muted-foreground">Participants</p>
                           </div>
                           <div>
-                            <p className="text-xl font-bold">{project?.hard_cap ? ((project.raised_amount / project.hard_cap) * 100).toFixed(1) : 0}%</p>
+                            <p className="text-xl font-bold">{effectiveProgress.toFixed(1)}%</p>
                             <p className="text-xs text-muted-foreground">Filled</p>
                           </div>
                         </div>
@@ -1148,7 +1155,7 @@ const LaunchpadProjectDetail = () => {
                         </>
                       )}
                       <p className="text-sm text-muted-foreground">
-                        Final raise: {formatValue(project.raised_amount)} G
+                        Final raise: {formatValue(effectiveRaised)} G
                       </p>
                     </div>
                     

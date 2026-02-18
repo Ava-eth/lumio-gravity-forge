@@ -718,8 +718,8 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ContributionMade',
       onLogs: (logs) => {
-        logs.forEach((log: any) => {
-          const { projectId, contributor, amount, totalContributed } = log.args;
+        logs.forEach(async (log: any) => {
+          const { projectId, contributor, amount, totalRaised } = log.args;
           
           // Only show toast for the connected user's contributions
           if (connectedAddress && contributor?.toLowerCase() === connectedAddress.toLowerCase()) {
@@ -728,9 +728,48 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
             });
           }
 
+          // Sync on-chain raised amount to Supabase
+          try {
+            const raisedG = Number(formatEther(totalRaised));
+            // Find the project by chain_project_id and update raised_amount
+            const { error } = await supabase
+              .from('launchpad_projects')
+              .update({ 
+                raised_amount: raisedG,
+                updated_at: new Date().toISOString(),
+              })
+              .eq('chain_project_id', Number(projectId));
+            
+            if (error) {
+              console.error('[Launchpad] Failed to sync raised amount to DB:', error);
+            } else {
+              console.log(`[Launchpad] Synced raised amount: ${raisedG} G for project #${projectId}`);
+            }
+
+            // Also upsert the contribution record
+            const contribAmountG = Number(formatEther(amount));
+            await supabase
+              .from('launchpad_contributions')
+              .upsert({
+                project_id: (await supabase
+                  .from('launchpad_projects')
+                  .select('id')
+                  .eq('chain_project_id', Number(projectId))
+                  .single()
+                ).data?.id || '',
+                contributor_wallet: contributor.toLowerCase(),
+                amount: contribAmountG,
+                tokens_allocated: 0,
+                tx_hash: log.transactionHash || null,
+              }, {
+                onConflict: 'project_id,contributor_wallet',
+              });
+          } catch (syncErr) {
+            console.error('[Launchpad] Error syncing contribution:', syncErr);
+          }
+
           // Invalidate project queries to refresh contribution data
-          queryClient.invalidateQueries({ queryKey: ['launchpad', 'project', Number(projectId)] });
-          queryClient.invalidateQueries({ queryKey: ['launchpad', 'contribution'] });
+          queryClient.invalidateQueries({ queryKey: ['launchpad'] });
         });
       },
     });
