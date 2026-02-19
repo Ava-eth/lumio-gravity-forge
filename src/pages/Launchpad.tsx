@@ -45,7 +45,7 @@ const Launchpad = () => {
     address
   } = useAccount();
   const [activeView, setActiveView] = useState<LaunchpadView>('dashboard');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedSections, setExpandedSections] = useState<string[]>([]);
 
@@ -562,6 +562,15 @@ const Launchpad = () => {
         <Button variant="ghost" size="icon" className="fixed bottom-4 left-4 z-50 lg:hidden bg-card shadow-lg border" onClick={() => setIsSidebarOpen(!isSidebarOpen)}>
           {isSidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </Button>
+
+        {/* Mobile Backdrop */}
+        {isSidebarOpen && (
+          <div 
+            className="fixed inset-0 bg-black/60 z-[39] lg:hidden"
+            aria-hidden="true"
+            onClick={() => setIsSidebarOpen(false)} 
+          />
+        )}
 
         {/* Sidebar */}
         <aside className={cn("w-56 border-r border-border/50 bg-card/50 backdrop-blur flex-shrink-0 flex flex-col transition-all duration-300 overflow-y-auto", "fixed lg:sticky top-[64px] h-[calc(100vh-64px)] z-40", isSidebarOpen ? "left-0" : "-left-56 lg:left-0")}>
