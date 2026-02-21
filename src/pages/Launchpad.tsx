@@ -353,11 +353,11 @@ const Launchpad = () => {
                   Manage your token launches
                 </p>
               </div>
-              {isConnected &&
-            <Button onClick={() => setActiveView("create-presale")}>
-                  <Plus className="h-4 w-4 mr-2" />
-                  Create Launch
-                </Button>
+              {isConnected
+
+
+
+
             }
             </div>
             {!isConnected ?
@@ -564,13 +564,13 @@ const Launchpad = () => {
         </Button>
 
         {/* Mobile Backdrop */}
-        {isSidebarOpen && (
-          <div 
-            className="fixed inset-0 bg-black/60 z-[39] lg:hidden"
-            aria-hidden="true"
-            onClick={() => setIsSidebarOpen(false)} 
-          />
-        )}
+        {isSidebarOpen &&
+      <div
+        className="fixed inset-0 bg-black/60 z-[39] lg:hidden"
+        aria-hidden="true"
+        onClick={() => setIsSidebarOpen(false)} />
+
+      }
 
         {/* Sidebar */}
         <aside className={cn("w-56 border-r border-border/50 bg-card/50 backdrop-blur flex-shrink-0 flex flex-col transition-all duration-300 overflow-y-auto", "fixed lg:sticky top-[64px] h-[calc(100vh-64px)] z-40", isSidebarOpen ? "left-0" : "-left-56 lg:left-0")}>
