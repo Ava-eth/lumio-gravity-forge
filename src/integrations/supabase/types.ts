@@ -4536,6 +4536,10 @@ export type Database = {
           requires_allowlist: boolean
         }[]
       }
+      increment_launchpad_stats: {
+        Args: { p_amount: number; p_project_id: string }
+        Returns: undefined
+      }
       increment_nfts_bought: {
         Args: { wallet_addr: string }
         Returns: undefined
