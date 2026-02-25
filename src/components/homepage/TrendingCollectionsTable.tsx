@@ -11,9 +11,15 @@ interface TrendingCollection {
   collection_image?: string;
   is_verified?: boolean;
   floor_price?: number;
+  volume_1h?: number;
   volume_24h?: number;
+  volume_7d?: number;
   change_24h?: number;
+  change_7d?: number;
+  sales_1h?: number;
   sales_24h?: number;
+  sales_7d?: number;
+  total_sales?: number;
   total_volume?: number;
   listed_count?: number;
   total_items?: number;
@@ -36,6 +42,30 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
     return volume.toFixed(2);
   };
 
+  const getVolumeForPeriod = (col: TrendingCollection) => {
+    switch (timeFilter) {
+      case "1h": return col.volume_1h || 0;
+      case "24h": return col.volume_24h || 0;
+      case "7d": return col.volume_7d || 0;
+    }
+  };
+
+  const getSalesForPeriod = (col: TrendingCollection) => {
+    switch (timeFilter) {
+      case "1h": return col.sales_1h || 0;
+      case "24h": return col.sales_24h || 0;
+      case "7d": return col.sales_7d || 0;
+    }
+  };
+
+  const getChangeForPeriod = (col: TrendingCollection) => {
+    switch (timeFilter) {
+      case "1h": return 0; // no 1h change tracked
+      case "24h": return col.change_24h || 0;
+      case "7d": return col.change_7d || 0;
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="space-y-4">
@@ -50,6 +80,8 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
       </div>
     );
   }
+
+  const periodLabel = timeFilter.toUpperCase();
 
   return (
     <div className="space-y-4">
@@ -84,7 +116,7 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
             <div className="w-[40px] md:w-[50px] py-3 px-3 text-center">#</div>
             <div className="flex-[2.5] min-w-[180px] py-3 px-3">Collection</div>
             <div className="flex-1 min-w-[80px] py-3 px-3 text-right">Floor</div>
-            <div className="flex-1 min-w-[80px] py-3 px-3 text-right">24h Vol</div>
+            <div className="flex-1 min-w-[80px] py-3 px-3 text-right">{periodLabel} Vol</div>
             <div className="flex-1 min-w-[70px] py-3 px-3 text-right">Change</div>
             <div className="flex-[0.8] min-w-[60px] py-3 px-3 text-right">Sales</div>
             <div className="flex-1 min-w-[90px] py-3 px-3 text-right">Total Vol</div>
@@ -96,6 +128,10 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
             const listedPercent = collection.total_items && collection.listed_count
               ? ((collection.listed_count / collection.total_items) * 100).toFixed(1)
               : "0";
+
+            const volume = getVolumeForPeriod(collection);
+            const sales = getSalesForPeriod(collection);
+            const change = getChangeForPeriod(collection);
 
             return (
               <div
@@ -142,31 +178,29 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
                   </span>
                 </div>
 
-                {/* 24h Volume */}
+                {/* Period Volume */}
                 <div className="flex-1 min-w-[80px] py-3 px-3 text-right">
                   <span className={cn(
                     "font-medium text-sm",
-                    (collection.volume_24h || 0) > 0 ? "text-foreground" : "text-muted-foreground"
+                    volume > 0 ? "text-foreground" : "text-muted-foreground"
                   )}>
-                    {collection.volume_24h 
-                      ? formatGAmount(collection.volume_24h)
-                      : "0.00"}
+                    {volume > 0 ? formatGAmount(volume) : "0.00"}
                   </span>
                 </div>
 
                 {/* Change */}
                 <div className="flex-1 min-w-[70px] py-3 px-3 text-right">
-                  {collection.change_24h !== undefined && collection.change_24h !== 0 ? (
+                  {change !== 0 ? (
                     <span className={cn(
                       "flex items-center justify-end gap-0.5 font-medium text-sm",
-                      collection.change_24h > 0 ? "text-green-500" : "text-red-500"
+                      change > 0 ? "text-green-500" : "text-red-500"
                     )}>
-                      {collection.change_24h > 0 ? (
+                      {change > 0 ? (
                         <ArrowUp className="w-3 h-3" />
                       ) : (
                         <ArrowDown className="w-3 h-3" />
                       )}
-                      {Math.abs(collection.change_24h).toFixed(1)}%
+                      {Math.abs(change).toFixed(1)}%
                     </span>
                   ) : (
                     <span className="text-muted-foreground text-sm">0.0%</span>
@@ -175,8 +209,11 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
 
                 {/* Sales */}
                 <div className="flex-[0.8] min-w-[60px] py-3 px-3 text-right">
-                  <span className="font-medium text-foreground text-sm">
-                    {collection.sales_24h || 0}
+                  <span className={cn(
+                    "font-medium text-sm",
+                    sales > 0 ? "text-foreground" : "text-muted-foreground"
+                  )}>
+                    {sales}
                   </span>
                 </div>
 
