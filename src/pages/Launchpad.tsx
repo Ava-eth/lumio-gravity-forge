@@ -143,9 +143,11 @@ const Launchpad = () => {
                   {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-presale")}>
                       Create now
                     </Button> : <WalletSwitcher variant="default" size="lg" />}
-                  <Button variant="link" className="text-foreground hover:text-primary gap-1 h-12" onClick={() => setActiveView("projects")}>
-                    Learn more
-                    <ChevronRight className="h-4 w-4" />
+                  <Button variant="link" className="text-foreground hover:text-primary gap-1 h-12" asChild>
+                    <a href="https://medium.com/@LumioMarkets/the-complete-guide-to-lumios-token-launchpad-9158badb2caf" target="_blank" rel="noopener noreferrer">
+                      Learn more
+                      <ChevronRight className="h-4 w-4" />
+                    </a>
                   </Button>
                 </div>
               </div>
