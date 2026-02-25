@@ -37,6 +37,12 @@ export function useAllCollectionStatsDB() {
           floor_price,
           total_volume,
           volume_24h,
+          volume_change_24h,
+          volume_change_7d,
+          listed_count,
+          sales_24h,
+          sales_7d,
+          total_sales,
           last_synced_at,
           is_verified,
           collection_type,
@@ -56,25 +62,31 @@ export function useAllCollectionStatsDB() {
       const transformed = (data || []).map(col => ({
         collection_address: col.collection_address,
         collection_name: col.collection_name,
-        description: '', // Not stored in marketplace_collections
+        description: '',
         image_url: col.collection_image,
-        collection_image: col.collection_image, // For homepage hooks
+        collection_image: col.collection_image,
         banner_url: col.banner_image,
-        banner_image: col.banner_image, // For homepage hooks
+        banner_image: col.banner_image,
         creator_address: col.deployer_address,
         token_count: col.total_supply || 0,
         total_supply: col.total_supply || 0,
         floor_price: col.floor_price || 0,
         total_volume: col.total_volume || 0,
         volume_24h: col.volume_24h || 0,
+        volume_change_24h: col.volume_change_24h || 0,
+        volume_change_7d: col.volume_change_7d || 0,
+        listed_count: col.listed_count || 0,
+        sales_24h: col.sales_24h || 0,
+        sales_7d: col.sales_7d || 0,
+        total_sales: col.total_sales || 0,
         created_at: col.last_synced_at,
-        deployed_at: col.last_synced_at, // Add for compatibility with sorting logic
+        deployed_at: col.last_synced_at,
         verified: col.is_verified || false,
-        creator_verified: false, // Could add join to users table if needed
+        is_verified: col.is_verified || false,
+        creator_verified: false,
         onchain_verified: col.is_verified || false,
-        contract_type: 'ERC721', // Default for all NFT collections
+        contract_type: 'ERC721',
         trending_score: col.collection_page_priority || 0,
-        // Add collection_type for compatibility with useAllCollectionStats
         collection_type: col.collection_type || 'external' as const,
       }));
 
