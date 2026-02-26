@@ -411,8 +411,8 @@ function LeaderboardTable({
                 </TableCell>
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
                   <div className="flex flex-col items-end">
-                    <span>{formatGAmount(user.total_earned)}</span>
-                    <UsdEquivalent amount={user.total_earned} tokenPriceUsd={LP_PRICE_USD} size="xs" />
+                    <span>{formatNumber(user.lp_data?.total_lp || 0)} LP</span>
+                    <UsdEquivalent amount={user.lp_data?.total_lp} tokenPriceUsd={LP_PRICE_USD} size="xs" />
                   </div>
                 </TableCell>
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
