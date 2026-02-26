@@ -364,14 +364,13 @@ function LeaderboardTable({
     }
     return formatNumber(user.metric_value);
   };
-  return <div className="rounded-lg border border-border overflow-hidden">
+  return <div className="rounded-lg border border-border overflow-hidden [&_table]:table-fixed">
       <Table>
         <TableHeader>
           <TableRow className="bg-muted/30 hover:bg-muted/30">
-            <TableHead className="w-16">Rank</TableHead>
+            <TableHead className="w-10 md:w-16">Rank</TableHead>
             <TableHead>Trader</TableHead>
             <TableHead className="text-right">{config.valueLabel}</TableHead>
-            <TableHead className="text-right hidden md:table-cell">Total Earned</TableHead>
             <TableHead className="text-right hidden md:table-cell">Sales</TableHead>
           </TableRow>
         </TableHeader>
@@ -386,17 +385,16 @@ function LeaderboardTable({
                   </div>
                 </TableCell>
                 <TableCell>
-                  <div className="flex items-center gap-3">
-                    {/* User Avatar */}
-                    {user.avatar_url ? <img src={user.avatar_url} alt={user.display_name || 'User'} className={`w-8 h-8 rounded-full object-cover ${hasLP && lpStyle.glow ? 'ring-2 ring-yellow-500/50' : ''}`} /> : <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-                        <User className="w-4 h-4 text-muted-foreground" />
+                  <div className="flex items-center gap-2 md:gap-3">
+                    {user.avatar_url ? <img src={user.avatar_url} alt={user.display_name || 'User'} className={`w-7 h-7 md:w-8 md:h-8 rounded-full object-cover shrink-0 ${hasLP && lpStyle.glow ? 'ring-2 ring-yellow-500/50' : ''}`} /> : <div className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-muted flex items-center justify-center shrink-0">
+                        <User className="w-3.5 h-3.5 md:w-4 md:h-4 text-muted-foreground" />
                       </div>}
-                    <div className="flex flex-col gap-0.5">
+                    <div className="flex flex-col gap-0.5 min-w-0">
                       <div className="flex items-center gap-2">
-                        <span className="font-medium text-foreground">
+                        <span className="font-medium text-foreground text-sm md:text-base truncate">
                           {user.display_name || truncateAddress(user.wallet_address)}
                         </span>
-                        <LPBadge lpData={user.lp_data} />
+                        <span className="hidden md:inline-flex"><LPBadge lpData={user.lp_data} /></span>
                       </div>
                       {user.display_name && <span className="text-xs text-muted-foreground">
                           {truncateAddress(user.wallet_address)}
@@ -405,13 +403,10 @@ function LeaderboardTable({
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Badge variant="secondary" className="font-mono">
-                    {formatMetricValue(user)}
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right hidden md:table-cell text-muted-foreground">
-                  <div className="flex flex-col items-end">
-                    <span>{formatNumber(user.lp_data?.total_lp || 0)} LP</span>
+                  <div className="flex flex-col items-end gap-0.5">
+                    <Badge variant="secondary" className="font-mono text-xs">
+                      {formatMetricValue(user)}
+                    </Badge>
                     <UsdEquivalent amount={user.lp_data?.total_lp} tokenPriceUsd={LP_PRICE_USD} size="xs" />
                   </div>
                 </TableCell>
