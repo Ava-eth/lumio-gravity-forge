@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
 import { formatGAmount } from '@/hooks/useGTokenPrice';
+import { UsdEquivalent, LP_PRICE_USD } from '@/components/ui/UsdEquivalent';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 const truncateAddress = (address: string) => `${address.slice(0, 6)}...${address.slice(-4)}`;
@@ -409,7 +410,10 @@ function LeaderboardTable({
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
-                  {formatGAmount(user.total_earned)}
+                  <div className="flex flex-col items-end">
+                    <span>{formatGAmount(user.total_earned)}</span>
+                    <UsdEquivalent amount={user.total_earned} tokenPriceUsd={LP_PRICE_USD} size="xs" />
+                  </div>
                 </TableCell>
                 <TableCell className="text-right hidden md:table-cell text-muted-foreground">
                   {formatNumber(user.total_sales)}
