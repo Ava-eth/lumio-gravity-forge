@@ -3,6 +3,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingUp, Users, Coins, Activity, Rocket } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLaunchpadStats } from "@/hooks/useLaunchpadProjects";
+import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
 
 interface LaunchpadStatsProps {
   className?: string;
@@ -10,6 +12,7 @@ interface LaunchpadStatsProps {
 
 const LaunchpadStats = ({ className }: LaunchpadStatsProps) => {
   const { data: stats, isLoading } = useLaunchpadStats();
+  const { usdPrice: gPrice } = useGTokenPrice();
 
   const statItems = [
     {
@@ -92,6 +95,9 @@ const LaunchpadStats = ({ className }: LaunchpadStatsProps) => {
                   </span>
                 )}
               </div>
+              {stat.label === "Total Raised" && (
+                <UsdEquivalent amount={stats?.totalRaised} tokenPriceUsd={gPrice} size="xs" />
+              )}
             </CardContent>
           </Card>
         );
