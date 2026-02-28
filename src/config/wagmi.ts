@@ -1,27 +1,12 @@
 import { createConfig, http } from 'wagmi'
 import { metaMask, walletConnect, injected } from 'wagmi/connectors'
+import { gravityChain, baseChain } from './chains'
 
-// Define Gravity Alpha Mainnet chain
-export const gravityChain = {
-  id: 1625,
-  name: 'Gravity Alpha Mainnet',
-  nativeCurrency: {
-    decimals: 18,
-    name: 'Gravity',
-    symbol: 'G.',
-  },
-  rpcUrls: {
-    default: {
-      http: ['https://rpc.gravity.xyz'],
-    },
-  },
-  blockExplorers: {
-    default: { name: 'Explorer', url: 'https://explorer.gravity.xyz/' },
-  },
-} as const
+// Re-export for backward compatibility
+export { gravityChain, baseChain } from './chains'
 
 export const config = createConfig({
-  chains: [gravityChain],
+  chains: [gravityChain, baseChain],
   connectors: [
     metaMask({
       dappMetadata: {
@@ -49,6 +34,7 @@ export const config = createConfig({
   ],
   transports: {
     [gravityChain.id]: http(),
+    [baseChain.id]: http(),
   },
 })
 
