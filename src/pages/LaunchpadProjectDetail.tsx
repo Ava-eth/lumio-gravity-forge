@@ -548,7 +548,7 @@ const LaunchpadProjectDetail = () => {
                       <Target className="h-5 w-5 text-primary" />
                       Raise Progress
                       <InfoTip side="right">
-                        Shows the total G tokens raised vs. the hard cap goal. The soft cap is the minimum required for the presale to succeed.
+                        Shows the total G / USDT raised vs. the hard cap goal. The soft cap is the minimum required for the presale to succeed.
                       </InfoTip>
                       {(() => {
                         // Trend indicator: green arrow if activity in last 2 days, red if refunding, dash if idle
@@ -953,7 +953,7 @@ const LaunchpadProjectDetail = () => {
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-green-500">
                             <Coins className="h-4 w-4" />
                             Withdraw Raised Funds
-                            <InfoTip>Withdraw the G tokens raised during the presale (minus the liquidity portion). Only available after a successful presale.</InfoTip>
+                            <InfoTip>Withdraw the G / USDT raised during the presale (minus the liquidity portion). Only available after a successful presale.</InfoTip>
                           </h4>
                           <p className="text-sm text-muted-foreground mb-3">
                             Withdrawable: {formatValue(effectiveRaised * (1 - (project?.liquidity_percent || 0) / 100))} G
@@ -1080,7 +1080,7 @@ const LaunchpadProjectDetail = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   Contribute
-                  <InfoTip>Send G tokens to participate in this presale. You'll receive project tokens proportional to your contribution.</InfoTip>
+                  <InfoTip>Send G tokens or USDT to participate in this presale. You'll receive project tokens proportional to your contribution.</InfoTip>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -1101,7 +1101,7 @@ const LaunchpadProjectDetail = () => {
                   <>
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Amount (G)</span>
+                            <span className="text-muted-foreground">Amount (G / USDT)</span>
                             <span className="text-muted-foreground">
                               Min: {project.min_contribution} / Max: {project.max_contribution || "∞"}
                             </span>
