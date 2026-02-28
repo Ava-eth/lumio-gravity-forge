@@ -2,7 +2,7 @@ import { ReactNode, useEffect, useRef } from 'react';
 import { WagmiProvider, useAccount, useSwitchChain } from 'wagmi';
 import { config } from '@/config/wagmi';
 import { WalletContext, useWalletConnection } from '@/hooks/useWallet';
-import { gravityChain } from '@/config/wagmi';
+import { isSupportedChain, gravityChain } from '@/config/chains';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -35,20 +35,14 @@ function WalletMonitor({ children }: { children: ReactNode }) {
           const data = await res.json();
 
           if (data.code === 0 && data.data?.name && data.data.name.endsWith(".g")) {
-            // Domain found - set flag to true
             await supabase
               .from('users')
-              .update({ 
-                has_g_domain: true 
-              })
+              .update({ has_g_domain: true })
               .eq('wallet_address', address);
           } else {
-            // No domain found - set flag to false
             await supabase
               .from('users')
-              .update({ 
-                has_g_domain: false 
-              })
+              .update({ has_g_domain: false })
               .eq('wallet_address', address);
           }
         } catch (error) {
@@ -60,23 +54,23 @@ function WalletMonitor({ children }: { children: ReactNode }) {
     }
   }, [address]);
 
-  // Force switch to Gravity network on connection
+  // Prompt switch only if on an UNSUPPORTED chain (allow both Gravity & Base)
   useEffect(() => {
-    // Reset flags when address changes (wallet switch)
     if (address) {
       hasCheckedNetwork.current = false;
       hasCheckedGDomain.current = false;
     }
 
-    if (isConnected && chain && chain.id !== gravityChain.id && !hasCheckedNetwork.current) {
+    if (isConnected && chain && !isSupportedChain(chain.id) && !hasCheckedNetwork.current) {
       hasCheckedNetwork.current = true;
 
+      // Default to Gravity when on an unsupported chain
       switchChain({ chainId: gravityChain.id }, {
         onError: (error) => {
-          console.error('Failed to switch to Gravity network:', error);
+          console.error('Failed to switch to supported network:', error);
           toast({
-            title: "Network Switch Required",
-            description: "Please manually switch to Gravity network in your wallet",
+            title: "Unsupported Network",
+            description: "Please switch to Gravity or Base network in your wallet",
             variant: "destructive",
           });
         }
