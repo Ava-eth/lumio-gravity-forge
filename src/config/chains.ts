@@ -65,16 +65,12 @@ export const TOKEN_ADDRESSES = {
     /** Native G token (used as native currency on Gravity) */
     G_TOKEN: null as `0x${string}` | null, // Native currency, no contract
     USDC: null as `0x${string}` | null,    // Not yet deployed on Gravity
-    /** USDT on Gravity Chain */
-    USDT: '0x816e810f9f787d669fb71932deabf6c83781cd48' as `0x${string}`,
   },
   [baseChain.id]: {
     /** G token on Base (ERC-20) */
     G_TOKEN: '0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649' as `0x${string}`,
     /** USDC on Base */
     USDC: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as `0x${string}`,
-    /** USDT - not yet deployed on Base */
-    USDT: null as `0x${string}` | null,
   },
 } as const;
 

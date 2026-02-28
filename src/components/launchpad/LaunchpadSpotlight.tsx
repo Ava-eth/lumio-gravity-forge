@@ -143,8 +143,8 @@ const LaunchpadSpotlight = ({ onViewProject, onContribute }: LaunchpadSpotlightP
                 </div>
                 <Progress value={progressPercent} className="h-2" />
                 <div className="flex justify-between text-xs text-muted-foreground mt-2">
-                  <span>{project.raised_amount.toLocaleString()} G raised</span>
-                  <span>{project.hard_cap.toLocaleString()} G goal</span>
+                  <span>{project.raised_amount.toLocaleString()} G</span>
+                  <span>{project.hard_cap.toLocaleString()} G</span>
                 </div>
               </div>
 
