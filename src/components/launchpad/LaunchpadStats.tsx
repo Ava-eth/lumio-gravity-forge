@@ -27,7 +27,7 @@ const LaunchpadStats = ({ className }: LaunchpadStatsProps) => {
       label: "Total Raised",
       value: (stats?.totalRaised || 0).toLocaleString(undefined, { maximumFractionDigits: 1 }),
       icon: TrendingUp,
-      suffix: " G",
+      suffix: " G / USDT",
       color: "text-green-500",
       bgColor: "bg-green-500/10",
     },

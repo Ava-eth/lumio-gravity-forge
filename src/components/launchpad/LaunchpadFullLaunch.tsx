@@ -682,7 +682,7 @@ const LaunchpadFullLaunch = () => {
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Token Price (G) *</Label>
+                <Label>Token Price (G / USDT) *</Label>
                 <Input
                   type="number"
                   step="0.0001"
@@ -693,7 +693,7 @@ const LaunchpadFullLaunch = () => {
               </div>
               {config.autoListEnabled && (
                 <div className="space-y-2">
-                  <Label>Listing Price (G)</Label>
+                  <Label>Listing Price (G / USDT)</Label>
                   <Input
                     type="number"
                     step="0.0001"
@@ -710,7 +710,7 @@ const LaunchpadFullLaunch = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Soft Cap (G) *</Label>
+                <Label>Soft Cap (G / USDT) *</Label>
                 <Input
                   type="number"
                   placeholder="50"
@@ -719,7 +719,7 @@ const LaunchpadFullLaunch = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Hard Cap (G) *</Label>
+                <Label>Hard Cap (G / USDT) *</Label>
                 <Input
                   type="number"
                   placeholder="100"
@@ -731,7 +731,7 @@ const LaunchpadFullLaunch = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Min Contribution (G)</Label>
+                <Label>Min Contribution (G / USDT)</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -741,7 +741,7 @@ const LaunchpadFullLaunch = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Max Contribution (G)</Label>
+                <Label>Max Contribution (G / USDT)</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -1059,14 +1059,15 @@ const LaunchpadFullLaunch = () => {
                 <h4 className="font-semibold">Presale</h4>
                 <div className="text-sm space-y-1">
                   <p><span className="text-muted-foreground">Mode:</span> {config.mode}</p>
-                  <p><span className="text-muted-foreground">Price:</span> {config.tokenPrice} G</p>
-                  <p><span className="text-muted-foreground">Hard Cap:</span> {config.hardCap} G</p>
+                  <p><span className="text-muted-foreground">Price:</span> {config.tokenPrice} G / USDT</p>
+                  <p><span className="text-muted-foreground">Hard Cap:</span> {config.hardCap} G / USDT</p>
                 </div>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
               <Badge>{config.mode}</Badge>
+              <Badge variant="outline" className="border-green-500/30 text-green-500">G + USDT Accepted</Badge>
               {config.whitelistEnabled && <Badge variant="secondary">Whitelist</Badge>}
               {config.vestingEnabled && <Badge variant="secondary">Vesting</Badge>}
               {config.autoListEnabled && <Badge variant="secondary">Auto-List</Badge>}

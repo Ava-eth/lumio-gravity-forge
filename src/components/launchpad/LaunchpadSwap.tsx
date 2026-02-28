@@ -71,6 +71,7 @@ interface TokenOption {
   symbol: string;
   name: string;
   isNative?: boolean;
+  logo?: string;
 }
 
 // G token is native currency on Gravity Chain — represented as zero address
@@ -79,6 +80,13 @@ const G_TOKEN: TokenOption = {
   symbol: "G",
   name: "Gravity (Native)",
   isNative: true,
+};
+
+// USDT on Gravity Chain
+const USDT_TOKEN: TokenOption = {
+  address: "0x816e810f9f787d669fb71932deabf6c83781cd48",
+  symbol: "USDT",
+  name: "Tether USD",
 };
 
 const LaunchpadSwap = () => {
@@ -117,7 +125,7 @@ const LaunchpadSwap = () => {
   }, []);
 
   // All available tokens = G + launched tokens
-  const availableTokens = useMemo(() => [G_TOKEN, ...launchedTokens], [launchedTokens]);
+  const availableTokens = useMemo(() => [G_TOKEN, USDT_TOKEN, ...launchedTokens], [launchedTokens]);
 
   const fromToken = useMemo(() => availableTokens.find((t) => t.address === fromTokenAddr) || null, [availableTokens, fromTokenAddr]);
   const toToken = useMemo(() => availableTokens.find((t) => t.address === toTokenAddr) || null, [availableTokens, toTokenAddr]);

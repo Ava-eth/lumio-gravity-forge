@@ -320,6 +320,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                   <div className="bg-muted/50 rounded-lg p-2.5 backdrop-blur-sm">
                     <p className="text-muted-foreground text-xs">Price</p>
                     <p className="font-medium">{project.token_price} G</p>
+                    <p className="text-[10px] text-muted-foreground">G / USDT</p>
                   </div>
                   <div className="bg-muted/50 rounded-lg p-2.5 backdrop-blur-sm">
                     <p className="text-muted-foreground text-xs">Participants</p>
