@@ -346,83 +346,83 @@ export default function LumioAI() {
 
           {/* Sidebar — Capabilities (Desktop Only) */}
           <div className="hidden lg:block w-72 border-l border-border overflow-y-auto">
-            <div className="p-4 space-y-4">
-              <div className="flex items-center gap-2">
-                <Wand2 className="h-4 w-4 text-lumio-primary" />
-                <h3 className="text-sm font-semibold">Capabilities</h3>
-              </div>
+            
 
-              <div className="space-y-2">
-                {CAPABILITIES.map((cap) =>
-                <div
-                  key={cap.title}
-                  className="rounded-xl border border-border bg-muted/20 p-3 hover:bg-muted/40 transition-colors cursor-default">
 
-                    <div className="flex items-start gap-2.5">
-                      <cap.icon className={cn("h-4 w-4 mt-0.5 shrink-0", cap.color)} />
-                      <div>
-                        <p className="text-xs font-medium text-foreground">{cap.title}</p>
-                        <p className="text-[10px] text-muted-foreground mt-0.5">
-                          {cap.description}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
 
-              {/* Stats */}
-              <div className="border-t border-border pt-4">
-                <div className="flex items-center gap-2 mb-3">
-                  <BarChart3 className="h-4 w-4 text-muted-foreground" />
-                  <h3 className="text-sm font-semibold">Agent Status</h3>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Model</span>
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      Gemini 3 Flash
-                    </Badge>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Status</span>
-                    <span className="flex items-center gap-1">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Online
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="text-muted-foreground">Networks</span>
-                    <span className="text-foreground">Gravity · Base</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Links */}
-              <div className="border-t border-border pt-4 space-y-1.5">
-                <button
-                  onClick={() => navigate("/guide")}
-                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full">
 
-                  <BookOpen className="h-3.5 w-3.5" />
-                  Creator Guide
-                </button>
-                <button
-                  onClick={() => navigate("/launchpad")}
-                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full">
 
-                  <Rocket className="h-3.5 w-3.5" />
-                  Launchpad
-                </button>
-                <button
-                  onClick={() => navigate("/contact")}
-                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full">
 
-                  <MessageSquare className="h-3.5 w-3.5" />
-                  Contact Support
-                </button>
-              </div>
-            </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
           </div>
         </div>
       </div>
