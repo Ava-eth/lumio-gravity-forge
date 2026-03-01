@@ -146,12 +146,11 @@ export function Navbar() {
             {/* Lumio AI Button */}
             <button
               onClick={() => navigate("/lumio-ai")}
-              className="hidden sm:flex items-center gap-1 h-8 sm:h-9 px-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition-colors shrink-0"
-              title="Lumio AI — Market Agent"
+              className="hidden sm:flex items-center gap-1 h-8 sm:h-9 px-1.5 text-orange-500 hover:text-orange-600 transition-colors shrink-0"
+              title="Lumio AI"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden md:inline">AI</span>
-              <span className="text-[9px] text-white/70 hidden md:inline">✨beta</span>
+              <Sparkles className="h-4 w-4" />
+              <span className="text-xs font-semibold hidden md:inline">AI</span>
             </button>
             
             {/* Notification Bell - Shows for connected users, smaller on mobile */}

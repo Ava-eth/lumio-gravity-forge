@@ -2,7 +2,8 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import {
   Send, Sparkles, User, Zap, Plus,
   ArrowLeft, Bot, Headphones, MessageCircle, Lock,
-  Menu, Settings, ChevronDown, Pencil
+  Menu, Settings, ChevronDown, Pencil, X,
+  Clock, ArrowLeftRight, Crown, Gift
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
@@ -110,6 +111,7 @@ export default function LumioAI() {
   const [isLoading, setIsLoading] = useState(false);
   const [credits, setCredits] = useState(DAILY_CREDITS);
   const [showModeMenu, setShowModeMenu] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -314,7 +316,7 @@ export default function LumioAI() {
             disabled={isLoading}
             rows={1}
             className={cn(
-              "w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none disabled:opacity-50",
+              "w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50",
               landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]"
             )}
             onInput={(e) => {
@@ -354,29 +356,127 @@ export default function LumioAI() {
 
   /* ── Render ── */
   return (
-    <div className="min-h-screen bg-orange-50 flex">
-      {/* ── Left icon rail (desktop) ── */}
-      <div className="hidden md:flex w-[52px] shrink-0 flex-col items-center py-3 gap-1">
-        <button
-          className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-          title="Expand menu"
-        >
-          <Menu className="h-5 w-5 text-gray-500" />
-        </button>
-        <button
-          onClick={startNewChat}
-          className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-          title="New chat"
-        >
-          <Pencil className="h-[18px] w-[18px] text-gray-500" />
-        </button>
-        <div className="flex-1" />
-        <button
-          className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-          title="Settings"
-        >
-          <Settings className="h-5 w-5 text-gray-500" />
-        </button>
+    <div className="min-h-screen bg-orange-50 flex relative">
+      {/* ── Sidebar overlay (mobile) ── */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 bg-black/30 z-40 md:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      {/* ── Sidebar ── */}
+      <div
+        className={cn(
+          "fixed md:relative z-50 md:z-auto top-0 left-0 h-full flex flex-col bg-white border-r border-gray-200/80 transition-all duration-300 ease-in-out",
+          sidebarOpen ? "w-64 translate-x-0" : "w-0 md:w-[52px] -translate-x-full md:translate-x-0"
+        )}
+      >
+        {/* Collapsed rail (desktop, sidebar closed) */}
+        <div className={cn("flex-col items-center py-3 gap-1", sidebarOpen ? "hidden" : "hidden md:flex")}>
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
+            title="Expand menu"
+          >
+            <Menu className="h-5 w-5 text-gray-500" />
+          </button>
+          <button
+            onClick={startNewChat}
+            className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
+            title="New chat"
+          >
+            <Pencil className="h-[18px] w-[18px] text-gray-500" />
+          </button>
+          <div className="flex-1" />
+          <button
+            className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
+            title="Settings"
+          >
+            <Settings className="h-5 w-5 text-gray-500" />
+          </button>
+        </div>
+
+        {/* Expanded sidebar */}
+        <div className={cn("flex-col h-full overflow-hidden", sidebarOpen ? "flex w-64" : "hidden")}>
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
+            <div className="flex items-center gap-2">
+              <div className="h-8 w-8 rounded-lg bg-orange-100 flex items-center justify-center">
+                <Sparkles className="h-4 w-4 text-orange-500" />
+              </div>
+              <span className="font-bold text-gray-800 text-base">Lumio AI</span>
+            </div>
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="h-8 w-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
+            >
+              <X className="h-4 w-4 text-gray-400" />
+            </button>
+          </div>
+
+          {/* New Chat */}
+          <div className="px-3 pt-3">
+            <button
+              onClick={() => { startNewChat(); setSidebarOpen(false); }}
+              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 transition-colors text-gray-700 font-medium text-sm border border-orange-200/50"
+            >
+              <Plus className="h-4 w-4 text-orange-500" />
+              New Chat
+            </button>
+          </div>
+
+          {/* Nav links */}
+          <nav className="flex-1 px-3 mt-3 space-y-0.5 overflow-y-auto">
+            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
+              <Clock className="h-4 w-4" />
+              Chat History
+            </button>
+            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
+              <ArrowLeftRight className="h-4 w-4" />
+              Transactions
+            </button>
+            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
+              <Gift className="h-4 w-4" />
+              Earn Credits
+            </button>
+            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
+              <Settings className="h-4 w-4" />
+              Settings
+            </button>
+          </nav>
+
+          {/* Premium card */}
+          <div className="mx-3 mb-3 p-3 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white">
+            <div className="flex items-center gap-2 mb-2">
+              <Crown className="h-4 w-4" />
+              <span className="font-semibold text-sm">Go Premium</span>
+            </div>
+            <p className="text-white/80 text-xs leading-relaxed mb-3">
+              Unlimited credits, priority responses & exclusive features.
+            </p>
+            <button className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors">
+              Upgrade
+            </button>
+          </div>
+
+          {/* Credits at bottom */}
+          <div className="px-4 py-3 border-t border-gray-100">
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-gray-500">Daily Credits</span>
+              <div className="flex items-center gap-1">
+                <Zap className="h-3 w-3 text-orange-500" />
+                <span className="text-sm font-semibold text-gray-800">{credits}/{DAILY_CREDITS}</span>
+              </div>
+            </div>
+            <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-orange-500 rounded-full transition-all"
+                style={{ width: `${(credits / DAILY_CREDITS) * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* ── Main ── */}
@@ -385,8 +485,14 @@ export default function LumioAI() {
         <div className="flex items-center justify-between px-4 md:px-6 py-3">
           <div className="flex items-center gap-2">
             <button
+              onClick={() => sidebarOpen ? setSidebarOpen(false) : setSidebarOpen(true)}
+              className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors md:hidden"
+            >
+              <Menu className="h-5 w-5 text-gray-600" />
+            </button>
+            <button
               onClick={() => navigate(-1)}
-              className="md:hidden h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
+              className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
             >
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </button>
