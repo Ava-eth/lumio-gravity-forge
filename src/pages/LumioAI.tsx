@@ -3,8 +3,8 @@ import {
   Send, Sparkles, User, Zap, Paintbrush, Rocket, RefreshCw,
   Shield, HelpCircle, BookOpen, Settings, ChevronRight, ArrowLeft,
   Coins, Layers, Image as ImageIcon, FileJson, Globe, MessageSquare,
-  Bot, Wand2, BarChart3
-} from "lucide-react";
+  Bot, Wand2, BarChart3 } from
+"lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -32,56 +32,56 @@ I can help you with:
 - 🚀 **Launchpad** — Token creation, presales, escrow
 - 💡 **Platform Guide** — How everything works on Lumio
 
-Just ask me anything in plain English.`,
+Just ask me anything in plain English.`
 };
 
 const QUICK_ACTIONS = [
-  { label: "How to create a collection?", icon: Paintbrush },
-  { label: "Deploy a token on Launchpad", icon: Rocket },
-  { label: "What are Lumio Points?", icon: Coins },
-  { label: "How does NFT staking work?", icon: Layers },
-  { label: "Help with metadata format", icon: FileJson },
-  { label: "Explain the escrow system", icon: Shield },
-];
+{ label: "How to create a collection?", icon: Paintbrush },
+{ label: "Deploy a token on Launchpad", icon: Rocket },
+{ label: "What are Lumio Points?", icon: Coins },
+{ label: "How does NFT staking work?", icon: Layers },
+{ label: "Help with metadata format", icon: FileJson },
+{ label: "Explain the escrow system", icon: Shield }];
+
 
 const CAPABILITIES = [
-  {
-    title: "Mint Configuration",
-    description: "Supply, pricing, multi-phase schedules",
-    icon: Settings,
-    color: "text-orange-400",
-  },
-  {
-    title: "Metadata & Traits",
-    description: "Trait structures, rarity, images at scale",
-    icon: ImageIcon,
-    color: "text-purple-400",
-  },
-  {
-    title: "Collection Deploy",
-    description: "Secure on-chain deployment",
-    icon: Rocket,
-    color: "text-emerald-400",
-  },
-  {
-    title: "Post-Mint Management",
-    description: "Reveals, refreshes, updates",
-    icon: RefreshCw,
-    color: "text-blue-400",
-  },
-  {
-    title: "Launchpad Guidance",
-    description: "Token creation, presales, vesting",
-    icon: Zap,
-    color: "text-yellow-400",
-  },
-  {
-    title: "Support & Moderation",
-    description: "Onboarding, help, policy guidance",
-    icon: HelpCircle,
-    color: "text-pink-400",
-  },
-];
+{
+  title: "Mint Configuration",
+  description: "Supply, pricing, multi-phase schedules",
+  icon: Settings,
+  color: "text-orange-400"
+},
+{
+  title: "Metadata & Traits",
+  description: "Trait structures, rarity, images at scale",
+  icon: ImageIcon,
+  color: "text-purple-400"
+},
+{
+  title: "Collection Deploy",
+  description: "Secure on-chain deployment",
+  icon: Rocket,
+  color: "text-emerald-400"
+},
+{
+  title: "Post-Mint Management",
+  description: "Reveals, refreshes, updates",
+  icon: RefreshCw,
+  color: "text-blue-400"
+},
+{
+  title: "Launchpad Guidance",
+  description: "Token creation, presales, vesting",
+  icon: Zap,
+  color: "text-yellow-400"
+},
+{
+  title: "Support & Moderation",
+  description: "Onboarding, help, policy guidance",
+  icon: HelpCircle,
+  color: "text-pink-400"
+}];
+
 
 export default function LumioAI() {
   const [messages, setMessages] = useState<Message[]>([WELCOME_MESSAGE]);
@@ -111,7 +111,7 @@ export default function LumioAI() {
     const userMsg: Message = {
       id: crypto.randomUUID(),
       role: "user",
-      content: trimmed,
+      content: trimmed
     };
 
     setMessages((prev) => [...prev, userMsg]);
@@ -120,12 +120,12 @@ export default function LumioAI() {
     setShowCapabilities(false);
 
     try {
-      const history = [...messages.filter((m) => m.id !== "welcome"), userMsg]
-        .slice(-12)
-        .map((m) => ({ role: m.role, content: m.content }));
+      const history = [...messages.filter((m) => m.id !== "welcome"), userMsg].
+      slice(-12).
+      map((m) => ({ role: m.role, content: m.content }));
 
       const { data, error } = await supabase.functions.invoke("lumio-ai-chat", {
-        body: { messages: history },
+        body: { messages: history }
       });
 
       if (error) throw error;
@@ -133,20 +133,20 @@ export default function LumioAI() {
       const assistantMsg: Message = {
         id: crypto.randomUUID(),
         role: "assistant",
-        content: data.reply || "Hmm, I couldn't process that. Try again?",
+        content: data.reply || "Hmm, I couldn't process that. Try again?"
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
     } catch (err) {
       console.error("AI Chat error:", err);
       setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: "Oops! Something went wrong. Please try again in a moment. 🔧",
-        },
-      ]);
+      ...prev,
+      {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: "Oops! Something went wrong. Please try again in a moment. 🔧"
+      }]
+      );
     } finally {
       setIsLoading(false);
     }
@@ -175,8 +175,8 @@ export default function LumioAI() {
             <div className="flex items-center gap-3">
               <button
                 onClick={() => navigate(-1)}
-                className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors"
-              >
+                className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center hover:bg-muted/80 transition-colors">
+
                 <ArrowLeft className="h-4 w-4" />
               </button>
               <div className="flex items-center gap-2">
@@ -187,11 +187,11 @@ export default function LumioAI() {
                   <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-background" />
                 </div>
                 <div>
-                  <h1 className="text-lg font-bold flex items-center gap-1.5">
-                    Lumio AI
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0 font-medium">
-                      Market Agent
-                    </Badge>
+                  <h1 className="text-lg font-bold flex items-center gap-1.5">Market Agent
+
+
+
+
                   </h1>
                   <p className="text-xs text-muted-foreground">
                     Your intelligent marketplace co-pilot
@@ -205,8 +205,8 @@ export default function LumioAI() {
                 variant="ghost"
                 size="sm"
                 onClick={clearChat}
-                className="text-xs text-muted-foreground hover:text-foreground"
-              >
+                className="text-xs text-muted-foreground hover:text-foreground">
+
                 <RefreshCw className="h-3.5 w-3.5 mr-1" />
                 New Chat
               </Button>
@@ -220,53 +220,53 @@ export default function LumioAI() {
           <div className="flex-1 flex flex-col min-w-0">
             {/* Messages */}
             <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-4 space-y-4">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={cn(
-                    "flex gap-3 items-start max-w-3xl",
-                    msg.role === "user" ? "ml-auto flex-row-reverse" : ""
-                  )}
-                >
+              {messages.map((msg) =>
+              <div
+                key={msg.id}
+                className={cn(
+                  "flex gap-3 items-start max-w-3xl",
+                  msg.role === "user" ? "ml-auto flex-row-reverse" : ""
+                )}>
+
                   {/* Avatar */}
                   <div
-                    className={cn(
-                      "h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5",
-                      msg.role === "assistant"
-                        ? "bg-gradient-to-br from-orange-500/20 to-pink-500/20 border border-orange-500/30"
-                        : "bg-muted border border-border"
-                    )}
-                  >
-                    {msg.role === "assistant" ? (
-                      <Sparkles className="h-4 w-4 text-lumio-primary" />
-                    ) : (
-                      <User className="h-4 w-4 text-muted-foreground" />
-                    )}
+                  className={cn(
+                    "h-8 w-8 rounded-lg flex items-center justify-center shrink-0 mt-0.5",
+                    msg.role === "assistant" ?
+                    "bg-gradient-to-br from-orange-500/20 to-pink-500/20 border border-orange-500/30" :
+                    "bg-muted border border-border"
+                  )}>
+
+                    {msg.role === "assistant" ?
+                  <Sparkles className="h-4 w-4 text-lumio-primary" /> :
+
+                  <User className="h-4 w-4 text-muted-foreground" />
+                  }
                   </div>
 
                   {/* Message */}
                   <div
-                    className={cn(
-                      "rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[85%]",
-                      msg.role === "user"
-                        ? "bg-lumio-primary text-background rounded-tr-md"
-                        : "bg-muted/50 border border-border text-foreground rounded-tl-md"
-                    )}
-                  >
-                    {msg.role === "assistant" ? (
-                      <div className="prose prose-sm prose-invert max-w-none [&_strong]:text-lumio-primary [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_p]:mb-2 [&_ul]:mb-2 [&_ol]:mb-2 [&_li]:mb-0.5">
+                  className={cn(
+                    "rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[85%]",
+                    msg.role === "user" ?
+                    "bg-lumio-primary text-background rounded-tr-md" :
+                    "bg-muted/50 border border-border text-foreground rounded-tl-md"
+                  )}>
+
+                    {msg.role === "assistant" ?
+                  <div className="prose prose-sm prose-invert max-w-none [&_strong]:text-lumio-primary [&_h1]:text-base [&_h2]:text-sm [&_h3]:text-sm [&_p]:mb-2 [&_ul]:mb-2 [&_ol]:mb-2 [&_li]:mb-0.5">
                         <ReactMarkdown>{msg.content}</ReactMarkdown>
-                      </div>
-                    ) : (
-                      msg.content
-                    )}
+                      </div> :
+
+                  msg.content
+                  }
                   </div>
                 </div>
-              ))}
+              )}
 
               {/* Typing indicator */}
-              {isLoading && (
-                <div className="flex gap-3 items-start max-w-3xl">
+              {isLoading &&
+              <div className="flex gap-3 items-start max-w-3xl">
                   <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-orange-500/20 to-pink-500/20 border border-orange-500/30 flex items-center justify-center shrink-0">
                     <Sparkles className="h-4 w-4 text-lumio-primary animate-pulse" />
                   </div>
@@ -279,31 +279,31 @@ export default function LumioAI() {
                     </div>
                   </div>
                 </div>
-              )}
+              }
 
               {/* Quick Actions (shown when capabilities visible) */}
-              {showCapabilities && messages.length <= 1 && (
-                <div className="max-w-3xl space-y-4 pt-2">
+              {showCapabilities && messages.length <= 1 &&
+              <div className="max-w-3xl space-y-4 pt-2">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider font-medium">
                     Quick actions
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {QUICK_ACTIONS.map((action) => (
-                      <button
-                        key={action.label}
-                        onClick={() => sendMessage(action.label)}
-                        className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted/60 hover:border-lumio-primary/30 transition-all text-left group"
-                      >
+                    {QUICK_ACTIONS.map((action) =>
+                  <button
+                    key={action.label}
+                    onClick={() => sendMessage(action.label)}
+                    className="flex items-center gap-3 px-4 py-3 rounded-xl border border-border bg-muted/30 hover:bg-muted/60 hover:border-lumio-primary/30 transition-all text-left group">
+
                         <action.icon className="h-4 w-4 text-muted-foreground group-hover:text-lumio-primary transition-colors shrink-0" />
                         <span className="text-sm text-foreground/80 group-hover:text-foreground transition-colors">
                           {action.label}
                         </span>
                         <ChevronRight className="h-3 w-3 text-muted-foreground ml-auto opacity-0 group-hover:opacity-100 transition-opacity" />
                       </button>
-                    ))}
+                  )}
                   </div>
                 </div>
-              )}
+              }
 
               <div ref={messagesEndRef} />
             </div>
@@ -326,14 +326,14 @@ export default function LumioAI() {
                       const target = e.target as HTMLTextAreaElement;
                       target.style.height = "auto";
                       target.style.height = Math.min(target.scrollHeight, 120) + "px";
-                    }}
-                  />
+                    }} />
+
                   <Button
                     size="sm"
                     onClick={() => sendMessage()}
                     disabled={!input.trim() || isLoading}
-                    className="h-9 w-9 rounded-xl p-0 bg-gradient-to-br from-lumio-primary to-orange-600 hover:from-lumio-primary/90 hover:to-orange-600/90 text-background shrink-0"
-                  >
+                    className="h-9 w-9 rounded-xl p-0 bg-gradient-to-br from-lumio-primary to-orange-600 hover:from-lumio-primary/90 hover:to-orange-600/90 text-background shrink-0">
+
                     <Send className="h-4 w-4" />
                   </Button>
                 </div>
@@ -353,11 +353,11 @@ export default function LumioAI() {
               </div>
 
               <div className="space-y-2">
-                {CAPABILITIES.map((cap) => (
-                  <div
-                    key={cap.title}
-                    className="rounded-xl border border-border bg-muted/20 p-3 hover:bg-muted/40 transition-colors cursor-default"
-                  >
+                {CAPABILITIES.map((cap) =>
+                <div
+                  key={cap.title}
+                  className="rounded-xl border border-border bg-muted/20 p-3 hover:bg-muted/40 transition-colors cursor-default">
+
                     <div className="flex items-start gap-2.5">
                       <cap.icon className={cn("h-4 w-4 mt-0.5 shrink-0", cap.color)} />
                       <div>
@@ -368,7 +368,7 @@ export default function LumioAI() {
                       </div>
                     </div>
                   </div>
-                ))}
+                )}
               </div>
 
               {/* Stats */}
@@ -402,22 +402,22 @@ export default function LumioAI() {
               <div className="border-t border-border pt-4 space-y-1.5">
                 <button
                   onClick={() => navigate("/guide")}
-                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full"
-                >
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full">
+
                   <BookOpen className="h-3.5 w-3.5" />
                   Creator Guide
                 </button>
                 <button
                   onClick={() => navigate("/launchpad")}
-                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full"
-                >
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full">
+
                   <Rocket className="h-3.5 w-3.5" />
                   Launchpad
                 </button>
                 <button
                   onClick={() => navigate("/contact")}
-                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full"
-                >
+                  className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full">
+
                   <MessageSquare className="h-3.5 w-3.5" />
                   Contact Support
                 </button>
@@ -426,6 +426,6 @@ export default function LumioAI() {
           </div>
         </div>
       </div>
-    </div>
-  );
+    </div>);
+
 }
