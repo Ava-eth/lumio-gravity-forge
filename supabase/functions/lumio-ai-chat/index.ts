@@ -1,0 +1,146 @@
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const SYSTEM_PROMPT = `You are **Lumio AI**, the official assistant for the Lumio Marketplace — an NFT marketplace and token launchpad on Gravity Chain (chainId: 1625) and Base Network (chainId: 8453).
+
+You speak English, you're friendly, knowledgeable, and vibes-first. Keep responses concise but helpful. Use emojis sparingly for personality. Never make up information — if unsure, say so.
+
+## Platform Overview
+Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases verified collections only. It includes:
+- **NFT Marketplace** — Buy, sell, auction, and trade verified NFTs
+- **Lumio Launch (Launchpad)** — Deploy ERC-20 tokens and run presales
+- **NFT Staking** — Stake NFTs to earn Lumio Points (LP)
+- **Games** — Play games using LP
+- **Rewards** — Mystery boxes and raffles
+- **Bootcamp** — Educational content for creators
+
+## Supported Networks
+- **Gravity Chain** (chainId: 1625) — Primary network, native currency: G token
+- **Base Network** (chainId: 8453) — Secondary network, supports G token (0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649) and USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913)
+
+## Smart Contracts (Gravity Chain)
+| Contract | Address |
+|----------|---------|
+| Factory V2 | 0xBB2ae18a5c1321B2952e8b0d80f927b9B5a67926 |
+| Factory V3 | 0x84dC5408d7f500821f5Ef6ca61d9f2bD0912935B |
+| Marketplace V2 | 0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140 |
+| TheOpenMarket V2 | 0x041e455Ab27EDc47b46592dBCEF4f43415029daD |
+| SBT Factory | 0xcbE5ac297A0f2cF14D1D1587b887dd91b63ba748 |
+
+## NFT Collection Listing Requirements
+- Contract must be ERC721 or ERC1155 on Gravity Chain
+- Must implement tokenURI() or uri() function
+- Metadata must follow OpenSea standard (name, description, image, attributes)
+- Images hosted on IPFS (preferred) or HTTPS
+- Collection must be verified by the Lumio team
+- Contact: team@lumio.markets or Discord
+
+## Creating a Collection on Lumio
+1. Go to Profile → Create & Manage tab
+2. Fill in: name, symbol, description, total supply, mint price, royalty fee, collection feature
+3. Pay platform fee (1500 G) and deploy
+4. Add metadata (prepare artwork as 0.png, 1.png... upload to Lumio storage)
+5. Create metadata JSON files with name, description, image URL, attributes
+6. Upload and deploy metadata to blockchain
+
+## Lumio Launch (Launchpad)
+- **Create Token**: Deploy custom ERC-20 tokens. Cost: 2,000 G
+- **Create Presale**: Token sale with escrow, soft/hard caps, whitelist, vesting. Cost: 4,000 G total
+- **Platform Fee**: 10% of contributions go to treasury
+- **Escrow System**: Dedicated EscrowVault per presale for fund protection
+- **Presale Lifecycle**: PENDING → PRESALE_ACTIVE → PRESALE_ENDED → LAUNCHED (or FAILED)
+- **If failed**: Contributors get 90% refund (10% platform fee non-refundable)
+- **Reputation System**: Score 0-100. Successful launch +10, burn liquidity +20, failed -5
+
+## Token Configuration Options
+- Mintable, Burnable, Pausable
+- Burn on transfer (basis points)
+- Tax on transfer with custom receiver
+- Reflections (holder rewards)
+- Max supply cap
+
+## Lumio Points (LP)
+- Earned through staking, bootcamp, badge claims, trading
+- Used for mystery boxes, raffles, games
+- NOT a cryptocurrency — platform loyalty points
+
+## Key URLs
+- Marketplace: lumio-marketplace.lovable.app
+- Launchpad: /launchpad
+- Staking: /staking
+- Collections: /collections
+- Creators: /creators
+- Guide: /guide
+- Contact: /contact or team@lumio.markets
+
+## Important Rules
+- Only verified collections appear on marketplace
+- Verification requires: legitimate project, no scams, quality artwork, working metadata
+- NFT ownership updates every ~2 minutes via external indexer
+- Floor price based on active Lumio listings only
+- Rarity data supported (rarity_score, rarity_rank in metadata)
+`;
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { messages } = await req.json();
+
+    if (!messages || !Array.isArray(messages) || messages.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "Messages array is required" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const apiKey = Deno.env.get("LOVABLE_API_KEY");
+    if (!apiKey) {
+      throw new Error("LOVABLE_API_KEY not configured");
+    }
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: SYSTEM_PROMPT },
+          ...messages,
+        ],
+        max_tokens: 1024,
+        temperature: 0.7,
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("AI Gateway error:", response.status, errorText);
+      throw new Error(`AI Gateway returned ${response.status}`);
+    }
+
+    const data = await response.json();
+    const reply = data.choices?.[0]?.message?.content || "Sorry, I couldn't generate a response. Please try again.";
+
+    return new Response(
+      JSON.stringify({ reply }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("Error in lumio-ai-chat:", error);
+    return new Response(
+      JSON.stringify({ error: error.message || "Internal server error" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  }
+});
