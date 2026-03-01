@@ -6,6 +6,7 @@ import { WalletProvider } from "@/components/providers/WalletProvider";
 import { EventListenerProvider } from "@/components/providers/EventListenerProvider";
 import { MaintenanceMode } from "@/components/MaintenanceMode";
 import { ChatBubble } from "@/components/chat/ChatBubble";
+import { LumioAIChat } from "@/components/chat/LumioAIChat";
 import { AdminNotifications } from "@/components/notifications/AdminNotifications";
 import Index from "./pages/Index";
 import Profile from "./pages/Profile";
@@ -107,6 +108,8 @@ const App = () => {
             </Routes>
             {/* Global Support Chat Bubble - persists across all pages */}
             <ChatBubble />
+            {/* Global AI Chat Widget */}
+            <LumioAIChat />
             {/* Admin Notifications - bottom right, persists across all pages */}
             <AdminNotifications />
           </BrowserRouter>
