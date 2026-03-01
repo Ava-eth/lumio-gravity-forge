@@ -1,4 +1,4 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck, Gift, Bot } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck, Gift, Bot, Sparkles } from "lucide-react";
 import { FaTrophy } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -142,6 +142,17 @@ export function Navbar() {
             <Button variant="ghost" className="hidden sm:flex h-8 w-8 sm:h-9 sm:w-9 p-0" onClick={() => navigate("/top-traders")}>
               <FaTrophy className="h-4 w-4 text-amber-600" />
             </Button>
+
+            {/* Lumio AI Button */}
+            <button
+              onClick={() => navigate("/lumio-ai")}
+              className="hidden sm:flex items-center gap-1 h-8 sm:h-9 px-2.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold transition-colors shrink-0"
+              title="Lumio AI — Market Agent"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span className="hidden md:inline">AI</span>
+              <span className="text-[9px] text-white/70 hidden md:inline">✨beta</span>
+            </button>
             
             {/* Notification Bell - Shows for connected users, smaller on mobile */}
             {isConnected && <div className="[&>button]:h-8 [&>button]:w-8 sm:[&>button]:h-9 sm:[&>button]:w-9"><NotificationBell /></div>}
