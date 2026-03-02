@@ -474,229 +474,212 @@ When discussing the launchpad, reference these key facts:
     }
 
     // Database context: pre-fetch relevant data based on user's last message
+    // ONLY runs in agent mode — support mode doesn't need live data (no actions)
     try {
-      if (sb && messages.length > 0) {
+      if (sb && messages.length > 0 && mode === "agent") {
         const lastMsg = messages[messages.length - 1]?.content?.toLowerCase() || "";
         const dbSections: string[] = [];
 
-        // Extract 0x addresses from message
+        // Quick intent check: skip DB entirely for casual messages (greetings, thanks, etc.)
+        const isDataIntent = lastMsg.match(/\b(nft|collection|list|buy|sell|mint|floor|price|offer|auction|bid|deploy|own|holder|wallet|token|staking|trade|portfolio|my |show me|check |find |search|how many collections|trending collection|platform stats)\b/i);
         const addressMatches = lastMsg.match(/0x[a-fA-F0-9]{40}/gi) || [];
+        const hasDataNeed = isDataIntent || addressMatches.length > 0;
 
-        // If user mentions a specific collection address, fetch its data
-        for (const addr of addressMatches.slice(0, 2)) {
-          const addrLower = addr.toLowerCase();
+        if (hasDataNeed) {
+          // If user mentions a specific collection address, fetch its data
+          for (const addr of addressMatches.slice(0, 2)) {
+            const addrLower = addr.toLowerCase();
 
-          // Check if it's a known collection
-          const { data: collection } = await sb
-            .from("user_contracts")
-            .select("name, symbol, contract_address, max_supply, mint_price, factory_version, owner_address, is_verified")
-            .eq("contract_address", addrLower)
-            .maybeSingle();
+            // Check if it's a known collection
+            const { data: collection } = await sb
+              .from("user_contracts")
+              .select("name, symbol, contract_address, max_supply, mint_price, factory_version, owner_address, is_verified")
+              .eq("contract_address", addrLower)
+              .maybeSingle();
 
-          if (collection) {
-            dbSections.push(`[Collection ${addrLower}]: name="${collection.name}", symbol="${collection.symbol}", maxSupply=${collection.max_supply}, mintPrice=${collection.mint_price}, factory=${collection.factory_version}, owner=${collection.owner_address}, verified=${collection.is_verified}`);
+            if (collection) {
+              dbSections.push(`[Collection ${addrLower}]: name="${collection.name}", symbol="${collection.symbol}", maxSupply=${collection.max_supply}, mintPrice=${collection.mint_price}, factory=${collection.factory_version}, owner=${collection.owner_address}, verified=${collection.is_verified}`);
 
-            // Get listing count
-            const { count: listingCount } = await sb
-              .from("marketplace_items")
+              // Get listing count
+              const { count: listingCount } = await sb
+                .from("marketplace_items")
+                .select("*", { count: "exact", head: true })
+                .eq("collection_address", addrLower)
+                .eq("is_active", true);
+              if (listingCount !== null) dbSections.push(`  Active listings: ${listingCount}`);
+
+              // Get minted count
+              const { count: mintedCount } = await sb
+                .from("nft_metadata")
+                .select("*", { count: "exact", head: true })
+                .eq("collection_address", addrLower);
+              if (mintedCount !== null) dbSections.push(`  Minted NFTs: ${mintedCount}`);
+            }
+
+            // Check external marketplace items too
+            const { count: extCount } = await sb
+              .from("external_marketplace_items")
               .select("*", { count: "exact", head: true })
               .eq("collection_address", addrLower)
               .eq("is_active", true);
-            if (listingCount !== null) dbSections.push(`  Active listings: ${listingCount}`);
-
-            // Get minted count
-            const { count: mintedCount } = await sb
-              .from("nft_metadata")
-              .select("*", { count: "exact", head: true })
-              .eq("collection_address", addrLower);
-            if (mintedCount !== null) dbSections.push(`  Minted NFTs: ${mintedCount}`);
-          }
-
-          // Check external marketplace items too
-          const { count: extCount } = await sb
-            .from("external_marketplace_items")
-            .select("*", { count: "exact", head: true })
-            .eq("collection_address", addrLower)
-            .eq("is_active", true);
-          if (extCount && extCount > 0) {
-            dbSections.push(`[Open Market listings for ${addrLower}]: ${extCount} active`);
-          }
-        }
-
-        // Always inject connected wallet context for agent mode
-        if (userWallet && mode === "agent") {
-          // Fetch user's owned NFTs summary
-          const { data: ownedNFTs } = await sb
-            .from("nft_metadata")
-            .select("collection_address, token_id, name")
-            .eq("owner_address", userWallet)
-            .limit(50);
-          if (ownedNFTs && ownedNFTs.length > 0) {
-            // Group by collection
-            const byCollection: Record<string, { tokens: string[]; name?: string }> = {};
-            for (const nft of ownedNFTs) {
-              const key = nft.collection_address;
-              if (!byCollection[key]) byCollection[key] = { tokens: [] };
-              byCollection[key].tokens.push(`#${nft.token_id}${nft.name ? ` (${nft.name})` : ""}`);
+            if (extCount && extCount > 0) {
+              dbSections.push(`[Open Market listings for ${addrLower}]: ${extCount} active`);
             }
-            const ownStr = Object.entries(byCollection).map(([addr, info]) => 
-              `  ${addr}: ${info.tokens.slice(0, 10).join(", ")}${info.tokens.length > 10 ? ` +${info.tokens.length - 10} more` : ""}`
-            ).join("\n");
-            dbSections.push(`[Connected Wallet ${userWallet} — Owned NFTs (${ownedNFTs.length} total)]:\n${ownStr}`);
-          } else {
-            dbSections.push(`[Connected Wallet ${userWallet} — Owned NFTs]: None found`);
           }
 
-          // Fetch user's created collections
-          const { data: userCollections } = await sb
-            .from("user_contracts")
-            .select("name, contract_address, factory_version, is_verified, max_supply, mint_price")
-            .eq("owner_address", userWallet)
-            .limit(10);
-          if (userCollections && userCollections.length > 0) {
-            dbSections.push(`[User Created Collections]: ${userCollections.map((c: any) => `${c.name} (${c.contract_address}, supply=${c.max_supply}, price=${c.mint_price}G, v${c.factory_version}, verified=${c.is_verified})`).join(", ")}`);
-          }
+          // Wallet context: only when user asks about their own data
+          const asksAboutSelf = lastMsg.match(/\b(my |i own|i have|my nft|my collection|my listing|my offer|my portfolio|my wallet|show me my|what do i|do i own|do i have)\b/i);
+          const asksAboutAction = lastMsg.match(/\b(list |sell |transfer |delist|set price|make offer|accept offer|place bid|create auction)\b/i);
 
-          // Fetch user's active listings
-          const { data: userListings } = await sb
-            .from("marketplace_items")
-            .select("collection_address, token_id, price, is_active")
-            .eq("seller_address", userWallet)
-            .eq("is_active", true)
-            .limit(20);
-          if (userListings && userListings.length > 0) {
-            const listStr = userListings.map((l: any) => `${l.collection_address}#${l.token_id} at ${l.price}G`).join(", ");
-            dbSections.push(`[User Active Listings]: ${listStr}`);
-          }
-        }
+          if (userWallet && (asksAboutSelf || asksAboutAction)) {
+            // Fetch user's owned NFTs summary
+            const { data: ownedNFTs } = await sb
+              .from("nft_metadata")
+              .select("collection_address, token_id, name")
+              .eq("owner_address", userWallet)
+              .limit(50);
+            if (ownedNFTs && ownedNFTs.length > 0) {
+              // Group by collection
+              const byCollection: Record<string, { tokens: string[]; name?: string }> = {};
+              for (const nft of ownedNFTs) {
+                const key = nft.collection_address;
+                if (!byCollection[key]) byCollection[key] = { tokens: [] };
+                byCollection[key].tokens.push(`#${nft.token_id}${nft.name ? ` (${nft.name})` : ""}`);
+              }
+              const ownStr = Object.entries(byCollection).map(([addr, info]) => 
+                `  ${addr}: ${info.tokens.slice(0, 10).join(", ")}${info.tokens.length > 10 ? ` +${info.tokens.length - 10} more` : ""}`
+              ).join("\n");
+              dbSections.push(`[Connected Wallet ${userWallet} — Owned NFTs (${ownedNFTs.length} total)]:\n${ownStr}`);
+            } else {
+              dbSections.push(`[Connected Wallet ${userWallet} — Owned NFTs]: None found`);
+            }
 
-        // If user asks about "my collections" or "my nfts" and we DON'T have wallet from agent mode
-        if (!userWallet && lastMsg.match(/\bmy\b.*\b(collection|nft|listing|offer|portfolio)/i)) {
-          // Try to find wallet address from recent messages
-          const allText = messages.map((m: any) => m.content || "").join(" ");
-          const walletAddrs = allText.match(/0x[a-fA-F0-9]{40}/gi) || [];
-          const walletAddr = walletAddrs[walletAddrs.length - 1]?.toLowerCase();
-          if (walletAddr) {
+            // Fetch user's created collections
             const { data: userCollections } = await sb
               .from("user_contracts")
-              .select("name, contract_address, factory_version, is_verified")
-              .eq("owner_address", walletAddr)
+              .select("name, contract_address, factory_version, is_verified, max_supply, mint_price")
+              .eq("owner_address", userWallet)
               .limit(10);
             if (userCollections && userCollections.length > 0) {
-              dbSections.push(`[User ${walletAddr} collections]: ${userCollections.map((c: any) => `${c.name} (${c.contract_address}, v${c.factory_version}, verified=${c.is_verified})`).join(", ")}`);
+              dbSections.push(`[User Created Collections]: ${userCollections.map((c: any) => `${c.name} (${c.contract_address}, supply=${c.max_supply}, price=${c.mint_price}G, v${c.factory_version}, verified=${c.is_verified})`).join(", ")}`);
             }
-            const { count: ownedCount } = await sb
-              .from("nft_metadata")
-              .select("*", { count: "exact", head: true })
-              .eq("owner_address", walletAddr);
-            if (ownedCount !== null) dbSections.push(`[User ${walletAddr} owned NFTs]: ${ownedCount}`);
-          }
-        }
 
-        // When user asks about buying or listings from a collection, fetch actual listings
-        if (lastMsg.match(/\b(buy|purchase|listings?|for sale|available|cheapest|floor)\b/i)) {
-          // Try to find collection address in message or from address matches
-          for (const addr of addressMatches.slice(0, 2)) {
-            const addrLower = addr.toLowerCase();
-            const { data: listings } = await sb
+            // Fetch user's active listings
+            const { data: userListings } = await sb
               .from("marketplace_items")
-              .select("token_id, price, seller_address, collection_address")
-              .eq("collection_address", addrLower)
+              .select("collection_address, token_id, price, is_active")
+              .eq("seller_address", userWallet)
               .eq("is_active", true)
-              .order("price", { ascending: true })
-              .limit(10);
-            if (listings && listings.length > 0) {
-              const listStr = listings.map((l: any) => `#${l.token_id} at ${l.price}G (seller: ${l.seller_address})`).join(", ");
-              dbSections.push(`[Available Listings for ${addrLower} — cheapest first]: ${listStr}`);
-            }
-
-            // Also check Open Market
-            const { data: extListings } = await sb
-              .from("external_marketplace_items")
-              .select("token_id, price, seller_address, collection_address")
-              .eq("collection_address", addrLower)
-              .eq("is_active", true)
-              .order("price", { ascending: true })
-              .limit(10);
-            if (extListings && extListings.length > 0) {
-              const extStr = extListings.map((l: any) => `#${l.token_id} at ${l.price}G (seller: ${l.seller_address})`).join(", ");
-              dbSections.push(`[Open Market Listings for ${addrLower}]: ${extStr}`);
-            }
-          }
-        }
-
-        // When user asks about ownership of a specific collection
-        if (lastMsg.match(/\b(own|owner|who owns|holder|belongs?)\b/i) && addressMatches.length > 0) {
-          for (const addr of addressMatches.slice(0, 2)) {
-            const addrLower = addr.toLowerCase();
-            // Check if it looks like a collection or a wallet
-            const { data: tokens } = await sb
-              .from("nft_metadata")
-              .select("token_id, owner_address, name")
-              .eq("collection_address", addrLower)
-              .not("owner_address", "is", null)
               .limit(20);
-            if (tokens && tokens.length > 0) {
-              const ownerMap: Record<string, number> = {};
-              for (const t of tokens) {
-                ownerMap[t.owner_address] = (ownerMap[t.owner_address] || 0) + 1;
-              }
-              const owners = Object.entries(ownerMap)
-                .sort((a, b) => b[1] - a[1])
-                .slice(0, 10)
-                .map(([addr, count]) => `${addr}: ${count} NFTs${addr === userWallet ? " (YOU)" : ""}`)
-                .join(", ");
-              dbSections.push(`[Owners of ${addrLower}]: ${owners}`);
+            if (userListings && userListings.length > 0) {
+              const listStr = userListings.map((l: any) => `${l.collection_address}#${l.token_id} at ${l.price}G`).join(", ");
+              dbSections.push(`[User Active Listings]: ${listStr}`);
             }
           }
-        }
 
-        // If user asks about platform stats or trending
-        if (lastMsg.match(/\b(trending|popular|top|stats|platform|how many|total)\b/i)) {
-          const { count: totalCollections } = await sb
-            .from("user_contracts")
-            .select("*", { count: "exact", head: true });
-          const { count: totalListings } = await sb
-            .from("marketplace_items")
-            .select("*", { count: "exact", head: true })
-            .eq("is_active", true);
-          const { count: totalExtListings } = await sb
-            .from("external_marketplace_items")
-            .select("*", { count: "exact", head: true })
-            .eq("is_active", true);
-          const { count: totalNFTs } = await sb
-            .from("nft_metadata")
-            .select("*", { count: "exact", head: true });
+          // When user asks about buying or listings from a collection, fetch actual listings
+          if (lastMsg.match(/\b(buy|purchase|listings?|for sale|available|cheapest|floor)\b/i) && addressMatches.length > 0) {
+            for (const addr of addressMatches.slice(0, 2)) {
+              const addrLower = addr.toLowerCase();
+              const { data: listings } = await sb
+                .from("marketplace_items")
+                .select("token_id, price, seller_address, collection_address")
+                .eq("collection_address", addrLower)
+                .eq("is_active", true)
+                .order("price", { ascending: true })
+                .limit(10);
+              if (listings && listings.length > 0) {
+                const listStr = listings.map((l: any) => `#${l.token_id} at ${l.price}G (seller: ${l.seller_address})`).join(", ");
+                dbSections.push(`[Available Listings for ${addrLower} — cheapest first]: ${listStr}`);
+              }
 
-          dbSections.push(`[Platform Stats]: ${totalCollections || 0} Lumio collections, ${totalNFTs || 0} indexed NFTs, ${totalListings || 0} active Lumio listings, ${totalExtListings || 0} active Open Market listings`);
-
-          // Recent verified collections
-          const { data: verified } = await sb
-            .from("user_contracts")
-            .select("name, contract_address")
-            .eq("is_verified", true)
-            .order("created_at", { ascending: false })
-            .limit(5);
-          if (verified && verified.length > 0) {
-            dbSections.push(`[Recently Verified]: ${verified.map((c: any) => `${c.name} (${c.contract_address})`).join(", ")}`);
+              // Also check Open Market
+              const { data: extListings } = await sb
+                .from("external_marketplace_items")
+                .select("token_id, price, seller_address, collection_address")
+                .eq("collection_address", addrLower)
+                .eq("is_active", true)
+                .order("price", { ascending: true })
+                .limit(10);
+              if (extListings && extListings.length > 0) {
+                const extStr = extListings.map((l: any) => `#${l.token_id} at ${l.price}G (seller: ${l.seller_address})`).join(", ");
+                dbSections.push(`[Open Market Listings for ${addrLower}]: ${extStr}`);
+              }
+            }
           }
-        }
 
-        // If user asks about recent activity/sales
-        if (lastMsg.match(/\b(recent|latest|activity|sale|sold|bought|transfer)\b/i)) {
-          const { data: recentActivity } = await sb
-            .from("activities")
-            .select("activity_type, collection_address, token_id, price, from_address, to_address, created_at")
-            .order("created_at", { ascending: false })
-            .limit(10);
-          if (recentActivity && recentActivity.length > 0) {
-            const actStr = recentActivity.map((a: any) => {
-              const time = new Date(a.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
-              return `${a.activity_type}: ${a.collection_address}#${a.token_id} ${a.price ? a.price + "G" : ""} (${time})`;
-            }).join("\n  ");
-            dbSections.push(`[Recent Activity]:\n  ${actStr}`);
+          // When user asks about ownership of a specific collection
+          if (lastMsg.match(/\b(own|owner|who owns|holder|belongs?)\b/i) && addressMatches.length > 0) {
+            for (const addr of addressMatches.slice(0, 2)) {
+              const addrLower = addr.toLowerCase();
+              const { data: tokens } = await sb
+                .from("nft_metadata")
+                .select("token_id, owner_address, name")
+                .eq("collection_address", addrLower)
+                .not("owner_address", "is", null)
+                .limit(20);
+              if (tokens && tokens.length > 0) {
+                const ownerMap: Record<string, number> = {};
+                for (const t of tokens) {
+                  ownerMap[t.owner_address] = (ownerMap[t.owner_address] || 0) + 1;
+                }
+                const owners = Object.entries(ownerMap)
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 10)
+                  .map(([addr, count]) => `${addr}: ${count} NFTs${addr === userWallet ? " (YOU)" : ""}`)
+                  .join(", ");
+                dbSections.push(`[Owners of ${addrLower}]: ${owners}`);
+              }
+            }
           }
-        }
+
+          // Platform stats: only when explicitly asking for platform-level data (tightened keywords)
+          if (lastMsg.match(/\b(trending collections?|platform stats|how many collections|total (nfts?|collections?|listings?)|marketplace overview)\b/i)) {
+            const { count: totalCollections } = await sb
+              .from("user_contracts")
+              .select("*", { count: "exact", head: true });
+            const { count: totalListings } = await sb
+              .from("marketplace_items")
+              .select("*", { count: "exact", head: true })
+              .eq("is_active", true);
+            const { count: totalExtListings } = await sb
+              .from("external_marketplace_items")
+              .select("*", { count: "exact", head: true })
+              .eq("is_active", true);
+            const { count: totalNFTs } = await sb
+              .from("nft_metadata")
+              .select("*", { count: "exact", head: true });
+
+            dbSections.push(`[Platform Stats]: ${totalCollections || 0} Lumio collections, ${totalNFTs || 0} indexed NFTs, ${totalListings || 0} active Lumio listings, ${totalExtListings || 0} active Open Market listings`);
+
+            // Recent verified collections
+            const { data: verified } = await sb
+              .from("user_contracts")
+              .select("name, contract_address")
+              .eq("is_verified", true)
+              .order("created_at", { ascending: false })
+              .limit(5);
+            if (verified && verified.length > 0) {
+              dbSections.push(`[Recently Verified]: ${verified.map((c: any) => `${c.name} (${c.contract_address})`).join(", ")}`);
+            }
+          }
+
+          // Recent activity: only when explicitly asking about sales/activity (tightened)
+          if (lastMsg.match(/\b(recent (sales?|activity|trades?)|latest (sales?|activity)|show (sales|activity)|marketplace activity|what sold|who bought)\b/i)) {
+            const { data: recentActivity } = await sb
+              .from("activities")
+              .select("activity_type, collection_address, token_id, price, from_address, to_address, created_at")
+              .order("created_at", { ascending: false })
+              .limit(10);
+            if (recentActivity && recentActivity.length > 0) {
+              const actStr = recentActivity.map((a: any) => {
+                const time = new Date(a.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+                return `${a.activity_type}: ${a.collection_address}#${a.token_id} ${a.price ? a.price + "G" : ""} (${time})`;
+              }).join("\n  ");
+              dbSections.push(`[Recent Activity]:\n  ${actStr}`);
+            }
+          }
+        } // end hasDataNeed
 
         if (dbSections.length > 0) {
           dbContext = `\n\n[DB_CONTEXT — Live platform data, use this to give accurate answers]\n${dbSections.join("\n")}`;
