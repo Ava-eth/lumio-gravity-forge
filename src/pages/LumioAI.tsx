@@ -1420,36 +1420,44 @@ console.log(data.choices[0].message.content);`}</pre>
       {/* Main */}
       <div className={cn("flex-1 flex flex-col min-w-0 h-screen transition-all duration-300", sidebarOpen ? "md:ml-64" : "md:ml-[52px]")}>
         {/* Top bar */}
-        <div className="sticky top-0 z-30 bg-orange-50 flex items-center justify-between px-4 md:px-6 py-3 shrink-0 border-b border-orange-100/50">
-          <div className="flex items-center gap-2">
-            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors md:hidden">
+        <div className="sticky top-0 z-30 bg-orange-50 flex items-center justify-between px-3 md:px-6 py-2 md:py-3 shrink-0 border-b border-orange-100/50">
+          <div className="flex items-center gap-1.5 md:gap-2">
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="h-8 w-8 md:h-9 md:w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors md:hidden">
               <Menu className="h-5 w-5 text-gray-600" />
             </button>
-            <button onClick={() => navigate(-1)} className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors">
+            <button onClick={() => navigate(-1)} className="hidden md:flex h-9 w-9 rounded-full hover:bg-orange-100 items-center justify-center transition-colors">
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </button>
-            <span className="font-semibold text-gray-800 text-lg tracking-tight">Market Agent</span>
+            <img src={lumioLogo} className="h-6 w-6 md:hidden" alt="Lumio AI" />
+            <span className="font-semibold text-gray-800 text-base md:text-lg tracking-tight">Market Agent</span>
           </div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-1.5 md:gap-2.5">
             {hasConversation && (
-              <button onClick={startNewChat} className="md:hidden h-8 w-8 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="New chat">
-                <Pencil className="h-4 w-4 text-gray-500" />
+              <button onClick={startNewChat} className="md:hidden h-7 w-7 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="New chat">
+                <Pencil className="h-3.5 w-3.5 text-gray-500" />
               </button>
             )}
-            <span className="bg-orange-100 text-orange-600 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider">beta</span>
+            <span className="hidden sm:inline bg-orange-100 text-orange-600 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider">beta</span>
             {lastReward !== null && (
-              <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-0.5 rounded-md animate-pulse">+{lastReward} LUMI</span>
+              <span className="text-[10px] md:text-xs font-semibold text-green-600 bg-green-50 px-1.5 md:px-2 py-0.5 rounded-md animate-pulse">+{lastReward} LUMI</span>
             )}
-            <div className="flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 shadow-sm border border-orange-200/50">
-              <Coins className="h-3.5 w-3.5 text-orange-500" />
-              <span className="text-gray-800 text-sm font-semibold">{userStats.lumi_balance.toFixed(2)}</span>
-              <span className="text-gray-400 text-xs">LUMI</span>
+            <div className="flex items-center gap-1 md:gap-1.5 bg-white rounded-full px-2 md:px-3 py-1 md:py-1.5 shadow-sm border border-orange-200/50">
+              <Coins className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
+              <span className="text-gray-800 text-xs md:text-sm font-semibold">{userStats.lumi_balance.toFixed(2)}</span>
+              <span className="text-gray-400 text-[10px] md:text-xs hidden sm:inline">LUMI</span>
             </div>
-            <div className="flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 shadow-sm border border-orange-200/50">
-              <Zap className="h-3.5 w-3.5 text-orange-500" />
-              <span className="text-gray-800 text-sm font-semibold">{credits}</span>
-              <span className="text-gray-400 text-xs">/{DAILY_CREDITS}</span>
+            <div className="flex items-center gap-1 md:gap-1.5 bg-white rounded-full px-2 md:px-3 py-1 md:py-1.5 shadow-sm border border-orange-200/50">
+              <Zap className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
+              <span className="text-gray-800 text-xs md:text-sm font-semibold">{credits}</span>
+              <span className="text-gray-400 text-[10px] md:text-xs">/{DAILY_CREDITS}</span>
             </div>
+            <button
+              onClick={() => navigate("/")}
+              className="h-8 w-8 rounded-full bg-white hover:bg-red-50 border border-orange-200/50 shadow-sm flex items-center justify-center transition-colors group"
+              title="Close Lumio AI"
+            >
+              <X className="h-4 w-4 text-gray-400 group-hover:text-red-500 transition-colors" />
+            </button>
           </div>
         </div>
 
@@ -1491,27 +1499,27 @@ console.log(data.choices[0].message.content);`}</pre>
               </div>
             </div>
             <div className="bg-orange-50/80 backdrop-blur-sm shrink-0">
-              <div className="max-w-3xl mx-auto px-4 md:px-6 py-3">
+              <div className="max-w-3xl mx-auto px-3 md:px-6 py-2 md:py-3">
                 {renderInputBar(false)}
-                <p className="text-gray-400 text-[10px] mt-2 text-center">Market Agent may make mistakes — always verify important actions on-chain.</p>
+                <p className="text-gray-400 text-[10px] mt-1.5 md:mt-2 text-center hidden sm:block">Market Agent may make mistakes — always verify important actions on-chain.</p>
               </div>
             </div>
           </>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center px-4 pb-10">
-            <div className="flex items-center gap-2.5 mb-2">
-              <img src={lumioLogo} className="h-7 w-7" alt="" />
-              <span className="text-xl text-orange-400 font-medium">Hi {displayName}</span>
+            <div className="flex items-center gap-2 md:gap-2.5 mb-2">
+              <img src={lumioLogo} className="h-6 w-6 md:h-7 md:w-7" alt="" />
+              <span className="text-lg md:text-xl text-orange-400 font-medium">Hi {displayName}</span>
             </div>
-            <h1 className="text-4xl md:text-[42px] font-semibold text-gray-800 mb-10 text-center leading-tight">Where should we start?</h1>
-            <div className="w-full max-w-2xl mb-8">{renderInputBar(true)}</div>
-            <div className="flex flex-wrap justify-center gap-2.5 max-w-2xl">
+            <h1 className="text-2xl md:text-4xl lg:text-[42px] font-semibold text-gray-800 mb-6 md:mb-10 text-center leading-tight">Where should we start?</h1>
+            <div className="w-full max-w-2xl mb-4 md:mb-8 px-2 md:px-0">{renderInputBar(true)}</div>
+            <div className="flex flex-wrap justify-center gap-2 md:gap-2.5 max-w-2xl px-2">
               {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => sendMessage(action.prompt)}
                   disabled={isLoading || credits <= 0}
-                  className="bg-white border border-orange-200/60 rounded-full px-4 py-2.5 text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-white border border-orange-200/60 rounded-full px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {action.label}
                 </button>
