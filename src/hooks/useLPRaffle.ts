@@ -33,6 +33,8 @@ export interface LPRaffle {
   winner_ticket_count: number | null;
   claim_status: 'pending' | 'processing' | 'sent' | 'claimed' | null;
   is_featured: boolean;
+  random_seed: string | null;
+  random_block_number: number | null;
 }
 
 export interface RaffleParticipant {
@@ -66,6 +68,8 @@ export interface RaffleWinnerHistory {
   prize_description: string;
   won_at: string;
   claimed: boolean;
+  random_seed: string | null;
+  random_block_number: number | null;
   raffles?: {
     title: string;
     g_token_prize: number | null;

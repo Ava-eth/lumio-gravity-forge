@@ -24,6 +24,8 @@ import {
   Play,
   Square,
   Crown,
+  Copy,
+  ShieldCheck,
 } from 'lucide-react';
 import {
   Dialog,
@@ -72,6 +74,8 @@ interface LPRaffle {
   claim_deadline: string | null;
   is_featured: boolean;
   created_at: string;
+  random_seed: string | null;
+  random_block_number: number | null;
 }
 
 interface RaffleParticipant {
@@ -102,6 +106,8 @@ export function AdminLPRaffleManager() {
   const [selectedRaffle, setSelectedRaffle] = useState<LPRaffle | null>(null);
   const [raffleForm, setRaffleForm] = useState(defaultRaffleForm);
   const [isEditing, setIsEditing] = useState(false);
+  const [blockInfo, setBlockInfo] = useState<{ number: number; hash: string } | null>(null);
+  const [verificationResult, setVerificationResult] = useState<any>(null);
   
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -150,7 +156,11 @@ export function AdminLPRaffleManager() {
         .insert({
           title: form.title,
           description: form.description || null,
-          prize_description: form.prize_description || `${form.g_token_prize} G Tokens`,
+          prize_description: form.prize_description || (
+            form.custom_prize 
+              ? `${form.g_token_prize} G + ${form.custom_prize}`
+              : `${form.g_token_prize} G Tokens`
+          ),
           banner_image_url: form.banner_image_url || null,
           prize_image_url: form.prize_image_url || null,
           lp_cost_per_ticket: form.lp_cost_per_ticket,
@@ -208,22 +218,46 @@ export function AdminLPRaffleManager() {
     },
   });
 
-  // Pick winner mutation
+  // Fetch latest Gravity Chain block for provably fair seed
+  const fetchGravityBlock = async (): Promise<{ number: number; hash: string }> => {
+    const res = await fetch('https://rpc.gravity.xyz', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        method: 'eth_getBlockByNumber',
+        params: ['latest', false],
+        id: 1,
+      }),
+    });
+    const data = await res.json();
+    return {
+      number: parseInt(data.result.number, 16),
+      hash: data.result.hash as string,
+    };
+  };
+
+  // Pick winner mutation (provably fair with block hash)
   const pickWinner = useMutation({
-    mutationFn: async (raffleId: string) => {
+    mutationFn: async ({ raffleId, blockHash, blockNumber }: { raffleId: string; blockHash: string; blockNumber: number }) => {
       const { data, error } = await supabase.rpc('pick_raffle_winner', {
         p_raffle_id: raffleId,
-      });
+        p_block_hash: blockHash,
+        p_block_number: blockNumber,
+      } as any);
       if (error) throw error;
       return data;
     },
     onSuccess: (rawData) => {
       queryClient.invalidateQueries({ queryKey: ['admin-lp-raffles'] });
       queryClient.invalidateQueries({ queryKey: ['active-raffle'] });
-      const data = rawData as { success?: boolean; winner?: string; ticket_count?: number; win_probability?: number; reason?: string } | null;
+      queryClient.invalidateQueries({ queryKey: ['active-lp-raffle'] });
+      queryClient.invalidateQueries({ queryKey: ['recent-raffle-winners'] });
+      const data = rawData as any;
       if (data?.success) {
+        setVerificationResult(data);
         toast({ 
-          title: '🏆 Winner Selected!', 
+          title: '🏆 Winner Selected (Provably Fair)!', 
           description: `${data.winner?.slice(0, 6)}...${data.winner?.slice(-4)} won with ${data.ticket_count} tickets (${data.win_probability}% chance)` 
         });
       } else {
@@ -284,7 +318,11 @@ export function AdminLPRaffleManager() {
           updates: {
             title: raffleForm.title,
             description: raffleForm.description || null,
-            prize_description: raffleForm.prize_description || `${raffleForm.g_token_prize} G Tokens`,
+            prize_description: raffleForm.prize_description || (
+              raffleForm.custom_prize 
+                ? `${raffleForm.g_token_prize} G + ${raffleForm.custom_prize}`
+                : `${raffleForm.g_token_prize} G Tokens`
+            ),
             banner_image_url: raffleForm.banner_image_url || null,
             prize_image_url: raffleForm.prize_image_url || null,
             lp_cost_per_ticket: raffleForm.lp_cost_per_ticket,
@@ -322,8 +360,17 @@ export function AdminLPRaffleManager() {
   const handlePickWinner = async () => {
     if (!selectedRaffle) return;
     try {
-      await pickWinner.mutateAsync(selectedRaffle.id);
-      setShowPickWinnerDialog(false);
+      // Step 1: Fetch latest Gravity block for verifiable randomness
+      toast({ title: '⛓️ Fetching random seed from Gravity Chain...' });
+      const block = await fetchGravityBlock();
+      setBlockInfo(block);
+      
+      // Step 2: Pick winner using block hash as seed
+      await pickWinner.mutateAsync({
+        raffleId: selectedRaffle.id,
+        blockHash: block.hash,
+        blockNumber: block.number,
+      });
     } catch (error: any) {
       toast({ title: 'Error', description: error.message, variant: 'destructive' });
     }
@@ -404,7 +451,9 @@ export function AdminLPRaffleManager() {
                       <div className="flex items-center gap-2">
                         <Gift className="w-4 h-4 text-lumio-primary" />
                         <span className="text-muted-foreground">Prize:</span>
-                        <span className="font-semibold">{raffle.g_token_prize || 0} G</span>
+                        <span className="font-semibold">
+                          {raffle.g_token_prize || 0} G{raffle.custom_prize ? ` + ${raffle.custom_prize}` : ''}
+                        </span>
                       </div>
                       <div className="flex items-center gap-2">
                         <Coins className="w-4 h-4 text-amber-500" />
@@ -425,10 +474,27 @@ export function AdminLPRaffleManager() {
 
                     {raffle.winner_wallet && (
                       <div className="mt-3 p-2 bg-amber-500/10 rounded border border-amber-500/30">
-                        <span className="text-amber-400 text-sm">
-                          🏆 Winner: <code className="font-mono">{raffle.winner_wallet.slice(0, 8)}...{raffle.winner_wallet.slice(-6)}</code>
+                        <span className="text-amber-400 text-sm flex items-center gap-1 flex-wrap">
+                          🏆 Winner:
+                          <button
+                            className="font-mono hover:text-amber-300 transition-colors inline-flex items-center gap-1"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigator.clipboard.writeText(raffle.winner_wallet!);
+                              toast({ title: 'Copied!', description: raffle.winner_wallet! });
+                            }}
+                          >
+                            {raffle.winner_wallet.slice(0, 8)}...{raffle.winner_wallet.slice(-6)}
+                            <Copy className="w-3 h-3 opacity-60" />
+                          </button>
                           {raffle.winner_ticket_count && ` (${raffle.winner_ticket_count} tickets)`}
                         </span>
+                        {raffle.random_seed && (
+                          <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
+                            <ShieldCheck className="w-3 h-3 text-green-400" />
+                            Verified via Gravity Block #{raffle.random_block_number?.toLocaleString()}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>
@@ -706,8 +772,18 @@ export function AdminLPRaffleManager() {
                         {idx === 2 && '🥉'}
                         {idx > 2 && idx + 1}
                       </TableCell>
-                      <TableCell className="font-mono text-xs">
-                        {p.wallet.slice(0, 6)}...{p.wallet.slice(-4)}
+                      <TableCell>
+                        <button
+                          className="font-mono text-xs hover:text-lumio-primary transition-colors cursor-pointer inline-flex items-center gap-1"
+                          onClick={() => {
+                            navigator.clipboard.writeText(p.wallet);
+                            toast({ title: 'Wallet copied!', description: p.wallet });
+                          }}
+                          title="Click to copy full address"
+                        >
+                          {p.wallet.slice(0, 6)}...{p.wallet.slice(-4)}
+                          <Copy className="w-3 h-3 opacity-50" />
+                        </button>
                       </TableCell>
                       <TableCell className="text-right font-bold">{p.tickets}</TableCell>
                       <TableCell className="text-right text-muted-foreground">
@@ -728,47 +804,132 @@ export function AdminLPRaffleManager() {
       </Dialog>
 
       {/* Pick Winner Confirmation Dialog */}
-      <Dialog open={showPickWinnerDialog} onOpenChange={setShowPickWinnerDialog}>
+      <Dialog open={showPickWinnerDialog} onOpenChange={(open) => {
+        setShowPickWinnerDialog(open);
+        if (!open) { setBlockInfo(null); setVerificationResult(null); }
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Trophy className="w-5 h-5 text-amber-500" />
-              Pick Winner
+              Pick Winner — Provably Fair
             </DialogTitle>
             <DialogDescription>
-              Are you sure you want to pick a winner for "{selectedRaffle?.title}"?
+              Uses Gravity Chain block hash as verifiable random seed
             </DialogDescription>
           </DialogHeader>
 
-          <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
-            <div className="text-sm space-y-2">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Total Entries:</span>
-                <span className="font-bold">{selectedRaffle?.total_entries || 0}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Prize:</span>
-                <span className="font-bold text-lumio-primary">{selectedRaffle?.g_token_prize || 0} G</span>
+          <div className="space-y-4">
+            {/* Raffle Info */}
+            <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+              <div className="text-sm space-y-2">
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Raffle:</span>
+                  <span className="font-bold">{selectedRaffle?.title}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Total Entries:</span>
+                  <span className="font-bold">{selectedRaffle?.total_entries || 0}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-muted-foreground">Prize:</span>
+                  <span className="font-bold text-lumio-primary">
+                    {selectedRaffle?.g_token_prize || 0} G
+                    {selectedRaffle?.custom_prize ? ` + ${selectedRaffle.custom_prize}` : ''}
+                  </span>
+                </div>
               </div>
             </div>
-            <p className="text-xs text-amber-400 mt-3">
-              ⚠️ This action cannot be undone. Winner will be selected randomly based on ticket count.
-            </p>
+
+            {/* How It Works */}
+            <div className="p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg space-y-2">
+              <h4 className="font-semibold flex items-center gap-2 text-blue-400 text-sm">
+                <ShieldCheck className="w-4 h-4" />
+                Provably Fair Verification
+              </h4>
+              <p className="text-xs text-muted-foreground">
+                Winner is selected using SHA256(block_hash + raffle_id) as the random seed. 
+                Anyone can verify by checking the Gravity Chain block hash on explorer.gravity.xyz.
+              </p>
+              {blockInfo && (
+                <div className="text-xs space-y-1 mt-2 p-2 bg-background/50 rounded">
+                  <div className="flex items-center gap-1">
+                    <span className="text-muted-foreground">Block:</span>
+                    <span className="font-mono font-semibold">#{blockInfo.number.toLocaleString()}</span>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <span className="text-muted-foreground">Hash:</span>
+                    <button 
+                      className="font-mono truncate hover:text-blue-400 transition-colors inline-flex items-center gap-1"
+                      onClick={() => {
+                        navigator.clipboard.writeText(blockInfo.hash);
+                        toast({ title: 'Block hash copied!' });
+                      }}
+                    >
+                      {blockInfo.hash.slice(0, 22)}...
+                      <Copy className="w-3 h-3 opacity-50" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Verification Result */}
+            {verificationResult?.success && (
+              <div className="p-4 bg-green-500/10 border border-green-500/30 rounded-lg space-y-3">
+                <h4 className="font-semibold flex items-center gap-2 text-green-400 text-sm">
+                  🏆 Winner Selected!
+                </h4>
+                <div className="text-sm space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-muted-foreground">Winner:</span>
+                    <button 
+                      className="font-mono hover:text-green-400 transition-colors inline-flex items-center gap-1"
+                      onClick={() => {
+                        navigator.clipboard.writeText(verificationResult.winner);
+                        toast({ title: 'Winner address copied!' });
+                      }}
+                    >
+                      {verificationResult.winner.slice(0, 8)}...{verificationResult.winner.slice(-6)}
+                      <Copy className="w-3 h-3 opacity-50" />
+                    </button>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Tickets:</span>
+                    <span className="font-bold">{verificationResult.ticket_count}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-muted-foreground">Win Chance:</span>
+                    <span className="font-bold">{verificationResult.win_probability}%</span>
+                  </div>
+                  {verificationResult.verification && (
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Index:</span>
+                      <span className="font-mono text-xs">
+                        #{verificationResult.verification.winning_index} of {verificationResult.verification.total_tickets}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setShowPickWinnerDialog(false)}>
-              Cancel
+              {verificationResult?.success ? 'Done' : 'Cancel'}
             </Button>
-            <Button 
-              onClick={handlePickWinner}
-              disabled={pickWinner.isPending || (selectedRaffle?.total_entries || 0) === 0}
-              className="bg-amber-500 hover:bg-amber-600 text-black"
-            >
-              {pickWinner.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              <Trophy className="w-4 h-4 mr-2" />
-              Pick Winner
-            </Button>
+            {!verificationResult?.success && (
+              <Button 
+                onClick={handlePickWinner}
+                disabled={pickWinner.isPending || (selectedRaffle?.total_entries || 0) === 0}
+                className="bg-amber-500 hover:bg-amber-600 text-black"
+              >
+                {pickWinner.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+                <ShieldCheck className="w-4 h-4 mr-2" />
+                Pick Winner (Provably Fair)
+              </Button>
+            )}
           </div>
         </DialogContent>
       </Dialog>

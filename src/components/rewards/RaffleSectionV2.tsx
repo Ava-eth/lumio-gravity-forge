@@ -16,6 +16,8 @@ import {
   TrendingUp,
   Minus,
   Plus,
+  Copy,
+  ShieldCheck,
 } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
@@ -167,10 +169,15 @@ function ParticipantRow({ wallet, tickets, rank, isUser }: {
             {rank}
           </div>
         )}
-        <span className={cn("font-mono", isUser && "text-lumio-primary font-semibold")}>
+        <button
+          className={cn("font-mono hover:opacity-80 transition-opacity inline-flex items-center gap-1", isUser && "text-lumio-primary font-semibold")}
+          onClick={() => navigator.clipboard.writeText(wallet)}
+          title="Click to copy full address"
+        >
           {formatWalletShort(wallet)}
-          {isUser && <span className="ml-2 text-xs">(You)</span>}
-        </span>
+          {isUser && <span className="ml-1 text-xs">(You)</span>}
+          <Copy className="w-3 h-3 opacity-40" />
+        </button>
       </div>
       <Badge variant={isUser ? "default" : "secondary"}>
         <Ticket className="w-3 h-3 mr-1" />
@@ -191,7 +198,14 @@ function WinnerCard({ winner }: { winner: any }) {
         <Crown className="w-5 h-5 text-white" />
       </div>
       <div className="flex-1 min-w-0">
-        <p className="font-mono text-sm truncate">{formatWalletShort(winner.winner_wallet)}</p>
+        <button
+          className="font-mono text-sm truncate hover:text-yellow-400 transition-colors inline-flex items-center gap-1"
+          onClick={() => navigator.clipboard.writeText(winner.winner_wallet)}
+          title="Click to copy full address"
+        >
+          {formatWalletShort(winner.winner_wallet)}
+          <Copy className="w-3 h-3 opacity-40" />
+        </button>
         <p className="text-xs text-muted-foreground">
           Won {winner.raffles?.g_token_prize || 0} G • {winner.ticket_count} tickets
         </p>
@@ -353,11 +367,12 @@ export function RaffleSectionV2({ walletAddress }: RaffleSectionV2Props) {
                 PRIZE POOL
               </Badge>
               <h2 className="text-4xl font-bold bg-gradient-to-r from-yellow-400 to-amber-500 bg-clip-text text-transparent">
-                {raffle.g_token_prize ? `${raffle.g_token_prize} G Tokens` : raffle.custom_prize || raffle.prize_description}
+                {raffle.g_token_prize && raffle.custom_prize
+                  ? `${raffle.g_token_prize} G + ${raffle.custom_prize}`
+                  : raffle.g_token_prize 
+                    ? `${raffle.g_token_prize} G Tokens`
+                    : raffle.custom_prize || raffle.prize_description}
               </h2>
-              {raffle.custom_prize && raffle.g_token_prize && (
-                <p className="text-muted-foreground mt-1">{raffle.custom_prize}</p>
-              )}
             </div>
 
             {/* Countdown Timer */}
@@ -546,15 +561,23 @@ export function RaffleSectionV2({ walletAddress }: RaffleSectionV2Props) {
             {/* Winner Display (if raffle ended or completed) */}
             {(raffle.status === 'completed' || raffle.status === 'ended') && raffle.winner_wallet && (
               <motion.div
-                className="text-center p-6 rounded-xl bg-gradient-to-r from-yellow-500/10 to-amber-500/5 border border-yellow-500/30"
+                className="text-center p-6 rounded-xl bg-gradient-to-r from-yellow-500/10 to-amber-500/5 border-2 border-yellow-500/30"
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
               >
-                <Crown className="w-12 h-12 mx-auto mb-3 text-yellow-500" />
+                <Crown className="w-14 h-14 mx-auto mb-3 text-yellow-500" />
                 <p className="text-sm text-muted-foreground mb-1">Winner</p>
-                <p className="text-xl font-mono font-bold text-yellow-500">
+                <button
+                  className="text-xl font-mono font-bold text-yellow-500 hover:text-yellow-400 transition-colors inline-flex items-center gap-2 mx-auto"
+                  onClick={() => {
+                    navigator.clipboard.writeText(raffle.winner_wallet!);
+                    toast({ title: 'Winner address copied!' });
+                  }}
+                  title="Click to copy full address"
+                >
                   {formatWalletShort(raffle.winner_wallet)}
-                </p>
+                  <Copy className="w-4 h-4 opacity-60" />
+                </button>
                 <p className="text-sm text-muted-foreground mt-2">
                   Won with {raffle.winner_ticket_count} ticket{raffle.winner_ticket_count !== 1 ? 's' : ''}
                 </p>
@@ -562,6 +585,29 @@ export function RaffleSectionV2({ walletAddress }: RaffleSectionV2Props) {
                   <Badge className="mt-2" variant="outline">
                     Prize: {raffle.claim_status === 'sent' ? 'Sent!' : raffle.claim_status === 'processing' ? 'Processing...' : 'Pending'}
                   </Badge>
+                )}
+                {/* Provably Fair Verification Proof */}
+                {raffle.random_seed && (
+                  <div className="mt-4 p-3 rounded-lg bg-background/50 border border-border text-left space-y-1">
+                    <p className="text-xs font-medium flex items-center gap-1 text-blue-400">
+                      <ShieldCheck className="w-3 h-3" />
+                      Provably Fair Verification
+                    </p>
+                    <div className="text-xs text-muted-foreground space-y-0.5">
+                      <p>Gravity Block #{raffle.random_block_number?.toLocaleString()}</p>
+                      <button
+                        className="font-mono hover:text-foreground transition-colors inline-flex items-center gap-1"
+                        onClick={() => {
+                          navigator.clipboard.writeText(raffle.random_seed!);
+                          toast({ title: 'Block hash copied!' });
+                        }}
+                        title="Click to copy block hash"
+                      >
+                        Seed: {raffle.random_seed.slice(0, 18)}...
+                        <Copy className="w-3 h-3 opacity-40" />
+                      </button>
+                    </div>
+                  </div>
                 )}
               </motion.div>
             )}
