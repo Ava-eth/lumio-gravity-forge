@@ -17,7 +17,7 @@ import { usePublicClient } from "wagmi";
 
 /* ═══════════ Credits ═══════════ */
 
-const DAILY_CREDITS = 10;
+const DAILY_CREDITS = 5;
 
 function getCredits(walletAddress: string): number {
   const key = `lumio_ai_credits_${walletAddress}`;
@@ -91,7 +91,7 @@ const DEFAULT_GATE: GateConfig = {
 
 async function fetchGateConfig(): Promise<GateConfig> {
   try {
-    const { data } = await supabase
+    const { data } = await (supabase as any)
       .from('app_settings')
       .select('value')
       .eq('key', 'ai_gate_collection')
@@ -157,7 +157,7 @@ function setCachedStats(wallet: string, stats: AIUserStats) {
 
 async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerprint: string): Promise<void> {
   try {
-    await supabase.from("ai_user_stats").upsert({
+    await (supabase as any).from("ai_user_stats").upsert({
       wallet_address: wallet.toLowerCase(),
       lumi_balance: stats.lumi_balance,
       total_prompts: stats.total_prompts,
@@ -172,7 +172,7 @@ async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerpri
 
 async function fetchStatsFromSupabase(wallet: string): Promise<AIUserStats | null> {
   try {
-    const { data } = await supabase
+    const { data } = await (supabase as any)
       .from("ai_user_stats")
       .select("lumi_balance, total_prompts, referral_count, referral_lumi, is_blacklisted")
       .eq("wallet_address", wallet.toLowerCase())
@@ -210,7 +210,7 @@ async function checkAndRecordReferral(wallet: string, fingerprint: string): Prom
     if (previousWallet && previousWallet.toLowerCase() !== wallet.toLowerCase()) {
       // Same device, different wallet — flag as sybil
       console.warn("[Sybil] Duplicate device referral detected", { wallet, previousWallet, fingerprint });
-      await supabase.from("ai_sybil_flags").insert({
+      await (supabase as any).from("ai_sybil_flags").insert({
         flagged_wallet: wallet.toLowerCase(),
         related_wallet: previousWallet.toLowerCase(),
         device_fingerprint: fingerprint,
@@ -225,14 +225,14 @@ async function checkAndRecordReferral(wallet: string, fingerprint: string): Prom
     localStorage.setItem(fpClaimedKey, wallet.toLowerCase());
 
     // Credit the referrer via Supabase
-    const { data: referrer } = await supabase
+    const { data: referrer } = await (supabase as any)
       .from("ai_user_stats")
       .select("wallet_address, lumi_balance, referral_count, referral_lumi")
       .ilike("wallet_address", `%${refCode}%`)
       .maybeSingle();
 
     if (referrer) {
-      await supabase.from("ai_user_stats").update({
+      await (supabase as any).from("ai_user_stats").update({
         lumi_balance: (referrer.lumi_balance || 0) + 1,
         referral_count: (referrer.referral_count || 0) + 1,
         referral_lumi: (referrer.referral_lumi || 0) + 1,
@@ -350,6 +350,7 @@ export default function LumioAI() {
   const [nftChecked, setNftChecked] = useState(false);
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [showApiDocs, setShowApiDocs] = useState(false);
+  const [showPremiumDialog, setShowPremiumDialog] = useState(false);
 
   // Admin-controlled gate config (from app_settings)
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
@@ -425,8 +426,8 @@ export default function LumioAI() {
             abi: ERC721_BALANCE_ABI,
             functionName: "balanceOf",
             args: [walletAddr as `0x${string}`],
-          });
-          const holds = BigInt(balance) > 0n;
+          } as any);
+          const holds = BigInt(balance as any) > 0n;
           setChatGated(!holds); // gated = doesn't hold the NFT
           if (holds) setHasGenesisNft(true);
         } catch (e) {
@@ -447,8 +448,8 @@ export default function LumioAI() {
         abi: ERC721_BALANCE_ABI,
         functionName: "balanceOf",
         args: [walletAddr as `0x${string}`],
-      });
-      const holds = BigInt(balance) > 0n;
+      } as any);
+      const holds = BigInt(balance as any) > 0n;
       setHasGenesisNft(holds);
       setNftChecked(true);
       if (holds) {
@@ -522,9 +523,9 @@ export default function LumioAI() {
         <p className="text-white/80 text-lg mb-1">Your intelligent marketplace co-pilot</p>
         <p className="text-white/55 text-sm mb-8 max-w-sm">
           Connect your wallet to access Lumio AI. You&apos;ll receive{" "}
-          <strong className="text-white">10 free credits daily</strong> during the beta.
+          <strong className="text-white">5 free credits daily</strong> during the beta.
         </p>
-        <WalletSwitcher variant="secondary" size="lg" className="bg-white text-orange-500 hover:bg-white/90 font-semibold px-8 mb-4" />
+        <WalletSwitcher variant="outline" size="lg" />
         <button onClick={() => navigate(-1)} className="text-white/50 text-sm hover:text-white transition-colors">
           Go back
         </button>
@@ -1292,7 +1293,12 @@ console.log(data.choices[0].message.content);`}</pre>
           <span className="font-semibold text-sm">Go Premium</span>
         </div>
         <p className="text-white/80 text-xs leading-relaxed mb-2.5">Unlimited credits, priority responses & exclusive features.</p>
-        <button className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors">Upgrade</button>
+        <button
+          onClick={() => setShowPremiumDialog(true)}
+          className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors"
+        >
+          Upgrade
+        </button>
       </div>
 
       {/* Credits & LUMI bar */}
@@ -1317,6 +1323,57 @@ console.log(data.choices[0].message.content);`}</pre>
 
   /* ═══════════ RENDER ═══════════ */
   return (
+    <>
+    {/* Premium Dialog */}
+    {showPremiumDialog && (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowPremiumDialog(false)}>
+        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 text-center">
+            <Crown className="h-10 w-10 text-white mx-auto mb-3" />
+            <h2 className="text-2xl font-bold text-white">Go Premium</h2>
+            <p className="text-white/80 text-sm mt-1">Unlock the full power of Lumio AI</p>
+          </div>
+          <div className="p-6 space-y-4">
+            <div className="space-y-3">
+              {[
+                { icon: Zap, text: "Unlimited daily credits" },
+                { icon: Crown, text: "Priority AI responses" },
+                { icon: Code2, text: "Advanced API access" },
+                { icon: Shield, text: "Early access to new features" },
+              ].map((item, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
+                    <item.icon className="h-4 w-4 text-orange-500" />
+                  </div>
+                  <span className="text-sm text-gray-700">{item.text}</span>
+                </div>
+              ))}
+            </div>
+            <div className="p-4 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
+              <p className="text-xs text-orange-600/70 uppercase tracking-wider font-semibold mb-1">Premium Card</p>
+              <p className="text-sm text-gray-600 leading-relaxed">
+                Purchase a <strong className="text-orange-600">Lumio Premium Card NFT</strong> to unlock unlimited access.
+                Premium Cards are available on the Lumio Marketplace.
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <button
+                onClick={() => setShowPremiumDialog(false)}
+                className="flex-1 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
+              >
+                Maybe Later
+              </button>
+              <button
+                onClick={() => { setShowPremiumDialog(false); navigate("/collections"); }}
+                className="flex-1 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
+              >
+                Browse Cards
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
     <div className="h-screen bg-orange-50 flex relative overflow-hidden">
       {/* Overlay */}
       {sidebarOpen && <div className="fixed inset-0 bg-black/30 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
@@ -1459,5 +1516,6 @@ console.log(data.choices[0].message.content);`}</pre>
         )}
       </div>
     </div>
+    </>
   );
 }
