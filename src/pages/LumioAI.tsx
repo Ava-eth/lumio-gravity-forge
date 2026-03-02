@@ -17,6 +17,9 @@ import { usePublicClient } from "wagmi";
 import { useAIActions, parseActionsFromReply, stripActionBlocks } from "@/hooks/useAIActions";
 import type { AIAction, AIActionResult } from "@/hooks/useAIActions";
 import { AIActionGroup } from "@/components/ai/AIActionCard";
+import { AIArtGallery } from "@/components/ai/AIArtGallery";
+import type { GeneratedImage } from "@/components/ai/AIArtGallery";
+import { AIMetadataBuilder } from "@/components/ai/AIMetadataBuilder";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 
@@ -154,6 +157,8 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
+const AGENT_LUMI_THRESHOLD = 500; // LUMI tokens required to unlock Agent mode
+
 function getCachedStats(wallet: string): AIUserStats {
   try {
     const raw = localStorage.getItem(`lumio_ai_stats_${wallet}`);
@@ -284,7 +289,7 @@ function generateChatTitle(messages: ChatMessage[]): string {
 
 /* ═══════════ Types ═══════════ */
 
-type Mode = "support" | "agent";
+type Mode = "support" | "premium" | "agent";
 type SidebarView = "main" | "history" | "earn" | "settings" | "developer";
 
 interface ChatMessage {
@@ -292,21 +297,42 @@ interface ChatMessage {
   role: "assistant" | "user";
   content: string;
   actions?: AIAction[];
+  images?: GeneratedImage[];
+  metadata?: Record<string, unknown>[];
 }
 
 const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; description: string; available: boolean }> = {
-  support: { label: "Support", icon: Headphones, description: "Platform help & guides", available: true },
-  agent: { label: "Market Agent", icon: Bot, description: "Smart market insights", available: true },
+  support:  { label: "Support",         icon: Headphones, description: "Platform help, guides & troubleshooting",   available: true },
+  premium:  { label: "Premium Support", icon: Code2,      description: "Deep code & infrastructure analysis", available: true },
+  agent:    { label: "Market Agent",    icon: Bot,        description: "Trade, buy, list, create & execute",  available: true },
 };
 
-const QUICK_ACTIONS = [
-  { label: "Browse Collections", prompt: "Show me the top NFT collections on Lumio right now" },
-  { label: "Check Gas Price", prompt: "What's the current gas price on Gravity Chain?" },
-  { label: "My Portfolio", prompt: "Show me my NFT portfolio and collection holdings" },
-  { label: "List an NFT", prompt: "I want to list one of my NFTs for sale" },
-  { label: "Platform Fees", prompt: "Explain all the platform fees on Lumio" },
-  { label: "Create Collection", prompt: "Walk me through creating a new NFT collection" },
-];
+const QUICK_ACTIONS_BY_MODE: Record<Mode, { label: string; prompt: string }[]> = {
+  support: [
+    { label: "How to list NFT", prompt: "How do I list my NFT for sale on Lumio?" },
+    { label: "Minting guide", prompt: "Walk me through creating and minting an NFT" },
+    { label: "Verification process", prompt: "How do I get my collection verified on Lumio?" },
+    { label: "Staking explained", prompt: "How does NFT staking and Lumio Points work?" },
+    { label: "Presale setup", prompt: "How do I create a token presale on Lumio Launch?" },
+    { label: "Earn LP points", prompt: "What are the best ways to earn Lumio Points?" },
+  ],
+  premium: [
+    { label: "Metadata not loading", prompt: "My collection metadata isn't showing up on Lumio. The images are broken and traits aren't displaying." },
+    { label: "Listing failed", prompt: "I tried to list my NFT but the transaction keeps failing. What could be wrong?" },
+    { label: "Sync issues", prompt: "My NFT ownership data seems outdated. The indexer isn't picking up my recent transfer." },
+    { label: "Edge function errors", prompt: "I'm getting errors when uploading to IPFS through the platform. Can you analyze what might be failing?" },
+    { label: "RLS / DB issues", prompt: "My profile updates aren't saving. Could there be a Supabase RLS issue?" },
+    { label: "Contract interaction", prompt: "My collection deployed but isn't showing in the marketplace. Can you diagnose why?" },
+  ],
+  agent: [
+    { label: "Buy an NFT", prompt: "I want to buy an NFT. Show me what's available on the marketplace" },
+    { label: "List my NFT", prompt: "Show me my NFTs and help me list one for sale" },
+    { label: "My Portfolio", prompt: "What NFTs do I own? Show me my full portfolio" },
+    { label: "Floor Prices", prompt: "Show me the cheapest NFTs available right now across all collections" },
+    { label: "Deploy Collection", prompt: "I want to create and deploy a new NFT collection on Gravity Chain" },
+    { label: "Generate Art + Metadata", prompt: "Generate a set of 5 unique NFT artworks with matching metadata files" },
+  ],
+};
 
 /* ═══════════ Simple Markdown ═══════════ */
 
@@ -354,6 +380,10 @@ export default function LumioAI() {
   const [lastReward, setLastReward] = useState<number | null>(null);
   const [isBlacklisted, setIsBlacklisted] = useState(false);
   const fingerprint = useRef(getDeviceFingerprint());
+
+  // Art generation folder state (agent mode)
+  const [metadataFolder, setMetadataFolder] = useState<Record<string, unknown>[]>([]);
+  const [imageFolder, setImageFolder] = useState<GeneratedImage[]>([]);
 
   // NFT-gated API key state
   const [nftCheckLoading, setNftCheckLoading] = useState(false);
@@ -564,33 +594,83 @@ export default function LumioAI() {
 
     try {
       const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
-      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode } });
+      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode, wallet_address: walletAddr } });
       if (error) throw error;
 
       const rawReply = data.reply || "Hmm, I couldn't process that. Try again?";
 
-      // Parse executable actions from the AI response
-      // The edge function already strips action blocks and returns them separately,
-      // but we also parse client-side as a fallback
+      // Parse executable actions from the AI response (agent mode only)
       let actions: AIAction[] = [];
       let cleanReply = rawReply;
 
-      if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
-        // Server already extracted actions
-        actions = data.actions.map((a: Record<string, unknown>) => ({
+      if (mode === "agent") {
+        if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
+          actions = data.actions.map((a: Record<string, unknown>) => ({
+            id: crypto.randomUUID(),
+            type: a.type as AIAction['type'],
+            label: (a.label as string) || String(a.type),
+            description: (a.description as string) || '',
+            params: (a.params as Record<string, unknown>) || {},
+            requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
+            estimatedCost: a.estimatedCost as string | undefined,
+            status: 'pending' as const,
+          }));
+        } else {
+          actions = parseActionsFromReply(rawReply);
+          cleanReply = stripActionBlocks(rawReply);
+        }
+      }
+
+      // Parse generated SVG images (agent mode)
+      let generatedImages: GeneratedImage[] | undefined;
+      if (mode === "agent" && data.images && Array.isArray(data.images) && data.images.length > 0) {
+        generatedImages = data.images.map((img: { id: number; svg: string }) => ({
           id: crypto.randomUUID(),
-          type: a.type as AIAction['type'],
-          label: (a.label as string) || String(a.type),
-          description: (a.description as string) || '',
-          params: (a.params as Record<string, unknown>) || {},
-          requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
-          estimatedCost: a.estimatedCost as string | undefined,
-          status: 'pending' as const,
+          name: `${img.id}.svg`,
+          svg: img.svg,
         }));
-      } else {
-        // Fallback: parse from reply text
-        actions = parseActionsFromReply(rawReply);
-        cleanReply = stripActionBlocks(rawReply);
+      } else if (mode === "agent") {
+        // Fallback: parse SVGs from reply text
+        const svgRegex = /```svg\s*\n([\s\S]*?)```/g;
+        const svgs: GeneratedImage[] = [];
+        let svgMatch: RegExpExecArray | null;
+        let idx = 0;
+        while ((svgMatch = svgRegex.exec(cleanReply)) !== null) {
+          const svg = svgMatch[1].trim();
+          if (svg.startsWith('<svg')) {
+            svgs.push({ id: crypto.randomUUID(), name: `${idx}.svg`, svg });
+            idx++;
+          }
+        }
+        if (svgs.length > 0) {
+          generatedImages = svgs;
+          cleanReply = cleanReply.replace(/```svg\s*\n[\s\S]*?```/g, '').trim();
+        }
+      }
+
+      // Parse metadata blocks (agent mode)
+      let metadataItems: Record<string, unknown>[] | undefined;
+      if (mode === "agent" && data.metadata && Array.isArray(data.metadata)) {
+        metadataItems = data.metadata;
+      } else if (mode === "agent") {
+        const metaRegex = /```metadata\s*\n([\s\S]*?)```/g;
+        const metas: Record<string, unknown>[] = [];
+        let metaMatch: RegExpExecArray | null;
+        while ((metaMatch = metaRegex.exec(cleanReply)) !== null) {
+          try { metas.push(JSON.parse(metaMatch[1].trim())); } catch { /* skip */ }
+        }
+        if (metas.length > 0) {
+          metadataItems = metas;
+          cleanReply = cleanReply.replace(/```metadata\s*\n[\s\S]*?```/g, '').trim();
+        }
+      }
+
+      // Store metadata in session for download
+      if (metadataItems && metadataItems.length > 0) {
+        setMetadataFolder(prev => [...prev, ...metadataItems!]);
+      }
+      if (generatedImages && generatedImages.length > 0) {
+        setImageFolder(prev => [...prev, ...generatedImages!]);
       }
 
       const assistantMsgId = crypto.randomUUID();
@@ -599,6 +679,8 @@ export default function LumioAI() {
         role: "assistant",
         content: cleanReply,
         actions: actions.length > 0 ? actions : undefined,
+        images: generatedImages,
+        metadata: metadataItems && metadataItems.length > 0 ? metadataItems : undefined,
       };
       setMessages((prev) => [...prev, assistantMsg]);
 
@@ -647,7 +729,8 @@ export default function LumioAI() {
 
   const loadChat = (chat: SavedChat) => {
     setMessages(chat.messages);
-    setMode(chat.mode);
+    // Respect LUMI gate when loading saved chats
+    setMode(chat.mode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : chat.mode);
     setActiveChatId(chat.id);
     setSidebarView("main");
     setSidebarOpen(false);
@@ -877,38 +960,68 @@ export default function LumioAI() {
 
   /* ── Mode selector ── */
   const CurrentModeIcon = MODE_CONFIG[mode].icon;
+  const canAccessAgent = userStats.lumi_balance >= AGENT_LUMI_THRESHOLD;
+
+  const handleModeSwitch = (key: Mode) => {
+    if (key === "agent" && !canAccessAgent) return; // blocked
+    setMode(key);
+    setShowModeMenu(false);
+  };
 
   const renderModeSelector = () => (
     <div ref={modeMenuRef} className="relative">
       <button
         onClick={() => setShowModeMenu(!showModeMenu)}
-        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm transition-colors"
+        className={cn(
+          "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors",
+          mode === "agent" ? "bg-orange-100 hover:bg-orange-200 text-orange-600" :
+          mode === "premium" ? "bg-purple-100 hover:bg-purple-200 text-purple-600" :
+          "bg-gray-100 hover:bg-gray-200 text-gray-600"
+        )}
       >
         <CurrentModeIcon className="h-3.5 w-3.5" />
         <span className="hidden sm:inline">{MODE_CONFIG[mode].label}</span>
         <ChevronDown className={cn("h-3 w-3 transition-transform", showModeMenu && "rotate-180")} />
       </button>
       {showModeMenu && (
-        <div className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 min-w-[200px] z-50">
-          {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => (
-            <button
-              key={key}
-              disabled={!cfg.available}
-              onClick={() => { if (cfg.available) { setMode(key); setShowModeMenu(false); } }}
-              className={cn(
-                "w-full text-left px-3 py-2 flex items-center gap-3 text-sm transition-colors",
-                cfg.available ? "hover:bg-orange-50 text-gray-700" : "opacity-50 cursor-not-allowed text-gray-400",
-                mode === key && cfg.available && "bg-orange-50 text-orange-600"
-              )}
-            >
-              <cfg.icon className="h-4 w-4 shrink-0" />
-              <div className="flex-1 min-w-0">
-                <div className="font-medium">{cfg.label}</div>
-                <div className="text-xs text-gray-400">{cfg.description}</div>
-              </div>
-              {!cfg.available && <span className="text-[10px] bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 shrink-0">Soon</span>}
-            </button>
-          ))}
+        <div className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-xl border border-gray-200 py-2 min-w-[260px] z-[100]">
+          <p className="px-3 pb-1.5 text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Switch Mode</p>
+          {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => {
+            const isLocked = key === "agent" && !canAccessAgent;
+            return (
+              <button
+                key={key}
+                disabled={!cfg.available || isLocked}
+                onClick={() => { if (cfg.available && !isLocked) handleModeSwitch(key); }}
+                className={cn(
+                  "w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm transition-colors",
+                  isLocked ? "opacity-60 cursor-not-allowed" :
+                  cfg.available ? "hover:bg-orange-50 text-gray-700" : "opacity-50 cursor-not-allowed text-gray-400",
+                  mode === key && cfg.available && !isLocked && "bg-orange-50 text-orange-600"
+                )}
+              >
+                <div className={cn(
+                  "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
+                  key === "agent" ? "bg-orange-100 text-orange-500" :
+                  key === "premium" ? "bg-purple-100 text-purple-500" :
+                  "bg-gray-100 text-gray-500"
+                )}>
+                  {isLocked ? <Lock className="h-3.5 w-3.5" /> : <cfg.icon className="h-3.5 w-3.5" />}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="font-medium text-[13px]">{cfg.label}</div>
+                  <div className="text-[11px] text-gray-400 leading-tight">
+                    {isLocked
+                      ? `Requires ${AGENT_LUMI_THRESHOLD} LUMI (you have ${userStats.lumi_balance.toFixed(0)})`
+                      : cfg.description}
+                  </div>
+                </div>
+                {mode === key && !isLocked && <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />}
+                {isLocked && <span className="text-[10px] bg-orange-100 text-orange-600 rounded px-1.5 py-0.5 shrink-0 font-medium">{AGENT_LUMI_THRESHOLD} LUMI</span>}
+                {!cfg.available && !isLocked && <span className="text-[10px] bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 shrink-0">Soon</span>}
+              </button>
+            );
+          })}
         </div>
       )}
     </div>
@@ -949,14 +1062,14 @@ export default function LumioAI() {
       );
     }
     return (
-      <div className={cn("rounded-3xl border overflow-hidden transition-all", landing ? "bg-white border-orange-200/60 shadow-sm focus-within:shadow-md focus-within:border-orange-300" : "bg-white border-gray-200 shadow-sm focus-within:shadow-md focus-within:border-orange-300")}>
+      <div className={cn("relative rounded-3xl border transition-all", landing ? "bg-white border-orange-200/60 shadow-sm focus-within:shadow-md focus-within:border-orange-300" : "bg-white border-gray-200 shadow-sm focus-within:shadow-md focus-within:border-orange-300")}>
         <div className={cn("px-5", landing ? "pt-5 pb-2" : "pt-4 pb-1.5")}>
           <textarea
             ref={inputRef}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Market Agent..."
+            placeholder={mode === "agent" ? "Ask Market Agent to trade, create, or generate..." : mode === "premium" ? "Describe your issue in detail..." : "Ask anything about Lumio..."}
             disabled={isLoading}
             rows={1}
             className={cn("w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50", landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]")}
@@ -1127,24 +1240,30 @@ export default function LumioAI() {
         <div>
           <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Default Mode</p>
           <div className="space-y-1.5">
-            {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => (
-              <button
-                key={key}
-                disabled={!cfg.available}
-                onClick={() => cfg.available && setMode(key)}
-                className={cn(
-                  "w-full flex items-center gap-2.5 p-3 rounded-xl border text-sm transition-colors text-left",
-                  mode === key ? "border-orange-300 bg-orange-50 text-orange-600" : "border-gray-100 text-gray-600 hover:border-gray-200",
-                  !cfg.available && "opacity-50 cursor-not-allowed"
-                )}
-              >
-                <cfg.icon className="h-4 w-4 shrink-0" />
-                <div className="flex-1">
-                  <span className="font-medium">{cfg.label}</span>
-                  <span className="text-xs text-gray-400 ml-1.5">{cfg.description}</span>
-                </div>
-              </button>
-            ))}
+            {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => {
+              const isLocked = key === "agent" && !canAccessAgent;
+              return (
+                <button
+                  key={key}
+                  disabled={!cfg.available || isLocked}
+                  onClick={() => { if (cfg.available && !isLocked) handleModeSwitch(key); }}
+                  className={cn(
+                    "w-full flex items-center gap-2.5 p-3 rounded-xl border text-sm transition-colors text-left",
+                    isLocked ? "border-orange-200 bg-orange-50/50 text-gray-400 cursor-not-allowed" :
+                    mode === key ? "border-orange-300 bg-orange-50 text-orange-600" : "border-gray-100 text-gray-600 hover:border-gray-200",
+                    !cfg.available && !isLocked && "opacity-50 cursor-not-allowed"
+                  )}
+                >
+                  {isLocked ? <Lock className="h-4 w-4 shrink-0 text-orange-400" /> : <cfg.icon className="h-4 w-4 shrink-0" />}
+                  <div className="flex-1">
+                    <span className="font-medium">{cfg.label}</span>
+                    <span className="text-xs text-gray-400 ml-1.5">
+                      {isLocked ? `${AGENT_LUMI_THRESHOLD} LUMI required (${userStats.lumi_balance.toFixed(0)} earned)` : cfg.description}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -1729,6 +1848,40 @@ console.log(data.choices[0].message.content);`}</pre>
                           />
                         </div>
                       )}
+                      {/* Render generated art gallery */}
+                      {msg.role === "assistant" && msg.images && msg.images.length > 0 && (
+                        <div className="mt-2 bg-white/80 border border-gray-100 shadow-sm rounded-2xl p-3">
+                          <AIArtGallery images={msg.images} />
+                        </div>
+                      )}
+                      {/* Render inline metadata preview */}
+                      {msg.role === "assistant" && msg.metadata && msg.metadata.length > 0 && (
+                        <div className="mt-2 bg-white border border-gray-100 shadow-sm rounded-2xl p-3 space-y-2">
+                          <div className="flex items-center gap-2 text-xs font-medium text-gray-500">
+                            <span className="w-4 h-4 rounded bg-purple-100 flex items-center justify-center text-purple-600 text-[10px] font-bold">J</span>
+                            Metadata Files ({msg.metadata.length})
+                          </div>
+                          <div className="grid gap-1.5 max-h-[200px] overflow-y-auto">
+                            {msg.metadata.slice(0, 6).map((meta: Record<string, unknown>, idx: number) => (
+                              <div key={idx} className="flex items-center gap-2 rounded-lg bg-gray-50 border border-gray-100 px-3 py-2 text-xs">
+                                <span className="font-mono text-orange-500 font-bold min-w-[3ch]">{idx}</span>
+                                <div className="truncate">
+                                  <span className="text-gray-700 font-medium">{(meta.name as string) || `Token #${idx}`}</span>
+                                  {(meta.attributes as any[])?.length > 0 && (
+                                    <span className="text-gray-400 ml-1.5">&middot; {(meta.attributes as any[]).length} traits</span>
+                                  )}
+                                </div>
+                              </div>
+                            ))}
+                            {msg.metadata.length > 6 && (
+                              <div className="text-center text-[11px] text-gray-400 py-1">
+                                +{msg.metadata.length - 6} more in folder below
+                              </div>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-gray-400">Files added to collection folder below for download.</p>
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -1757,6 +1910,16 @@ console.log(data.choices[0].message.content);`}</pre>
             </div>
             <div className="bg-orange-50/80 backdrop-blur-sm shrink-0">
               <div className="max-w-3xl mx-auto px-3 md:px-6 py-2 md:py-3">
+                {/* Folder builder: shows when agent has accumulated images/metadata */}
+                {mode === "agent" && (imageFolder.length > 0 || metadataFolder.length > 0) && (
+                  <div className="mb-3">
+                    <AIMetadataBuilder
+                      metadata={metadataFolder}
+                      images={imageFolder}
+                      onClearFolder={() => { setImageFolder([]); setMetadataFolder([]); }}
+                    />
+                  </div>
+                )}
                 {renderInputBar(false)}
                 <p className="text-gray-400 text-[10px] mt-1.5 md:mt-2 text-center hidden sm:block">Market Agent may make mistakes — always verify important actions on-chain.</p>
               </div>
@@ -1771,7 +1934,7 @@ console.log(data.choices[0].message.content);`}</pre>
             <h1 className="text-2xl md:text-4xl lg:text-[42px] font-semibold text-gray-800 mb-6 md:mb-10 text-center leading-tight">Where should we start?</h1>
             <div className="w-full max-w-2xl mb-4 md:mb-8 px-2 md:px-0">{renderInputBar(true)}</div>
             <div className="flex flex-wrap justify-center gap-2 md:gap-2.5 max-w-2xl px-2">
-              {QUICK_ACTIONS.map((action) => (
+              {(QUICK_ACTIONS_BY_MODE[mode] || QUICK_ACTIONS_BY_MODE.support).map((action) => (
                 <button
                   key={action.label}
                   onClick={() => sendMessage(action.prompt)}

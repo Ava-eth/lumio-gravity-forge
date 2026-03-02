@@ -30,6 +30,7 @@ export type AIActionType =
   | 'view_profile'
   | 'check_floor_price'
   | 'check_listings'
+  | 'query_database'
   // Write — wallet popup required
   | 'list_nft'
   | 'delist_nft'
@@ -39,10 +40,12 @@ export type AIActionType =
   | 'cancel_offer'
   | 'make_collection_offer'
   | 'create_collection'
+  | 'deploy_collection'
   | 'mint_nft'
   | 'transfer_nft'
   | 'create_auction'
   | 'place_bid'
+  | 'set_base_uri'
   // Launchpad
   | 'create_token'
   | 'create_presale'
@@ -94,6 +97,7 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   view_profile:           { requiresWallet: false, label: 'View Profile' },
   check_floor_price:      { requiresWallet: false, label: 'Check Floor Price' },
   check_listings:         { requiresWallet: false, label: 'Check Listings' },
+  query_database:         { requiresWallet: false, label: 'Query Database' },
   show_gas_price:         { requiresWallet: false, label: 'Gas Price' },
   explain_fees:           { requiresWallet: false, label: 'Fee Breakdown' },
   // Write
@@ -105,6 +109,8 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   cancel_offer:           { requiresWallet: true, label: 'Cancel Offer' },
   make_collection_offer:  { requiresWallet: true, label: 'Collection Offer', safetyThreshold: 50 },
   create_collection:      { requiresWallet: true, label: 'Create Collection', safetyThreshold: 1500 },
+  deploy_collection:      { requiresWallet: true, label: 'Deploy Collection', safetyThreshold: 1500 },
+  set_base_uri:           { requiresWallet: true, label: 'Set Base URI' },
   mint_nft:               { requiresWallet: true, label: 'Mint NFT', safetyThreshold: 10 },
   transfer_nft:           { requiresWallet: true, label: 'Transfer NFT' },
   create_auction:         { requiresWallet: true, label: 'Create Auction' },
@@ -310,6 +316,33 @@ export function useAIActions() {
         };
       }
 
+      case 'query_database': {
+        const table = params.table as string;
+        const filters = params.filters as Record<string, unknown> || {};
+        const selectFields = (params.select as string) || '*';
+        const limit = (params.limit as number) || 10;
+        const allowedTables = ['nft_metadata', 'user_contracts', 'marketplace_items', 'external_marketplace_items', 'marketplace_collections', 'activities'];
+        if (!table || !allowedTables.includes(table)) {
+          return { success: false, message: `Cannot query table "${table}". Allowed: ${allowedTables.join(', ')}` };
+        }
+        try {
+          let query = (supabase as any).from(table).select(selectFields, { count: 'exact' }).limit(limit);
+          for (const [key, value] of Object.entries(filters)) {
+            if (typeof value === 'string') {
+              query = query.eq(key, value.toLowerCase());
+            } else {
+              query = query.eq(key, value);
+            }
+          }
+          const { data, count, error } = await query;
+          if (error) return { success: false, message: `Query error: ${error.message}` };
+          const summary = `Found ${count ?? data?.length ?? 0} results from ${table}`;
+          return { success: true, message: summary, data: { results: data, count } };
+        } catch (e: any) {
+          return { success: false, message: `Database query failed: ${e.message || 'Unknown error'}` };
+        }
+      }
+
       default:
         return { success: false, message: `Unknown read action: ${type}` };
     }
@@ -443,6 +476,7 @@ export function useAIActions() {
         };
 
       case 'create_collection':
+      case 'deploy_collection':
         return {
           hookName: 'factory.createCollection',
           hookParams: {
@@ -451,9 +485,20 @@ export function useAIActions() {
             maxSupply: params.max_supply,
             mintPrice: params.mint_price,
             royaltyFee: params.royalty_fee,
+            baseUri: params.base_uri || '',
             description: params.description,
           },
           confirmMessage: `Deploy new collection "${params.name}" — Platform fee: 1,500 G`,
+        };
+
+      case 'set_base_uri':
+        return {
+          hookName: 'collection.setBaseURI',
+          hookParams: {
+            collectionAddress: params.collection_address,
+            baseUri: params.base_uri,
+          },
+          confirmMessage: `Set base URI for ${params.collection_address} to ${params.base_uri}`,
         };
 
       case 'create_auction':
