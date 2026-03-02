@@ -14,6 +14,11 @@ import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { usePublicClient } from "wagmi";
+import { useAIActions, parseActionsFromReply, stripActionBlocks } from "@/hooks/useAIActions";
+import type { AIAction, AIActionResult } from "@/hooks/useAIActions";
+import { AIActionGroup } from "@/components/ai/AIActionCard";
+import { useMarketplace } from "@/hooks/useMarketplace";
+import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 
 /* ═══════════ Credits ═══════════ */
 
@@ -286,6 +291,7 @@ interface ChatMessage {
   id: string;
   role: "assistant" | "user";
   content: string;
+  actions?: AIAction[];
 }
 
 const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; description: string; available: boolean }> = {
@@ -294,12 +300,12 @@ const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; descri
 };
 
 const QUICK_ACTIONS = [
-  { label: "Browse Collections", prompt: "What are the most popular NFT collections on Lumio right now?" },
-  { label: "Mint an NFT", prompt: "How do I create and mint an NFT on Lumio?" },
-  { label: "Check Portfolio", prompt: "How do I view and manage my NFT portfolio?" },
-  { label: "Top Traders", prompt: "Tell me about the top traders and leaderboard on Lumio" },
-  { label: "List for Sale", prompt: "How do I list my NFT for sale on the Lumio Marketplace?" },
-  { label: "Earn Points", prompt: "How can I earn Lumio Points through games and staking?" },
+  { label: "Browse Collections", prompt: "Show me the top NFT collections on Lumio right now" },
+  { label: "Check Gas Price", prompt: "What's the current gas price on Gravity Chain?" },
+  { label: "My Portfolio", prompt: "Show me my NFT portfolio and collection holdings" },
+  { label: "List an NFT", prompt: "I want to list one of my NFTs for sale" },
+  { label: "Platform Fees", prompt: "Explain all the platform fees on Lumio" },
+  { label: "Create Collection", prompt: "Walk me through creating a new NFT collection" },
 ];
 
 /* ═══════════ Simple Markdown ═══════════ */
@@ -361,6 +367,11 @@ export default function LumioAI() {
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
   const [gateLoaded, setGateLoaded] = useState(false);
   const [chatGated, setChatGated] = useState(false); // true when user needs NFT for chat but doesn't hold one
+
+  // AI Action System — marketplace hooks + action state
+  const aiActions = useAIActions();
+  const marketplace = useMarketplace();
+  const openMarket = useOpenMarketplace();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -555,11 +566,49 @@ export default function LumioAI() {
       const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
       const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode } });
       if (error) throw error;
-      const reply = data.reply || "Hmm, I couldn't process that. Try again?";
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: reply }]);
+
+      const rawReply = data.reply || "Hmm, I couldn't process that. Try again?";
+
+      // Parse executable actions from the AI response
+      // The edge function already strips action blocks and returns them separately,
+      // but we also parse client-side as a fallback
+      let actions: AIAction[] = [];
+      let cleanReply = rawReply;
+
+      if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
+        // Server already extracted actions
+        actions = data.actions.map((a: Record<string, unknown>) => ({
+          id: crypto.randomUUID(),
+          type: a.type as AIAction['type'],
+          label: (a.label as string) || String(a.type),
+          description: (a.description as string) || '',
+          params: (a.params as Record<string, unknown>) || {},
+          requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
+          estimatedCost: a.estimatedCost as string | undefined,
+          status: 'pending' as const,
+        }));
+      } else {
+        // Fallback: parse from reply text
+        actions = parseActionsFromReply(rawReply);
+        cleanReply = stripActionBlocks(rawReply);
+      }
+
+      const assistantMsgId = crypto.randomUUID();
+      const assistantMsg: ChatMessage = {
+        id: assistantMsgId,
+        role: "assistant",
+        content: cleanReply,
+        actions: actions.length > 0 ? actions : undefined,
+      };
+      setMessages((prev) => [...prev, assistantMsg]);
+
+      // Register actions in the action system
+      if (actions.length > 0) {
+        aiActions.addActions(actions);
+      }
 
       // Award LUMI for meaningful responses
-      const reward = calculateLumiReward(reply);
+      const reward = calculateLumiReward(cleanReply);
       if (reward > 0 && walletAddr) {
         const updated: AIUserStats = {
           ...userStats,
@@ -610,6 +659,202 @@ export default function LumioAI() {
     saveChatHistory(walletAddr, updated);
     if (activeChatId === chatId) startNewChat();
   };
+
+  /* ── AI Action Execution ── */
+
+  const handleActionExecute = useCallback(async (action: AIAction) => {
+    const updateActionInMessages = (actionId: string, updates: Partial<AIAction>) => {
+      setMessages(prev => prev.map(msg => {
+        if (!msg.actions) return msg;
+        return {
+          ...msg,
+          actions: msg.actions.map(a => a.id === actionId ? { ...a, ...updates } : a),
+        };
+      }));
+      aiActions.updateAction(actionId, updates);
+    };
+
+    // Read-only actions
+    if (!action.requiresWallet) {
+      updateActionInMessages(action.id, { status: 'executing' });
+      try {
+        const result = await aiActions.executeReadAction(action);
+        updateActionInMessages(action.id, {
+          status: result.success ? 'success' : 'error',
+          resultMessage: result.message,
+          error: result.success ? undefined : result.message,
+        });
+        // If the action returned useful info, append as assistant message
+        if (result.success && result.message && !result.navigateTo) {
+          setMessages(prev => [...prev, {
+            id: crypto.randomUUID(),
+            role: 'assistant',
+            content: result.message,
+          }]);
+        }
+      } catch (e) {
+        updateActionInMessages(action.id, {
+          status: 'error',
+          error: e instanceof Error ? e.message : 'Failed to execute action',
+        });
+      }
+      return;
+    }
+
+    // Write actions — requires wallet
+    const prepared = aiActions.prepareWriteAction(action);
+    if (!prepared) {
+      updateActionInMessages(action.id, {
+        status: 'error',
+        error: 'Wallet not connected. Please connect your wallet first.',
+      });
+      return;
+    }
+
+    updateActionInMessages(action.id, { status: 'confirming' });
+
+    try {
+      const { hookName, hookParams } = prepared;
+      let txHash: string | undefined;
+
+      // Route to the correct marketplace hook
+      switch (hookName) {
+        // Lumio Factory Marketplace (V2)
+        case 'marketplace.listNFT':
+          txHash = await marketplace.listNFT(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.price as string,
+          );
+          break;
+        case 'marketplace.delistNFT':
+          txHash = await marketplace.delistNFT(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+          );
+          break;
+        case 'marketplace.buyNFT':
+          txHash = await marketplace.buyNFT(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.price as string,
+          );
+          break;
+        case 'marketplace.makeOffer':
+          txHash = await marketplace.makeOffer(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.price as string,
+            Number(hookParams.duration || 7),
+          );
+          break;
+        case 'marketplace.acceptOffer':
+          txHash = await marketplace.acceptOffer(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            BigInt(hookParams.offerIndex as string),
+          );
+          break;
+        case 'marketplace.cancelOffer':
+          txHash = await marketplace.cancelOffer(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            BigInt(hookParams.offerIndex as string),
+          );
+          break;
+        case 'marketplace.makeCollectionOffer':
+          txHash = await marketplace.makeCollectionOffer(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.quantity as string || '1'),
+            hookParams.price as string,
+            Number(hookParams.duration || 7),
+          );
+          break;
+        case 'marketplace.createAuction':
+          txHash = await marketplace.createAuction(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.startingPrice as string,
+            Number(hookParams.duration || 86400),
+          );
+          break;
+        case 'marketplace.placeBid':
+          txHash = await marketplace.placeBid(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.bidAmount as string,
+          );
+          break;
+
+        // Open Market (external NFTs)
+        case 'openMarket.listItem':
+          txHash = await openMarket.listItem(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.price as string,
+          );
+          break;
+        case 'openMarket.buyItem':
+          txHash = await openMarket.buyItem(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.price as string,
+          );
+          break;
+        case 'openMarket.makeOffer':
+          txHash = await openMarket.makeOffer(
+            hookParams.collectionAddress as string,
+            BigInt(hookParams.tokenId as string),
+            hookParams.price as string,
+          );
+          break;
+
+        default:
+          updateActionInMessages(action.id, {
+            status: 'error',
+            error: `Action "${hookName}" is not yet supported. Check back soon!`,
+          });
+          return;
+      }
+
+      updateActionInMessages(action.id, {
+        status: 'executing',
+      });
+
+      // If we got a hash, the transaction was submitted
+      if (txHash) {
+        updateActionInMessages(action.id, {
+          status: 'success',
+          txHash,
+          resultMessage: 'Transaction submitted successfully!',
+        });
+      } else {
+        updateActionInMessages(action.id, {
+          status: 'success',
+          resultMessage: 'Action completed!',
+        });
+      }
+    } catch (e) {
+      const errorMsg = e instanceof Error ? e.message : 'Transaction failed or was rejected';
+      // User rejections are not errors
+      const isRejection = errorMsg.toLowerCase().includes('reject') || errorMsg.toLowerCase().includes('denied');
+      updateActionInMessages(action.id, {
+        status: isRejection ? 'cancelled' : 'error',
+        error: isRejection ? 'Transaction cancelled by user' : errorMsg,
+      });
+    }
+  }, [aiActions, marketplace, openMarket]);
+
+  const handleActionCancel = useCallback((actionId: string) => {
+    setMessages(prev => prev.map(msg => {
+      if (!msg.actions) return msg;
+      return {
+        ...msg,
+        actions: msg.actions.map(a => a.id === actionId ? { ...a, status: 'cancelled' as const } : a),
+      };
+    }));
+    aiActions.updateAction(actionId, { status: 'cancelled' });
+  }, [aiActions]);
 
   const copyApiKey = () => {
     if (!apiKey) return;
@@ -1470,8 +1715,20 @@ console.log(data.choices[0].message.content);`}</pre>
                     <div className={cn("h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5", msg.role === "assistant" ? "bg-orange-100" : "bg-orange-500")}>
                       {msg.role === "assistant" ? <img src={lumioLogo} className="h-4 w-4" alt="" /> : <User className="h-4 w-4 text-white" />}
                     </div>
-                    <div className={cn("rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[80%]", msg.role === "user" ? "bg-orange-500 text-white rounded-tr-sm" : "bg-white text-gray-700 border border-gray-100 shadow-sm rounded-tl-sm")}>
-                      {msg.role === "assistant" ? <SimpleMarkdown content={msg.content} /> : msg.content}
+                    <div className="flex flex-col max-w-[80%]">
+                      <div className={cn("rounded-2xl px-4 py-3 text-sm leading-relaxed", msg.role === "user" ? "bg-orange-500 text-white rounded-tr-sm" : "bg-white text-gray-700 border border-gray-100 shadow-sm rounded-tl-sm")}>
+                        {msg.role === "assistant" ? <SimpleMarkdown content={msg.content} /> : msg.content}
+                      </div>
+                      {/* Render executable action cards below assistant messages */}
+                      {msg.role === "assistant" && msg.actions && msg.actions.length > 0 && (
+                        <div className="mt-2">
+                          <AIActionGroup
+                            actions={msg.actions}
+                            onExecute={handleActionExecute}
+                            onCancel={handleActionCancel}
+                          />
+                        </div>
+                      )}
                     </div>
                   </div>
                 ))}
