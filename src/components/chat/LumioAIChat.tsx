@@ -17,7 +17,7 @@ export function LumioAIChat() {
         backgroundSize: "200% 200%",
         animation: "rainbow-shift 4s ease infinite",
       }}
-      title="Lumio AI — Market Agent"
+      title="Market Agent"
     >
       <Sparkles className="h-6 w-6 text-white drop-shadow-md group-hover:animate-pulse" />
 
