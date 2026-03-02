@@ -158,7 +158,7 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
-const AGENT_LUMI_THRESHOLD = 500; // LUMI tokens required to unlock Agent mode
+const AGENT_LUMI_THRESHOLD = 100; // LUMI tokens required to unlock Agent mode
 
 function getCachedStats(wallet: string): AIUserStats {
   try {
@@ -575,15 +575,20 @@ export default function LumioAI() {
   /* ── Handlers ── */
   const sendMessage = async (content?: string) => {
     const trimmed = (content || input).trim();
-    if (!trimmed || isLoading || credits <= 0 || isBlacklisted || chatGated) return;
+    // Support mode is free; agent mode requires credits
+    if (!trimmed || isLoading || isBlacklisted || chatGated) return;
+    if (mode === "agent" && credits <= 0) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: trimmed };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setIsLoading(true);
 
-    const newCredits = deductCredit(walletAddr);
-    setCredits(newCredits);
+    // Only deduct credits in agent mode — support is free
+    if (mode === "agent") {
+      const newCredits = deductCredit(walletAddr);
+      setCredits(newCredits);
+    }
 
     try {
       const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
@@ -939,6 +944,14 @@ export default function LumioAI() {
           resultMessage: 'Action completed!',
         });
       }
+
+      // Auto-continue the conversation after a successful transaction
+      const explorerLink = txHash ? `https://explorer.gravity.xyz/tx/${txHash}` : '';
+      const continuationMsg = txHash
+        ? `My "${action.label}" transaction was submitted successfully. Tx: ${explorerLink} — What should I do next?`
+        : `The "${action.label}" action completed. What should I do next?`;
+      // Small delay so the user sees the success state before the follow-up
+      setTimeout(() => sendMessage(continuationMsg), 1200);
     } catch (e) {
       const errorMsg = e instanceof Error ? e.message : 'Transaction failed or was rejected';
       // User rejections are not errors
@@ -948,7 +961,7 @@ export default function LumioAI() {
         error: isRejection ? 'Transaction cancelled by user' : errorMsg,
       });
     }
-  }, [aiActions, marketplace, openMarket]);
+  }, [aiActions, marketplace, openMarket, sendMessage]);
 
   const handleActionCancel = useCallback((actionId: string) => {
     setMessages(prev => prev.map(msg => {
@@ -983,9 +996,14 @@ export default function LumioAI() {
   /* ── Mode selector ── */
   const CurrentModeIcon = MODE_CONFIG[mode].icon;
   const canAccessAgent = userStats.lumi_balance >= AGENT_LUMI_THRESHOLD;
+  const [showAgentGateDialog, setShowAgentGateDialog] = useState(false);
 
   const handleModeSwitch = (key: Mode) => {
-    if (key === "agent" && !canAccessAgent) return; // blocked
+    if (key === "agent" && !canAccessAgent) {
+      setShowAgentGateDialog(true);
+      setShowModeMenu(false);
+      return;
+    }
     setMode(key);
     setShowModeMenu(false);
   };
@@ -1012,12 +1030,12 @@ export default function LumioAI() {
             return (
               <button
                 key={key}
-                disabled={!cfg.available || isLocked}
-                onClick={() => { if (cfg.available && !isLocked) handleModeSwitch(key); }}
+                disabled={!cfg.available}
+                onClick={() => { if (cfg.available) handleModeSwitch(key); }}
                 className={cn(
                   "w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm transition-colors",
-                  isLocked ? "opacity-60 cursor-not-allowed" :
-                  cfg.available ? "hover:bg-orange-50 text-gray-700" : "opacity-50 cursor-not-allowed text-gray-400",
+                  !cfg.available ? "opacity-50 cursor-not-allowed text-gray-400" :
+                  "hover:bg-orange-50 text-gray-700",
                   mode === key && cfg.available && !isLocked && "bg-orange-50 text-orange-600"
                 )}
               >
@@ -1032,7 +1050,7 @@ export default function LumioAI() {
                   <div className="font-medium text-[13px]">{cfg.label}</div>
                   <div className="text-[11px] text-gray-400 leading-tight">
                     {isLocked
-                      ? `Requires ${AGENT_LUMI_THRESHOLD} LUMI (you have ${userStats.lumi_balance.toFixed(0)})`
+                      ? `Hold ${AGENT_LUMI_THRESHOLD} LUMI to unlock`
                       : cfg.description}
                   </div>
                 </div>
@@ -1170,8 +1188,13 @@ export default function LumioAI() {
             <span className="text-sm font-semibold text-orange-500">LUMI</span>
           </div>
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-            Earn LUMI tokens by using Market Agent. Each meaningful prompt earns 0.01 – 1 LUMI based on quality.
+            LUMI credits are earned daily based on your Lumio token holdings. The more you hold, the more you receive.
           </p>
+          {!canAccessAgent && (
+            <div className="mt-2 p-2 rounded-lg bg-orange-200/30 border border-orange-200/40">
+              <p className="text-[11px] text-orange-700 font-medium">Hold {AGENT_LUMI_THRESHOLD} LUMI to unlock Market Agent mode</p>
+            </div>
+          )}
         </div>
 
         {/* How it works */}
@@ -1181,12 +1204,22 @@ export default function LumioAI() {
             <div className="p-3 rounded-xl border border-gray-100">
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2">
+                  <Coins className="h-4 w-4 text-orange-500" />
+                  <span className="text-sm font-medium text-gray-800">Daily Distribution</span>
+                </div>
+                <span className="text-xs font-semibold text-orange-500">Daily</span>
+              </div>
+              <p className="text-xs text-gray-400 ml-6">Credits are distributed daily based on the proportion of Lumio tokens you hold.</p>
+            </div>
+            <div className="p-3 rounded-xl border border-gray-100">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
                   <MessageCircle className="h-4 w-4 text-orange-500" />
                   <span className="text-sm font-medium text-gray-800">Use Market Agent</span>
                 </div>
                 <span className="text-xs font-semibold text-orange-500">0.01–1 LUMI</span>
               </div>
-              <p className="text-xs text-gray-400 ml-6">Every meaningful prompt earns LUMI tokens automatically.</p>
+              <p className="text-xs text-gray-400 ml-6">Meaningful prompts in Agent mode earn bonus LUMI automatically.</p>
             </div>
             <div className="p-3 rounded-xl border border-gray-100">
               <div className="flex items-center justify-between mb-1">
@@ -1199,6 +1232,22 @@ export default function LumioAI() {
               <p className="text-xs text-gray-400 ml-6">Share your link. Earn 1 LUMI when they connect their wallet.</p>
             </div>
           </div>
+        </div>
+
+        {/* Credit usage info */}
+        <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
+          <p className="text-xs font-semibold text-gray-600 mb-1">Credit Usage</p>
+          <div className="space-y-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-500">Support mode</span>
+              <span className="font-medium text-green-600">Free</span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-500">Agent mode (chat)</span>
+              <span className="font-medium text-orange-600">1 credit/message</span>
+            </div>
+          </div>
+          <p className="text-[11px] text-gray-400 mt-1.5">You get {DAILY_CREDITS} daily credits. Support mode doesn't consume any.</p>
         </div>
 
         {/* Referral Section */}
@@ -1229,7 +1278,12 @@ export default function LumioAI() {
           </div>
         </div>
 
-        <p className="text-[11px] text-gray-300 text-center pt-1">LUMI token distribution details coming soon</p>
+        <div className="relative group">
+          <p className="text-[11px] text-gray-300 text-center pt-1 cursor-help">LUMI is not for sale — earned through platform activity</p>
+          <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-56 bg-gray-800 text-white text-[10px] leading-relaxed rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+            After the Lumio presale concludes, participants can claim their tokens directly through the Launchpad. Your LUMI balance reflects your share of daily distributions.
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -1265,11 +1319,11 @@ export default function LumioAI() {
               return (
                 <button
                   key={key}
-                  disabled={!cfg.available || isLocked}
-                  onClick={() => { if (cfg.available && !isLocked) handleModeSwitch(key); }}
+                  disabled={!cfg.available}
+                  onClick={() => { if (cfg.available) handleModeSwitch(key); }}
                   className={cn(
                     "w-full flex items-center gap-2.5 p-3 rounded-xl border text-sm transition-colors text-left",
-                    isLocked ? "border-orange-200 bg-orange-50/50 text-gray-400 cursor-not-allowed" :
+                    isLocked ? "border-orange-200 bg-orange-50/50 text-gray-500 hover:border-orange-300 cursor-pointer" :
                     mode === key ? "border-orange-300 bg-orange-50 text-orange-600" : "border-gray-100 text-gray-600 hover:border-gray-200",
                     !cfg.available && !isLocked && "opacity-50 cursor-not-allowed"
                   )}
@@ -1278,7 +1332,7 @@ export default function LumioAI() {
                   <div className="flex-1">
                     <span className="font-medium">{cfg.label}</span>
                     <span className="text-xs text-gray-400 ml-1.5">
-                      {isLocked ? `${AGENT_LUMI_THRESHOLD} LUMI required (${userStats.lumi_balance.toFixed(0)} earned)` : cfg.description}
+                      {isLocked ? `Hold ${AGENT_LUMI_THRESHOLD} LUMI to unlock` : cfg.description}
                     </span>
                   </div>
                 </button>
@@ -1336,36 +1390,178 @@ Content-Type: application/json`}</pre>
               </div>
             </div>
 
-            {/* POST /v1/chat */}
+            {/* Modes */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Modes</p>
+              <p className="text-xs text-gray-500 mb-3">The API exposes two operational modes.</p>
+              <div className="space-y-2">
+                <div className="p-2.5 rounded-lg bg-green-50 border border-green-100">
+                  <p className="text-xs font-semibold text-green-700">support <span className="font-normal text-green-600">— Free</span></p>
+                  <p className="text-[11px] text-green-600 mt-0.5">Guidance, diagnostics & how-to. No actions emitted.</p>
+                </div>
+                <div className="p-2.5 rounded-lg bg-orange-50 border border-orange-100">
+                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 1 credit / message</span></p>
+                  <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations. Requires holding {AGENT_LUMI_THRESHOLD} LUMI.</p>
+                </div>
+              </div>
+            </div>
+
+            {/* POST /lumio-ai-chat */}
             <div className="p-4 rounded-xl border border-gray-100">
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">POST</span>
                 <code className="text-xs font-mono text-gray-700">/lumio-ai-chat</code>
               </div>
-              <p className="text-xs text-gray-500 mb-3">Send a message and receive an AI-powered response. Supports conversation history for multi-turn chats.</p>
+              <p className="text-xs text-gray-500 mb-3">Send a conversational message. In <code className="bg-gray-100 px-1 rounded text-[10px]">agent</code> mode the response may include executable action blocks.</p>
               <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Request Body</p>
               <div className="bg-gray-900 rounded-lg p-3 mb-3 overflow-x-auto">
                 <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
   "messages": [
-    {
-      "role": "user",
-      "content": "What are the top NFT collections?"
-    }
+    { "role": "user", "content": "List NFT #42 from 0xABC for 0.5 G" }
   ],
-  "mode": "agent"
+  "mode": "agent",
+  "wallet_address": "0xYourWallet"
 }`}</pre>
               </div>
               <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Response</p>
               <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
                 <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
-  "choices": [
+  "reply": "I'll list NFT #42 for 0.5 G...",
+  "actions": [
     {
-      "message": {
-        "role": "assistant",
-        "content": "Here are the top..."
+      "type": "list_nft",
+      "label": "List NFT #42",
+      "params": {
+        "collection_address": "0xABC",
+        "token_id": "42",
+        "price": "0.5"
       }
     }
   ]
+}`}</pre>
+              </div>
+            </div>
+
+            {/* Action Types Reference */}
+            <div className="p-4 rounded-xl border border-orange-200 bg-orange-50/30">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Action Types</p>
+              <p className="text-xs text-gray-500 mb-3">
+                Actions returned by <code className="bg-gray-100 px-1 rounded text-[10px]">agent</code> mode. Each has a <code className="bg-gray-100 px-1 rounded text-[10px]">type</code>, <code className="bg-gray-100 px-1 rounded text-[10px]">params</code>, and optional <code className="bg-gray-100 px-1 rounded text-[10px]">estimatedCost</code>.
+              </p>
+              <div className="space-y-3 text-xs">
+                <div>
+                  <p className="font-semibold text-gray-700 mb-1">Marketplace (Lumio Factory Collections)</p>
+                  <div className="space-y-0.5 text-[11px] text-gray-500 font-mono">
+                    <p><span className="text-orange-600">list_nft</span> — List an NFT for sale</p>
+                    <p><span className="text-orange-600">delist_nft</span> — Remove a listing</p>
+                    <p><span className="text-orange-600">buy_nft</span> — Purchase a listed NFT</p>
+                    <p><span className="text-orange-600">make_offer</span> — Make an offer on an NFT</p>
+                    <p><span className="text-orange-600">accept_offer</span> — Accept an existing offer</p>
+                    <p><span className="text-orange-600">cancel_offer</span> — Cancel your offer</p>
+                    <p><span className="text-orange-600">make_collection_offer</span> — Collection-wide offer</p>
+                    <p><span className="text-orange-600">create_auction</span> — Start an auction</p>
+                    <p><span className="text-orange-600">place_bid</span> — Place a bid on an auction</p>
+                  </div>
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-700 mb-1">Open Market (External NFTs)</p>
+                  <div className="space-y-0.5 text-[11px] text-gray-500 font-mono">
+                    <p><span className="text-orange-600">open_market_list</span> — List an external NFT</p>
+                    <p><span className="text-orange-600">open_market_buy</span> — Buy an external NFT</p>
+                    <p><span className="text-orange-600">open_market_offer</span> — Offer on an external NFT</p>
+                  </div>
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-700 mb-1">Launchpad (Token Factory)</p>
+                  <div className="space-y-0.5 text-[11px] text-gray-500 font-mono">
+                    <p><span className="text-orange-600">create_token</span> — Deploy a new ERC-20 token</p>
+                    <p><span className="text-orange-600">create_presale</span> — Create a token presale</p>
+                    <p><span className="text-orange-600">contribute_presale</span> — Contribute to a presale</p>
+                  </div>
+                </div>
+                <div>
+                  <p className="font-semibold text-gray-700 mb-1">Read-Only / Search</p>
+                  <div className="space-y-0.5 text-[11px] text-gray-500 font-mono">
+                    <p><span className="text-blue-600">search_collections</span> — Find NFT collections</p>
+                    <p><span className="text-blue-600">search_nfts</span> — Find specific NFTs</p>
+                    <p><span className="text-blue-600">get_floor_price</span> — Collection floor prices</p>
+                    <p><span className="text-blue-600">get_portfolio</span> — Wallet portfolio analysis</p>
+                    <p><span className="text-blue-600">navigate</span> — Deep-link to a page</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Token Creation Params */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">create_token Params</p>
+              <p className="text-xs text-gray-500 mb-2">Full parameter set for token deployment via the Launchpad.</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
+  "name": "MyToken",
+  "symbol": "MTK",
+  "initialSupply": "1000000",
+  "maxSupply": "10000000",
+  "features": {
+    "mintable": true,
+    "burnable": true,
+    "pausable": false,
+    "taxOnTransferBps": 200,
+    "taxReceiver": "0x...",
+    "burnOnTransferBps": 0,
+    "hasReflections": false,
+    "reflectionBps": 0
+  }
+}`}</pre>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">Bps = basis points (100 = 1%). Deploy fee: 2000 G.</p>
+            </div>
+
+            {/* Presale Params */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">create_presale Params</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
+  "tokenAddress": "0x...",
+  "softCap": "1000",
+  "hardCap": "5000",
+  "minContribution": "10",
+  "maxContribution": "500",
+  "presaleRate": "100",
+  "listingRate": "80",
+  "startTime": 1720000000,
+  "endTime": 1720600000,
+  "liquidityPercent": 60,
+  "liquidityLockDays": 180,
+  "whitelistEnabled": false
+}`}</pre>
+              </div>
+              <p className="text-[11px] text-gray-400 mt-2">Presale creation fee: 4000 G.</p>
+            </div>
+
+            {/* Action Execution Flow */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Execution Flow</p>
+              <p className="text-xs text-gray-500 mb-2">How to handle actions returned by the API:</p>
+              <ol className="text-[11px] text-gray-500 space-y-1.5 list-decimal list-inside">
+                <li>Send a prompt in <code className="bg-gray-100 px-1 rounded">agent</code> mode</li>
+                <li>Parse <code className="bg-gray-100 px-1 rounded">actions[]</code> from the response</li>
+                <li>Present the action to the user for confirmation</li>
+                <li>Map the action <code className="bg-gray-100 px-1 rounded">type</code> to a contract call on your side</li>
+                <li>Execute the on-chain transaction (you sign with your own wallet)</li>
+                <li>Send a follow-up message with the tx hash for auto-continuation</li>
+              </ol>
+              <div className="bg-gray-900 rounded-lg p-3 mt-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`// After tx success, continue the conversation:
+{
+  "messages": [
+    ...history,
+    {
+      "role": "user",
+      "content": "Transaction submitted: 0xhash — what next?"
+    }
+  ],
+  "mode": "agent"
 }`}</pre>
               </div>
             </div>
@@ -1415,7 +1611,18 @@ Content-Type: application/json`}</pre>
               </div>
             </div>
 
-            {/* Quick Start (cURL) */}
+            {/* Credit System */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Credit System</p>
+              <div className="space-y-2 text-xs text-gray-500">
+                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1 credit</strong>. Support mode is free and unlimited.</p>
+                <p>Credits are distributed daily based on your Lumio token holdings — they are not purchasable.</p>
+                <p>Free users receive <strong>{DAILY_CREDITS} credits/day</strong> during the beta period.</p>
+                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode. You keep earning credits proportionally to your token share.</p>
+              </div>
+            </div>
+
+            {/* Quick Start cURL */}
             <div className="p-4 rounded-xl border border-orange-200 bg-orange-50/30">
               <p className="font-semibold text-gray-800 text-sm mb-2">Quick Start (cURL)</p>
               <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
@@ -1423,32 +1630,45 @@ Content-Type: application/json`}</pre>
   https://lumio.markets/functions/v1/lumio-ai-chat \\
   -H "Authorization: Bearer YOUR_KEY" \\
   -H "Content-Type: application/json" \\
-  -d '{"messages":[{"role":"user","content":"Hello"}],"mode":"agent"}'`}</pre>
+  -d '{
+    "messages": [{"role":"user","content":"Deploy a token called DEMO with 1M supply"}],
+    "mode": "agent",
+    "wallet_address": "0xYourWallet"
+  }'`}</pre>
               </div>
             </div>
 
-            {/* JavaScript Example */}
+            {/* JavaScript/TypeScript Example */}
             <div className="p-4 rounded-xl border border-gray-100">
               <p className="font-semibold text-gray-800 text-sm mb-2">JavaScript / TypeScript</p>
               <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
-                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`const response = await fetch(
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`const res = await fetch(
   "https://lumio.markets/functions/v1/lumio-ai-chat",
   {
     method: "POST",
     headers: {
-      "Authorization": "Bearer " + API_KEY,
+      Authorization: "Bearer " + API_KEY,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      messages: [
-        { role: "user", content: "Top collections?" }
-      ],
+      messages: [{ role: "user", content: "List my NFT #5 for 2 G" }],
       mode: "agent",
+      wallet_address: walletAddress,
     }),
   }
 );
-const data = await response.json();
-console.log(data.choices[0].message.content);`}</pre>
+const data = await res.json();
+
+// Handle the AI reply
+console.log(data.reply);
+
+// Execute any returned actions
+if (data.actions?.length) {
+  for (const action of data.actions) {
+    console.log(action.type, action.params);
+    // Map to your contract calls...
+  }
+}`}</pre>
               </div>
             </div>
 
@@ -1465,13 +1685,31 @@ console.log(data.choices[0].message.content);`}</pre>
                   <span>Missing or invalid API key</span>
                 </div>
                 <div className="flex items-start gap-2">
+                  <span className="font-mono text-red-400 shrink-0">402</span>
+                  <span>No credits remaining (agent mode only)</span>
+                </div>
+                <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">403</span>
-                  <span>API key revoked or NFT no longer held</span>
+                  <span>Insufficient LUMI balance for agent mode</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">500</span>
                   <span>Internal server error — retry with exponential backoff</span>
                 </div>
+              </div>
+            </div>
+
+            {/* Contracts Reference */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Contract Addresses (Gravity)</p>
+              <p className="text-xs text-gray-500 mb-2">Configure these in your integration. All on chainId 1625.</p>
+              <div className="space-y-1.5 text-[11px] font-mono text-gray-500">
+                <div><span className="text-gray-700 font-sans font-medium">Marketplace V2:</span> <span className="break-all">0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140</span></div>
+                <div><span className="text-gray-700 font-sans font-medium">Open Market V2:</span> <span className="break-all">0x041e455Ab27EDc47b46592dBCEF4f43415029daD</span></div>
+                <div><span className="text-gray-700 font-sans font-medium">Factory V2:</span> <span className="break-all">0xBB2ae18a5c1321B2952e8b0d80f927b9B5a67926</span></div>
+                <div><span className="text-gray-700 font-sans font-medium">Factory V3:</span> <span className="break-all">0x84dC5408d7f500821f5Ef6ca61d9f2bD091293B</span></div>
+                <div><span className="text-gray-700 font-sans font-medium">RPC:</span> <span className="break-all">https://rpc.gravity.xyz</span></div>
+                <div><span className="text-gray-700 font-sans font-medium">Explorer:</span> <span className="break-all">https://explorer.gravity.xyz</span></div>
               </div>
             </div>
 
@@ -1598,7 +1836,7 @@ console.log(data.choices[0].message.content);`}</pre>
                     <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">POST</span>
                     <code className="text-xs text-gray-600 font-mono">/lumio-ai-chat</code>
                   </div>
-                  <p className="text-[11px] text-gray-400">Send messages and get AI responses</p>
+                  <p className="text-[11px] text-gray-400">Chat + executable action blocks (agent mode)</p>
                 </div>
                 <div className="p-3 rounded-xl border border-gray-100">
                   <div className="flex items-center gap-2 mb-1">
@@ -1615,6 +1853,20 @@ console.log(data.choices[0].message.content);`}</pre>
                   <p className="text-[11px] text-gray-400">Portfolio analysis for any wallet</p>
                 </div>
               </div>
+            </div>
+
+            {/* Supported Actions */}
+            <div>
+              <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Agent Actions</p>
+              <div className="grid grid-cols-2 gap-1.5 text-[11px]">
+                <span className="text-gray-500 bg-gray-50 rounded px-2 py-1">list_nft</span>
+                <span className="text-gray-500 bg-gray-50 rounded px-2 py-1">buy_nft</span>
+                <span className="text-gray-500 bg-gray-50 rounded px-2 py-1">make_offer</span>
+                <span className="text-gray-500 bg-gray-50 rounded px-2 py-1">create_auction</span>
+                <span className="text-gray-500 bg-gray-50 rounded px-2 py-1">create_token</span>
+                <span className="text-gray-500 bg-gray-50 rounded px-2 py-1">create_presale</span>
+              </div>
+              <p className="text-[10px] text-gray-300 mt-1.5">+12 more in full docs</p>
             </div>
 
             {/* View Full Docs button */}
@@ -1713,6 +1965,56 @@ console.log(data.choices[0].message.content);`}</pre>
   /* ═══════════ RENDER ═══════════ */
   return (
     <>
+    {/* Agent Gate Dialog — shown on click when user doesn't hold enough LUMI */}
+    {showAgentGateDialog && (
+      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowAgentGateDialog(false)}>
+        <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-5 text-center">
+            <Lock className="h-8 w-8 text-white mx-auto mb-2" />
+            <h2 className="text-xl font-bold text-white">Market Agent Locked</h2>
+            <p className="text-white/80 text-sm mt-1">Hold {AGENT_LUMI_THRESHOLD} LUMI to unlock</p>
+          </div>
+          <div className="p-5 space-y-4">
+            <div className="p-3 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
+              <p className="text-xs text-gray-500 mb-1">Your LUMI Balance</p>
+              <p className="text-xl font-bold text-gray-800">{userStats.lumi_balance.toFixed(2)} <span className="text-sm font-semibold text-orange-500">LUMI</span></p>
+              <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${Math.min((userStats.lumi_balance / AGENT_LUMI_THRESHOLD) * 100, 100)}%` }} />
+              </div>
+              <p className="text-[11px] text-gray-400 mt-1">{Math.max(0, AGENT_LUMI_THRESHOLD - userStats.lumi_balance).toFixed(0)} more LUMI needed</p>
+            </div>
+            <div className="space-y-2 text-xs text-gray-500">
+              <p className="font-medium text-gray-700 text-sm">How to earn LUMI:</p>
+              <div className="flex items-start gap-2">
+                <Coins className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
+                <span>Hold Lumio tokens — credits are distributed daily based on your share</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <MessageCircle className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
+                <span>Use Support mode (free) to earn bonus LUMI from quality prompts</span>
+              </div>
+              <div className="flex items-start gap-2">
+                <Users className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
+                <span>Refer friends — earn +1 LUMI per referral</span>
+              </div>
+            </div>
+            <div className="relative group">
+              <p className="text-[10px] text-gray-300 text-center cursor-help">LUMI is not for sale — earned through platform participation</p>
+              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 w-52 bg-gray-800 text-white text-[10px] leading-relaxed rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
+                After the Lumio presale concludes, participants can claim their tokens via the Launchpad.
+              </div>
+            </div>
+            <button
+              onClick={() => setShowAgentGateDialog(false)}
+              className="w-full py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+
     {/* Premium Dialog */}
     {showPremiumDialog && (
       <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowPremiumDialog(false)}>
