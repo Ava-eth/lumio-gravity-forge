@@ -172,7 +172,7 @@ async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerpri
       device_fingerprint: fingerprint,
       last_active: new Date().toISOString(),
     }, { onConflict: "wallet_address" });
-  } catch { /* silent — localStorage is the fallback */ }
+  } catch (e) { console.warn("[AI Stats] sync failed:", e); }
 }
 
 async function fetchStatsFromSupabase(wallet: string): Promise<AIUserStats | null> {
@@ -183,7 +183,7 @@ async function fetchStatsFromSupabase(wallet: string): Promise<AIUserStats | nul
       .eq("wallet_address", wallet.toLowerCase())
       .maybeSingle();
     return data ? { ...DEFAULT_STATS, ...data } : null;
-  } catch { return null; }
+  } catch (e) { console.warn("[AI Stats] fetch failed:", e); return null; }
 }
 
 function calculateLumiReward(content: string): number {
