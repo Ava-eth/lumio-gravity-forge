@@ -188,6 +188,52 @@ async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerpri
   } catch (e) { console.warn("[AI Stats] sync failed:", e); }
 }
 
+/* ═══════════ Debounced DB Sync (avoid hitting Supabase on every message) ═══════════ */
+const SYNC_INTERVAL_MS = 30_000; // sync at most every 30 seconds
+let _pendingSync: { wallet: string; stats: AIUserStats; fp: string } | null = null;
+let _syncTimer: ReturnType<typeof setTimeout> | null = null;
+let _lastSyncTime = 0;
+
+function scheduleDebouncedSync(wallet: string, stats: AIUserStats, fp: string) {
+  // Always update the pending payload (latest stats win)
+  _pendingSync = { wallet, stats, fp };
+  // Cache locally immediately (fast)
+  setCachedStats(wallet, stats);
+
+  const now = Date.now();
+  const elapsed = now - _lastSyncTime;
+
+  // If enough time has passed, sync immediately
+  if (elapsed >= SYNC_INTERVAL_MS) {
+    flushPendingSync();
+    return;
+  }
+
+  // Otherwise schedule a deferred sync if not already queued
+  if (!_syncTimer) {
+    _syncTimer = setTimeout(() => {
+      flushPendingSync();
+    }, SYNC_INTERVAL_MS - elapsed);
+  }
+}
+
+function flushPendingSync() {
+  if (_syncTimer) { clearTimeout(_syncTimer); _syncTimer = null; }
+  if (!_pendingSync) return;
+  const { wallet, stats, fp } = _pendingSync;
+  _pendingSync = null;
+  _lastSyncTime = Date.now();
+  syncStatsToSupabase(wallet, stats, fp);
+}
+
+// Flush on page unload so we don't lose the last batch of stats
+if (typeof window !== "undefined") {
+  window.addEventListener("beforeunload", () => flushPendingSync());
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") flushPendingSync();
+  });
+}
+
 async function fetchStatsFromSupabase(wallet: string): Promise<AIUserStats | null> {
   try {
     const { data, error } = await (supabase as any)
@@ -699,15 +745,13 @@ export default function LumioAI() {
           total_prompts: userStats.total_prompts + 1,
         };
         setUserStats(updated);
-        setCachedStats(walletAddr, updated);
-        syncStatsToSupabase(walletAddr, updated, fingerprint.current);
+        scheduleDebouncedSync(walletAddr, updated, fingerprint.current);
         setLastReward(reward);
         setTimeout(() => setLastReward(null), 3000);
       } else if (walletAddr) {
         const updated = { ...userStats, total_prompts: userStats.total_prompts + 1 };
         setUserStats(updated);
-        setCachedStats(walletAddr, updated);
-        syncStatsToSupabase(walletAddr, updated, fingerprint.current);
+        scheduleDebouncedSync(walletAddr, updated, fingerprint.current);
       }
     } catch {
       setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "Something went wrong. Please try again." }]);
