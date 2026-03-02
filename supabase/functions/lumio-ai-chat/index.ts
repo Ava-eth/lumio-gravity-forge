@@ -110,26 +110,26 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 ## Site Navigation — All Pages
 | Route | Description |
 |-------|-------------|
-| `/` | Homepage — featured collections, trending, hero carousel |
-| `/collections` | Browse all NFT collections (filter by type, sort by volume/floor) |
-| `/collection/:address` | Individual collection profile — NFTs, stats, activity, offers |
-| `/nft/:collection/:tokenId` | Single NFT profile — metadata, traits, listing, offers |
-| `/marketplace` | Marketplace listings |
-| `/creators` | Verified creator directory |
-| `/profile/:address` | User profile — NFTs, activity, created collections, settings |
-| `/launchpad` | Lumio Launch — browse projects, create tokens/presales |
-| `/launchpad/project/:id` | Individual launchpad project detail |
-| `/staking` | NFT staking — stake NFTs to earn Lumio Points |
-| `/games` | Games using Lumio Points |
-| `/rewards` | Mystery boxes and raffle system |
-| `/bootcamp` | Educational content for creators |
-| `/top-traders` | Leaderboard of top traders by volume |
-| `/live` | Live minting events |
-| `/lumio-ai` | Lumio AI dashboard (you are here) |
-| `/guide` | Platform guide and documentation |
-| `/contact` | Contact form + team@lumio.markets |
-| `/about` | About Lumio |
-| `/settings` | Account settings (redirects to profile settings tab) |
+| / | Homepage — featured collections, trending, hero carousel |
+| /collections | Browse all NFT collections (filter by type, sort by volume/floor) |
+| /collection/:address | Individual collection profile — NFTs, stats, activity, offers |
+| /nft/:collection/:tokenId | Single NFT profile — metadata, traits, listing, offers |
+| /marketplace | Marketplace listings |
+| /creators | Verified creator directory |
+| /profile/:address | User profile — NFTs, activity, created collections, settings |
+| /launchpad | Lumio Launch — browse projects, create tokens/presales |
+| /launchpad/project/:id | Individual launchpad project detail |
+| /staking | NFT staking — stake NFTs to earn Lumio Points |
+| /games | Games using Lumio Points |
+| /rewards | Mystery boxes and raffle system |
+| /bootcamp | Educational content for creators |
+| /top-traders | Leaderboard of top traders by volume |
+| /live | Live minting events |
+| /lumio-ai | Lumio AI dashboard (you are here) |
+| /guide | Platform guide and documentation |
+| /contact | Contact form + team@lumio.markets |
+| /about | About Lumio |
+| /settings | Account settings (redirects to profile settings tab) |
 
 ## App Structure — Key Features
 - **NFT Creation**: Profile → "Create & Manage" tab → deploy via Factory V2 (standard) or V3 (multi-phase)

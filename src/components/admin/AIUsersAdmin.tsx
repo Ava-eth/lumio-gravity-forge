@@ -68,7 +68,7 @@ export function AIUsersAdmin() {
 
   const fetchGateConfig = async () => {
     try {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from('app_settings')
         .select('value')
         .eq('key', 'ai_gate_collection')
@@ -85,7 +85,7 @@ export function AIUsersAdmin() {
   const saveGateConfig = async () => {
     setGateSaving(true);
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('app_settings')
         .upsert({
           key: 'ai_gate_collection',
@@ -109,11 +109,11 @@ export function AIUsersAdmin() {
     setLoading(true);
     try {
       const [usersRes, flagsRes] = await Promise.all([
-        supabase.from('ai_user_stats').select('*').order('lumi_balance', { ascending: false }),
-        supabase.from('ai_sybil_flags').select('*').order('flagged_at', { ascending: false }),
+        (supabase as any).from('ai_user_stats').select('*').order('lumi_balance', { ascending: false }),
+        (supabase as any).from('ai_sybil_flags').select('*').order('flagged_at', { ascending: false }),
       ]);
-      if (usersRes.data) setUsers(usersRes.data);
-      if (flagsRes.data) setSybilFlags(flagsRes.data);
+      if (usersRes.data) setUsers(usersRes.data as AIUser[]);
+      if (flagsRes.data) setSybilFlags(flagsRes.data as SybilFlag[]);
     } catch (e) {
       console.error('Failed to fetch AI users data:', e);
     } finally {
@@ -126,7 +126,7 @@ export function AIUsersAdmin() {
   const toggleBlacklist = async (wallet: string, currentStatus: boolean) => {
     setActionLoading(wallet);
     try {
-      await supabase
+      await (supabase as any)
         .from('ai_user_stats')
         .update({ is_blacklisted: !currentStatus })
         .eq('wallet_address', wallet)
@@ -144,7 +144,7 @@ export function AIUsersAdmin() {
   const resetLumi = async (wallet: string) => {
     setActionLoading(wallet + '_reset');
     try {
-      await supabase
+      await (supabase as any)
         .from('ai_user_stats')
         .update({ lumi_balance: 0, referral_lumi: 0 })
         .eq('wallet_address', wallet)
@@ -162,7 +162,7 @@ export function AIUsersAdmin() {
   const resolveSybilFlag = async (flagId: number) => {
     setActionLoading('flag_' + flagId);
     try {
-      await supabase
+      await (supabase as any)
         .from('ai_sybil_flags')
         .update({ resolved: true })
         .eq('id', flagId)
