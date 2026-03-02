@@ -174,7 +174,7 @@ function setCachedStats(wallet: string, stats: AIUserStats) {
 
 async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerprint: string): Promise<void> {
   try {
-    await (supabase as any).from("ai_user_stats").upsert({
+    const { error } = await (supabase as any).from("ai_user_stats").upsert({
       wallet_address: wallet.toLowerCase(),
       lumi_balance: stats.lumi_balance,
       total_prompts: stats.total_prompts,
@@ -183,17 +183,19 @@ async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerpri
       is_blacklisted: stats.is_blacklisted,
       device_fingerprint: fingerprint,
       last_active: new Date().toISOString(),
-    }, { onConflict: "wallet_address" });
+    }, { onConflict: "wallet_address" }).select();
+    if (error) console.error("[AI Stats] sync error:", error.message, error.details);
   } catch (e) { console.warn("[AI Stats] sync failed:", e); }
 }
 
 async function fetchStatsFromSupabase(wallet: string): Promise<AIUserStats | null> {
   try {
-    const { data } = await (supabase as any)
+    const { data, error } = await (supabase as any)
       .from("ai_user_stats")
       .select("lumi_balance, total_prompts, referral_count, referral_lumi, is_blacklisted")
       .eq("wallet_address", wallet.toLowerCase())
       .maybeSingle();
+    if (error) console.error("[AI Stats] fetch error:", error.message, error.details);
     return data ? { ...DEFAULT_STATS, ...data } : null;
   } catch (e) { console.warn("[AI Stats] fetch failed:", e); return null; }
 }

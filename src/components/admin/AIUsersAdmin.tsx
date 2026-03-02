@@ -148,6 +148,8 @@ export function AIUsersAdmin() {
         (supabase as any).from('ai_user_stats').select('*').order('lumi_balance', { ascending: false }),
         (supabase as any).from('ai_sybil_flags').select('*').order('flagged_at', { ascending: false }),
       ]);
+      if (usersRes.error) console.error('[AIAdmin] ai_user_stats fetch error:', usersRes.error.message, usersRes.error.details);
+      if (flagsRes.error) console.error('[AIAdmin] ai_sybil_flags fetch error:', flagsRes.error.message, flagsRes.error.details);
       if (usersRes.data) setUsers(usersRes.data as AIUser[]);
       if (flagsRes.data) setSybilFlags(flagsRes.data as SybilFlag[]);
     } catch (e) {
@@ -160,7 +162,7 @@ export function AIUsersAdmin() {
   const fetchKBEntries = async () => {
     setKbLoading(true);
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('ai_knowledge_base')
         .select('*')
         .order('created_at', { ascending: false });
@@ -178,7 +180,7 @@ export function AIUsersAdmin() {
     setKbSaving(true);
     try {
       if (kbEditId) {
-        const { error } = await supabase
+        const { error } = await (supabase as any)
           .from('ai_knowledge_base')
           .update({
             title: kbForm.title.trim(),
@@ -192,7 +194,7 @@ export function AIUsersAdmin() {
           .select();
         if (error) throw error;
       } else {
-        const { error } = await supabase
+        const { error } = await (supabase as any)
           .from('ai_knowledge_base')
           .insert({
             title: kbForm.title.trim(),
@@ -218,7 +220,7 @@ export function AIUsersAdmin() {
   const deleteKBEntry = async (id: number) => {
     setActionLoading('kb_' + id);
     try {
-      await supabase.from('ai_knowledge_base').delete().eq('id', id);
+      await (supabase as any).from('ai_knowledge_base').delete().eq('id', id);
       setKbEntries(prev => prev.filter(e => e.id !== id));
     } catch (e) {
       console.error('Failed to delete KB entry:', e);
@@ -230,9 +232,9 @@ export function AIUsersAdmin() {
   const toggleKBActive = async (entry: KBEntry) => {
     setActionLoading('kb_toggle_' + entry.id);
     try {
-      await supabase
+      await (supabase as any)
         .from('ai_knowledge_base')
-        .update({ is_active: !entry.is_active } as any)
+        .update({ is_active: !entry.is_active })
         .eq('id', entry.id)
         .select();
       setKbEntries(prev => prev.map(e => e.id === entry.id ? { ...e, is_active: !e.is_active } : e));
