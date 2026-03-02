@@ -8,7 +8,7 @@ import {
   ArrowUpDown, Loader2, Ban, CheckCircle2, Bot,
   Coins, MessageCircle, RefreshCw, Settings, Save,
   ExternalLink, Info, BookOpen, Plus, Pencil, Trash2,
-  Eye, EyeOff, Link, FileText, X
+  Eye, EyeOff, Link, FileText, X, Gift
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -96,6 +96,11 @@ export function AIUsersAdmin() {
   const [kbSaving, setKbSaving] = useState(false);
   const [kbShowForm, setKbShowForm] = useState(false);
   const [kbSearch, setKbSearch] = useState('');
+
+  // Gift credits state
+  const [giftWallet, setGiftWallet] = useState<string | null>(null);
+  const [giftAmount, setGiftAmount] = useState('');
+  const [giftReason, setGiftReason] = useState('');
 
   const fetchGateConfig = async () => {
     try {
@@ -283,6 +288,54 @@ export function AIUsersAdmin() {
       ));
     } catch (e) {
       console.error('Failed to reset LUMI:', e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const giftLumiCredits = async () => {
+    if (!giftWallet || !giftAmount || isNaN(Number(giftAmount)) || Number(giftAmount) <= 0) return;
+    const amount = Number(giftAmount);
+    setActionLoading(giftWallet + '_gift');
+    try {
+      const user = users.find(u => u.wallet_address === giftWallet);
+      const currentBalance = user?.lumi_balance || 0;
+      const newBalance = Math.round((currentBalance + amount) * 100) / 100;
+      await (supabase as any)
+        .from('ai_user_stats')
+        .update({ lumi_balance: newBalance })
+        .eq('wallet_address', giftWallet)
+        .select();
+      setUsers(prev => prev.map(u =>
+        u.wallet_address === giftWallet ? { ...u, lumi_balance: newBalance } : u
+      ));
+      // Close dialog
+      setGiftWallet(null);
+      setGiftAmount('');
+      setGiftReason('');
+    } catch (e) {
+      console.error('Failed to gift LUMI:', e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const giftBulkCredits = async (walletAddress: string, amount: number) => {
+    setActionLoading(walletAddress + '_gift');
+    try {
+      const user = users.find(u => u.wallet_address === walletAddress);
+      const currentBalance = user?.lumi_balance || 0;
+      const newBalance = Math.round((currentBalance + amount) * 100) / 100;
+      await (supabase as any)
+        .from('ai_user_stats')
+        .update({ lumi_balance: newBalance })
+        .eq('wallet_address', walletAddress)
+        .select();
+      setUsers(prev => prev.map(u =>
+        u.wallet_address === walletAddress ? { ...u, lumi_balance: newBalance } : u
+      ));
+    } catch (e) {
+      console.error('Failed to gift LUMI:', e);
     } finally {
       setActionLoading(null);
     }
@@ -555,6 +608,19 @@ export function AIUsersAdmin() {
                               <Loader2 className="h-3 w-3 animate-spin" />
                             ) : (
                               'Reset LUMI'
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-7 text-xs text-green-600 hover:text-green-700"
+                            onClick={() => { setGiftWallet(user.wallet_address); setGiftAmount(''); setGiftReason(''); }}
+                            disabled={actionLoading === user.wallet_address + '_gift'}
+                          >
+                            {actionLoading === user.wallet_address + '_gift' ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <><Gift className="h-3 w-3 mr-1" /> Gift</>
                             )}
                           </Button>
                         </div>
@@ -1022,6 +1088,96 @@ export function AIUsersAdmin() {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* Gift LUMI Credits Dialog */}
+      {giftWallet && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setGiftWallet(null)}>
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6" onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center gap-2">
+                <div className="h-8 w-8 rounded-lg bg-green-100 flex items-center justify-center">
+                  <Gift className="h-4 w-4 text-green-600" />
+                </div>
+                <h3 className="text-lg font-bold text-gray-800">Gift LUMI Credits</h3>
+              </div>
+              <button onClick={() => setGiftWallet(null)} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center">
+                <X className="h-4 w-4 text-gray-400" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="text-xs text-gray-500 font-medium mb-1 block">Recipient</label>
+                <code className="text-xs font-mono bg-gray-50 px-3 py-2 rounded-lg block text-gray-700">
+                  {giftWallet}
+                </code>
+                <p className="text-[11px] text-gray-400 mt-1">
+                  Current balance: {users.find(u => u.wallet_address === giftWallet)?.lumi_balance.toFixed(2) || '0.00'} LUMI
+                </p>
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 font-medium mb-1 block">Amount (LUMI)</label>
+                <Input
+                  type="number"
+                  placeholder="e.g. 100"
+                  value={giftAmount}
+                  onChange={e => setGiftAmount(e.target.value)}
+                  min="0.01"
+                  step="0.01"
+                  className="h-10"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 font-medium mb-1 block">Reason (optional)</label>
+                <Input
+                  placeholder="e.g. Bug bounty reward, community prize..."
+                  value={giftReason}
+                  onChange={e => setGiftReason(e.target.value)}
+                  className="h-10"
+                />
+              </div>
+              <div className="flex gap-2 pt-2">
+                <div className="flex gap-1.5">
+                  {[10, 50, 100, 500].map(amt => (
+                    <button
+                      key={amt}
+                      onClick={() => setGiftAmount(String(amt))}
+                      className={cn(
+                        "px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors",
+                        giftAmount === String(amt)
+                          ? "bg-green-50 border-green-300 text-green-700"
+                          : "border-gray-200 text-gray-500 hover:border-green-200 hover:text-green-600"
+                      )}
+                    >
+                      {amt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex gap-2 pt-3">
+                <Button
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setGiftWallet(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  className="flex-1 bg-green-600 hover:bg-green-700 text-white"
+                  onClick={giftLumiCredits}
+                  disabled={!giftAmount || isNaN(Number(giftAmount)) || Number(giftAmount) <= 0 || actionLoading === giftWallet + '_gift'}
+                >
+                  {actionLoading === giftWallet + '_gift' ? (
+                    <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                  ) : (
+                    <Coins className="h-4 w-4 mr-2" />
+                  )}
+                  Gift {giftAmount ? `${giftAmount} LUMI` : 'Credits'}
+                </Button>
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

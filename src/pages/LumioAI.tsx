@@ -22,6 +22,7 @@ import type { GeneratedImage } from "@/components/ai/AIArtGallery";
 import { AIMetadataBuilder } from "@/components/ai/AIMetadataBuilder";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
+import { useLaunchpadFactory, type TokenConfig } from "@/hooks/useLaunchpadFactory";
 
 /* ═══════════ Credits ═══════════ */
 
@@ -289,7 +290,7 @@ function generateChatTitle(messages: ChatMessage[]): string {
 
 /* ═══════════ Types ═══════════ */
 
-type Mode = "support" | "premium" | "agent";
+type Mode = "support" | "agent";
 type SidebarView = "main" | "history" | "earn" | "settings" | "developer";
 
 interface ChatMessage {
@@ -302,8 +303,7 @@ interface ChatMessage {
 }
 
 const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; description: string; available: boolean }> = {
-  support:  { label: "Support",         icon: Headphones, description: "Platform help, guides & troubleshooting",   available: true },
-  premium:  { label: "Premium Support", icon: Code2,      description: "Deep code & infrastructure analysis", available: true },
+  support:  { label: "Support",         icon: Headphones, description: "Guides, troubleshooting & diagnostics",   available: true },
   agent:    { label: "Market Agent",    icon: Bot,        description: "Trade, buy, list, create & execute",  available: true },
 };
 
@@ -311,26 +311,18 @@ const QUICK_ACTIONS_BY_MODE: Record<Mode, { label: string; prompt: string }[]> =
   support: [
     { label: "How to list NFT", prompt: "How do I list my NFT for sale on Lumio?" },
     { label: "Minting guide", prompt: "Walk me through creating and minting an NFT" },
-    { label: "Verification process", prompt: "How do I get my collection verified on Lumio?" },
-    { label: "Staking explained", prompt: "How does NFT staking and Lumio Points work?" },
-    { label: "Presale setup", prompt: "How do I create a token presale on Lumio Launch?" },
-    { label: "Earn LP points", prompt: "What are the best ways to earn Lumio Points?" },
-  ],
-  premium: [
     { label: "Metadata not loading", prompt: "My collection metadata isn't showing up on Lumio. The images are broken and traits aren't displaying." },
     { label: "Listing failed", prompt: "I tried to list my NFT but the transaction keeps failing. What could be wrong?" },
-    { label: "Sync issues", prompt: "My NFT ownership data seems outdated. The indexer isn't picking up my recent transfer." },
-    { label: "Edge function errors", prompt: "I'm getting errors when uploading to IPFS through the platform. Can you analyze what might be failing?" },
-    { label: "RLS / DB issues", prompt: "My profile updates aren't saving. Could there be a Supabase RLS issue?" },
-    { label: "Contract interaction", prompt: "My collection deployed but isn't showing in the marketplace. Can you diagnose why?" },
+    { label: "Presale setup", prompt: "How do I create a token presale on Lumio Launch?" },
+    { label: "Staking explained", prompt: "How does NFT staking and Lumio Points work?" },
   ],
   agent: [
     { label: "Buy an NFT", prompt: "I want to buy an NFT. Show me what's available on the marketplace" },
     { label: "List my NFT", prompt: "Show me my NFTs and help me list one for sale" },
     { label: "My Portfolio", prompt: "What NFTs do I own? Show me my full portfolio" },
     { label: "Floor Prices", prompt: "Show me the cheapest NFTs available right now across all collections" },
-    { label: "Deploy Collection", prompt: "I want to create and deploy a new NFT collection on Gravity Chain" },
-    { label: "Generate Art + Metadata", prompt: "Generate a set of 5 unique NFT artworks with matching metadata files" },
+    { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain" },
+    { label: "Launch Token", prompt: "Help me launch a token with a presale on Lumio Launchpad" },
   ],
 };
 
@@ -402,6 +394,7 @@ export default function LumioAI() {
   const aiActions = useAIActions();
   const marketplace = useMarketplace();
   const openMarket = useOpenMarketplace();
+  const launchpad = useLaunchpadFactory();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -563,10 +556,10 @@ export default function LumioAI() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-orange-500 px-4 text-center">
         <div className="h-20 w-20 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-6">
-          <img src={lumioLogo} className="h-10 w-10" alt="Lumio AI" />
+          <img src={lumioLogo} className="h-10 w-10 animate-color-shimmer" alt="Lumio AI" />
         </div>
         <h1 className="text-3xl font-bold text-white mb-2">Market Agent</h1>
-        <p className="text-white/80 text-lg mb-1">Your intelligent marketplace co-pilot</p>
+        <p className="text-white/80 text-lg mb-1">Your intelligent marketplace assistant</p>
         <p className="text-white/55 text-sm mb-8 max-w-sm">
           Connect your wallet to access Lumio AI. You&apos;ll receive{" "}
           <strong className="text-white">5 free credits daily</strong> during the beta.
@@ -729,8 +722,9 @@ export default function LumioAI() {
 
   const loadChat = (chat: SavedChat) => {
     setMessages(chat.messages);
-    // Respect LUMI gate when loading saved chats
-    setMode(chat.mode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : chat.mode);
+    // Respect LUMI gate when loading saved chats; map legacy "premium" to "support"
+    const savedMode = chat.mode === "premium" ? "support" : chat.mode;
+    setMode(savedMode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : savedMode as Mode);
     setActiveChatId(chat.id);
     setSidebarView("main");
     setSidebarOpen(false);
@@ -892,6 +886,34 @@ export default function LumioAI() {
           );
           break;
 
+        // Launchpad
+        case 'launchpad.createToken': {
+          const features = (hookParams.features || {}) as Record<string, unknown>;
+          const tokenConfig: TokenConfig = {
+            name: hookParams.name as string,
+            symbol: hookParams.symbol as string,
+            decimals: 18,
+            totalSupply: String(hookParams.initialSupply || hookParams.totalSupply || '1000000'),
+            maxSupply: String(hookParams.maxSupply || hookParams.initialSupply || hookParams.totalSupply || '1000000'),
+            mintable: Boolean(features.mintable),
+            burnable: Boolean(features.burnable),
+            pausable: Boolean(features.pausable),
+            burnOnTransferBps: Number(features.burn_on_transfer_bps || features.burnOnTransferBps || 0),
+            taxOnTransferBps: Number(features.tax_on_transfer_bps || features.taxOnTransferBps || 0),
+            taxReceiver: (features.tax_receiver as string) || (features.taxReceiver as string) || '',
+            hasReflections: Boolean(features.has_reflections || features.hasReflections),
+            reflectionBps: Number(features.reflection_bps || features.reflectionBps || 0),
+          };
+          txHash = (await launchpad.deployToken(tokenConfig)) || undefined;
+          break;
+        }
+        case 'launchpad.contribute':
+          txHash = (await launchpad.contribute(
+            Number(hookParams.projectId),
+            hookParams.amount as string,
+          )) || undefined;
+          break;
+
         default:
           updateActionInMessages(action.id, {
             status: 'error',
@@ -975,7 +997,6 @@ export default function LumioAI() {
         className={cn(
           "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors",
           mode === "agent" ? "bg-orange-100 hover:bg-orange-200 text-orange-600" :
-          mode === "premium" ? "bg-purple-100 hover:bg-purple-200 text-purple-600" :
           "bg-gray-100 hover:bg-gray-200 text-gray-600"
         )}
       >
@@ -1003,7 +1024,6 @@ export default function LumioAI() {
                 <div className={cn(
                   "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
                   key === "agent" ? "bg-orange-100 text-orange-500" :
-                  key === "premium" ? "bg-purple-100 text-purple-500" :
                   "bg-gray-100 text-gray-500"
                 )}>
                   {isLocked ? <Lock className="h-3.5 w-3.5" /> : <cfg.icon className="h-3.5 w-3.5" />}
@@ -1069,7 +1089,7 @@ export default function LumioAI() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={mode === "agent" ? "Ask Market Agent to trade, create, or generate..." : mode === "premium" ? "Describe your issue in detail..." : "Ask anything about Lumio..."}
+            placeholder={mode === "agent" ? "Ask Market Agent to trade, create, or generate..." : "Ask anything about Lumio..."}
             disabled={isLoading}
             rows={1}
             className={cn("w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50", landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]")}
@@ -1792,7 +1812,7 @@ console.log(data.choices[0].message.content);`}</pre>
             <button onClick={() => navigate(-1)} className="hidden md:flex h-9 w-9 rounded-full hover:bg-orange-100 items-center justify-center transition-colors">
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </button>
-            <img src={lumioLogo} className="h-6 w-6 md:hidden" alt="Lumio AI" />
+            <img src={lumioLogo} className="h-6 w-6 md:hidden animate-color-shimmer" alt="Lumio AI" />
             <span className="font-semibold text-gray-800 text-base md:text-lg tracking-tight">Market Agent</span>
           </div>
           <div className="flex items-center gap-1.5 md:gap-2.5">
@@ -1928,7 +1948,7 @@ console.log(data.choices[0].message.content);`}</pre>
         ) : (
           <div className="flex-1 flex flex-col items-center justify-center px-4 pb-10">
             <div className="flex items-center gap-2 md:gap-2.5 mb-2">
-              <img src={lumioLogo} className="h-6 w-6 md:h-7 md:w-7" alt="" />
+              <img src={lumioLogo} className="h-6 w-6 md:h-7 md:w-7 animate-color-shimmer" alt="" />
               <span className="text-lg md:text-xl text-orange-400 font-medium">Hi {displayName}</span>
             </div>
             <h1 className="text-2xl md:text-4xl lg:text-[42px] font-semibold text-gray-800 mb-6 md:mb-10 text-center leading-tight">Where should we start?</h1>

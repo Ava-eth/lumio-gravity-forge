@@ -298,3 +298,26 @@ All colors MUST be HSL.
   display: none;
 }
 
+/* Multi-color shimmer effect for AI logo */
+@keyframes color-shimmer {
+  0% {
+    filter: hue-rotate(0deg) brightness(1) drop-shadow(0 0 3px rgba(249, 115, 22, 0.4));
+  }
+  25% {
+    filter: hue-rotate(60deg) brightness(1.1) drop-shadow(0 0 6px rgba(234, 179, 8, 0.5));
+  }
+  50% {
+    filter: hue-rotate(140deg) brightness(1.15) drop-shadow(0 0 8px rgba(168, 85, 247, 0.5));
+  }
+  75% {
+    filter: hue-rotate(220deg) brightness(1.1) drop-shadow(0 0 6px rgba(59, 130, 246, 0.5));
+  }
+  100% {
+    filter: hue-rotate(360deg) brightness(1) drop-shadow(0 0 3px rgba(249, 115, 22, 0.4));
+  }
+}
+
+.animate-color-shimmer {
+  animation: color-shimmer 4s ease-in-out infinite;
+}
+
