@@ -1,5 +1,6 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -176,11 +177,36 @@ serve(async (req) => {
 
     const modeHint = mode === "support"
       ? "\n\n[ACTIVE MODE: Support] — you are acting as a helpful support agent. Be precise, step-by-step, and solution-focused."
-      : mode === "chitchat"
-      ? "\n\n[ACTIVE MODE: Chitchat] — be friendly, casual, and conversational while staying on-topic about Lumio."
+      : mode === "agent"
+      ? "\n\n[ACTIVE MODE: Market Agent] — be analytical, data-driven, and help with trading, collection analysis, and market strategy."
       : "";
 
-    const systemContent = SYSTEM_PROMPT + modeHint;
+    // Fetch dynamic knowledge base entries
+    let kbContext = "";
+    try {
+      const sbUrl = Deno.env.get("SUPABASE_URL") || "";
+      const sbKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      if (sbUrl && sbKey) {
+        const sb = createClient(sbUrl, sbKey);
+        const { data: kbEntries } = await sb
+          .from("ai_knowledge_base")
+          .select("title, content, category, created_at")
+          .eq("is_active", true)
+          .order("created_at", { ascending: false })
+          .limit(25);
+        if (kbEntries && kbEntries.length > 0) {
+          const entries = kbEntries.map((e: any) => {
+            const date = new Date(e.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+            return `### ${e.title} [${e.category}] — ${date}\n${e.content}`;
+          }).join("\n\n");
+          kbContext = `\n\n## Latest Updates & Knowledge Base\nThe following are the latest announcements, articles, and updates from the Lumio team. Reference these when users ask about recent news, features, partnerships, or changes:\n\n${entries}`;
+        }
+      }
+    } catch (kbErr) {
+      console.error("KB fetch error (non-fatal):", kbErr);
+    }
+
+    const systemContent = SYSTEM_PROMPT + kbContext + modeHint;
 
     if (!messages || !Array.isArray(messages) || messages.length === 0) {
       return new Response(

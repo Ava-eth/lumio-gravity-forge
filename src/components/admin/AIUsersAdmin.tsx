@@ -7,7 +7,8 @@ import {
   Users, Search, Shield, ShieldOff, AlertTriangle,
   ArrowUpDown, Loader2, Ban, CheckCircle2, Bot,
   Coins, MessageCircle, RefreshCw, Settings, Save,
-  ExternalLink, Info
+  ExternalLink, Info, BookOpen, Plus, Pencil, Trash2,
+  Eye, EyeOff, Link, FileText, X
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -49,6 +50,27 @@ const DEFAULT_GATE: GateConfig = {
   gate_api: true,
 };
 
+interface KBEntry {
+  id: number;
+  title: string;
+  content: string;
+  source_url: string | null;
+  category: string;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+const KB_CATEGORIES = ['article', 'announcement', 'update', 'tutorial', 'partnership', 'changelog'] as const;
+
+const EMPTY_KB: Omit<KBEntry, 'id' | 'created_at' | 'updated_at'> = {
+  title: '',
+  content: '',
+  source_url: null,
+  category: 'article',
+  is_active: true,
+};
+
 type SortField = 'lumi_balance' | 'total_prompts' | 'referral_count' | 'last_active';
 
 export function AIUsersAdmin() {
@@ -58,13 +80,22 @@ export function AIUsersAdmin() {
   const [search, setSearch] = useState('');
   const [sortField, setSortField] = useState<SortField>('lumi_balance');
   const [sortAsc, setSortAsc] = useState(false);
-  const [tab, setTab] = useState<'users' | 'sybil' | 'gate'>('users');
+  const [tab, setTab] = useState<'users' | 'sybil' | 'gate' | 'knowledge'>('users');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
 
   // Gate configuration state
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
   const [gateSaving, setGateSaving] = useState(false);
   const [gateSaved, setGateSaved] = useState(false);
+
+  // Knowledge Base state
+  const [kbEntries, setKbEntries] = useState<KBEntry[]>([]);
+  const [kbLoading, setKbLoading] = useState(false);
+  const [kbForm, setKbForm] = useState<Omit<KBEntry, 'id' | 'created_at' | 'updated_at'>>(EMPTY_KB);
+  const [kbEditId, setKbEditId] = useState<number | null>(null);
+  const [kbSaving, setKbSaving] = useState(false);
+  const [kbShowForm, setKbShowForm] = useState(false);
+  const [kbSearch, setKbSearch] = useState('');
 
   const fetchGateConfig = async () => {
     try {
@@ -121,7 +152,105 @@ export function AIUsersAdmin() {
     }
   };
 
-  useEffect(() => { fetchData(); fetchGateConfig(); }, []);
+  const fetchKBEntries = async () => {
+    setKbLoading(true);
+    try {
+      const { data, error } = await supabase
+        .from('ai_knowledge_base')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (data) setKbEntries(data as unknown as KBEntry[]);
+      if (error) console.error('Failed to fetch KB:', error);
+    } catch (e) {
+      console.error('Failed to fetch KB:', e);
+    } finally {
+      setKbLoading(false);
+    }
+  };
+
+  const saveKBEntry = async () => {
+    if (!kbForm.title.trim() || !kbForm.content.trim()) return;
+    setKbSaving(true);
+    try {
+      if (kbEditId) {
+        const { error } = await supabase
+          .from('ai_knowledge_base')
+          .update({
+            title: kbForm.title.trim(),
+            content: kbForm.content.trim(),
+            source_url: kbForm.source_url?.trim() || null,
+            category: kbForm.category,
+            is_active: kbForm.is_active,
+            updated_at: new Date().toISOString(),
+          } as any)
+          .eq('id', kbEditId)
+          .select();
+        if (error) throw error;
+      } else {
+        const { error } = await supabase
+          .from('ai_knowledge_base')
+          .insert({
+            title: kbForm.title.trim(),
+            content: kbForm.content.trim(),
+            source_url: kbForm.source_url?.trim() || null,
+            category: kbForm.category,
+            is_active: kbForm.is_active,
+          } as any)
+          .select();
+        if (error) throw error;
+      }
+      setKbForm(EMPTY_KB);
+      setKbEditId(null);
+      setKbShowForm(false);
+      fetchKBEntries();
+    } catch (e) {
+      console.error('Failed to save KB entry:', e);
+    } finally {
+      setKbSaving(false);
+    }
+  };
+
+  const deleteKBEntry = async (id: number) => {
+    setActionLoading('kb_' + id);
+    try {
+      await supabase.from('ai_knowledge_base').delete().eq('id', id);
+      setKbEntries(prev => prev.filter(e => e.id !== id));
+    } catch (e) {
+      console.error('Failed to delete KB entry:', e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const toggleKBActive = async (entry: KBEntry) => {
+    setActionLoading('kb_toggle_' + entry.id);
+    try {
+      await supabase
+        .from('ai_knowledge_base')
+        .update({ is_active: !entry.is_active } as any)
+        .eq('id', entry.id)
+        .select();
+      setKbEntries(prev => prev.map(e => e.id === entry.id ? { ...e, is_active: !e.is_active } : e));
+    } catch (e) {
+      console.error('Failed to toggle KB entry:', e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const startEditKB = (entry: KBEntry) => {
+    setKbForm({
+      title: entry.title,
+      content: entry.content,
+      source_url: entry.source_url,
+      category: entry.category,
+      is_active: entry.is_active,
+    });
+    setKbEditId(entry.id);
+    setKbShowForm(true);
+  };
+
+  useEffect(() => { fetchData(); fetchGateConfig(); fetchKBEntries(); }, []);
 
   const toggleBlacklist = async (wallet: string, currentStatus: boolean) => {
     setActionLoading(wallet);
@@ -306,6 +435,13 @@ export function AIUsersAdmin() {
           onClick={() => setTab('gate')}
         >
           <Settings className="h-4 w-4 mr-1.5" /> Gate Config
+        </Button>
+        <Button
+          variant={tab === 'knowledge' ? 'default' : 'ghost'}
+          size="sm"
+          onClick={() => setTab('knowledge')}
+        >
+          <BookOpen className="h-4 w-4 mr-1.5" /> Knowledge ({kbEntries.filter(e => e.is_active).length})
         </Button>
       </div>
 
@@ -656,6 +792,236 @@ export function AIUsersAdmin() {
               )}
             </CardContent>
           </Card>
+        </div>
+      )}
+
+      {tab === 'knowledge' && (
+        <div className="space-y-4">
+          {/* Header row */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="relative flex-1 min-w-[200px]">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Search knowledge base..."
+                  value={kbSearch}
+                  onChange={(e) => setKbSearch(e.target.value)}
+                  className="pl-9 h-9"
+                />
+              </div>
+              <span className="text-xs text-muted-foreground whitespace-nowrap">
+                {kbEntries.filter(e => e.is_active).length} active / {kbEntries.length} total
+              </span>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => { setKbForm(EMPTY_KB); setKbEditId(null); setKbShowForm(true); }}
+            >
+              <Plus className="h-4 w-4 mr-1.5" /> Add Entry
+            </Button>
+          </div>
+
+          {/* Info banner */}
+          <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-50 border border-blue-100">
+            <Info className="h-4 w-4 text-blue-500 mt-0.5 shrink-0" />
+            <div className="text-xs text-blue-700">
+              <p className="font-medium">How the Knowledge Base works</p>
+              <p className="mt-0.5">Active entries are injected into Lumio AI's context at runtime. Paste Medium articles, announcements, or partnership news — the AI will reference them immediately. Keep entries concise (key points, not full articles) for best results.</p>
+            </div>
+          </div>
+
+          {/* Add / Edit form */}
+          {kbShowForm && (
+            <Card className="border-orange-200">
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    <FileText className="h-4 w-4" />
+                    {kbEditId ? 'Edit Entry' : 'New Knowledge Entry'}
+                  </CardTitle>
+                  <button
+                    onClick={() => { setKbShowForm(false); setKbEditId(null); setKbForm(EMPTY_KB); }}
+                    className="h-7 w-7 rounded-full hover:bg-muted flex items-center justify-center"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-1.5 block">Title *</label>
+                    <Input
+                      placeholder="e.g., Lumio Partners with Gravity Chain"
+                      value={kbForm.title}
+                      onChange={(e) => setKbForm(prev => ({ ...prev, title: e.target.value }))}
+                    />
+                  </div>
+                  <div className="flex gap-3">
+                    <div className="flex-1">
+                      <label className="text-sm font-medium mb-1.5 block">Category</label>
+                      <select
+                        value={kbForm.category}
+                        onChange={(e) => setKbForm(prev => ({ ...prev, category: e.target.value }))}
+                        className="w-full h-10 rounded-md border border-input bg-background px-3 py-2 text-sm"
+                      >
+                        {KB_CATEGORIES.map(c => (
+                          <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="flex-1">
+                      <label className="text-sm font-medium mb-1.5 block">Source URL</label>
+                      <Input
+                        placeholder="https://medium.com/@lumiomarkets/..."
+                        value={kbForm.source_url || ''}
+                        onChange={(e) => setKbForm(prev => ({ ...prev, source_url: e.target.value || null }))}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-sm font-medium mb-1.5 block">
+                    Content * <span className="font-normal text-xs text-muted-foreground ml-1">({kbForm.content.length} chars — aim for key points, 500-2000 chars)</span>
+                  </label>
+                  <textarea
+                    rows={8}
+                    placeholder={"Paste the key points from the article here. The AI will use this to answer questions.\n\nExample:\n- Lumio Marketplace launched V2 with collection offers\n- New Factory V3 supports multi-phase minting (OG, WL, Public)\n- 10% platform fee on all presale contributions"}
+                    value={kbForm.content}
+                    onChange={(e) => setKbForm(prev => ({ ...prev, content: e.target.value }))}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[160px] resize-y focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <label className="flex items-center gap-2 cursor-pointer text-sm">
+                    <input
+                      type="checkbox"
+                      checked={kbForm.is_active}
+                      onChange={(e) => setKbForm(prev => ({ ...prev, is_active: e.target.checked }))}
+                      className="h-4 w-4 rounded border-gray-300 text-orange-500 focus:ring-orange-500"
+                    />
+                    Active (included in AI context)
+                  </label>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" onClick={() => { setKbShowForm(false); setKbEditId(null); setKbForm(EMPTY_KB); }}>
+                      Cancel
+                    </Button>
+                    <Button
+                      size="sm"
+                      onClick={saveKBEntry}
+                      disabled={kbSaving || !kbForm.title.trim() || !kbForm.content.trim()}
+                    >
+                      {kbSaving ? <Loader2 className="h-4 w-4 animate-spin mr-1.5" /> : <Save className="h-4 w-4 mr-1.5" />}
+                      {kbEditId ? 'Update Entry' : 'Save Entry'}
+                    </Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Knowledge entries list */}
+          {kbLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : kbEntries.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center">
+                <BookOpen className="h-10 w-10 text-muted-foreground mx-auto mb-3" />
+                <p className="text-lg font-semibold">No Knowledge Entries</p>
+                <p className="text-muted-foreground text-sm mt-1">Add Medium articles, announcements, or other content for the AI to reference.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-2">
+              {kbEntries
+                .filter(e => !kbSearch || e.title.toLowerCase().includes(kbSearch.toLowerCase()) || e.content.toLowerCase().includes(kbSearch.toLowerCase()) || e.category.toLowerCase().includes(kbSearch.toLowerCase()))
+                .map((entry) => (
+                <Card key={entry.id} className={cn("border", !entry.is_active && "opacity-50 border-dashed")}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <h4 className="font-semibold text-sm truncate">{entry.title}</h4>
+                          <span className={cn(
+                            "text-[10px] px-1.5 py-0.5 rounded-full font-medium",
+                            entry.category === 'announcement' ? 'bg-purple-100 text-purple-700' :
+                            entry.category === 'update' ? 'bg-blue-100 text-blue-700' :
+                            entry.category === 'partnership' ? 'bg-green-100 text-green-700' :
+                            entry.category === 'tutorial' ? 'bg-yellow-100 text-yellow-700' :
+                            entry.category === 'changelog' ? 'bg-gray-100 text-gray-700' :
+                            'bg-orange-100 text-orange-700'
+                          )}>
+                            {entry.category}
+                          </span>
+                          {!entry.is_active && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-gray-100 text-gray-500">Inactive</span>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-1.5 line-clamp-2">{entry.content}</p>
+                        <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
+                          <span>{new Date(entry.created_at).toLocaleDateString()}</span>
+                          <span>{entry.content.length} chars</span>
+                          {entry.source_url && (
+                            <a
+                              href={entry.source_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-blue-500 hover:text-blue-600"
+                            >
+                              <Link className="h-3 w-3" /> Source
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => toggleKBActive(entry)}
+                          disabled={actionLoading === 'kb_toggle_' + entry.id}
+                          title={entry.is_active ? 'Deactivate' : 'Activate'}
+                        >
+                          {actionLoading === 'kb_toggle_' + entry.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : entry.is_active ? (
+                            <Eye className="h-3.5 w-3.5 text-green-500" />
+                          ) : (
+                            <EyeOff className="h-3.5 w-3.5 text-gray-400" />
+                          )}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0"
+                          onClick={() => startEditKB(entry)}
+                          title="Edit"
+                        >
+                          <Pencil className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 w-7 p-0 text-red-500 hover:text-red-600"
+                          onClick={() => deleteKBEntry(entry.id)}
+                          disabled={actionLoading === 'kb_' + entry.id}
+                          title="Delete"
+                        >
+                          {actionLoading === 'kb_' + entry.id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Trash2 className="h-3.5 w-3.5" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
