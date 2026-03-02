@@ -60,7 +60,8 @@ import { AdminRewardsManager } from '@/components/admin/AdminRewardsManager';
 import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 import { LaunchpadEscrowManager } from '@/components/admin/LaunchpadEscrowManager';
 import { LaunchpadVerificationManager } from '@/components/admin/LaunchpadVerificationManager';
-import { Rocket } from 'lucide-react';
+import { AIUsersAdmin } from '@/components/admin/AIUsersAdmin';
+import { Rocket, Bot } from 'lucide-react';
 
 type AdminView = 
   | 'dashboard'
@@ -92,6 +93,7 @@ type AdminView =
   | 'raffle'
   | 'mystery-boxes'
   | 'rewards'
+  | 'ai-users'
   | 'about'
   | 'settings';
 
@@ -177,6 +179,7 @@ export default function Admin() {
     { id: 'raffle' as AdminView, label: 'LP Raffle', icon: Ticket },
     { id: 'mystery-boxes' as AdminView, label: 'Mystery Boxes', icon: Package },
     { id: 'rewards' as AdminView, label: 'Rewards Manager', icon: Coins },
+    { id: 'ai-users' as AdminView, label: 'AI Users', icon: Bot },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
     { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
     { id: 'settings' as AdminView, label: 'Settings', icon: Settings },
@@ -444,6 +447,8 @@ export default function Admin() {
         );
       case 'rewards':
         return <AdminRewardsManager />;
+      case 'ai-users':
+        return <AIUsersAdmin />;
       case 'about':
         return <AboutUsEditorNew />;
       case 'settings':

@@ -1,4 +1,5 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck, Gift, Bot, Sparkles } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck, Gift, Bot } from "lucide-react";
+import lumioLogo from "@/assets/lumio-ai-logo.svg";
 import { FaTrophy } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,7 +150,7 @@ export function Navbar() {
               className="hidden sm:flex items-center gap-1 h-8 sm:h-9 px-1.5 text-orange-500 hover:text-orange-600 transition-colors shrink-0"
               title="Lumio AI"
             >
-              <Sparkles className="h-4 w-4" />
+              <img src={lumioLogo} className="h-4 w-4" alt="Lumio AI" />
               <span className="text-xs font-semibold hidden md:inline">AI</span>
             </button>
             

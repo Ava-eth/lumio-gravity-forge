@@ -1,17 +1,21 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
-  Send, Sparkles, User, Zap, Plus,
+  Send, User, Zap, Plus,
   ArrowLeft, Bot, Headphones, MessageCircle, Lock,
   Menu, Settings, ChevronDown, Pencil, X,
-  Clock, ArrowLeftRight, Crown, Gift
+  Clock, Crown, Gift, Code2, Copy, Check,
+  Users, Share2, Coins, Moon, Sun, ChevronRight,
+  Shield, Key, ExternalLink, Loader2, AlertCircle, BookOpen
 } from "lucide-react";
+import lumioLogo from "@/assets/lumio-ai-logo.svg";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
+import { usePublicClient } from "wagmi";
 
-/* ─────────── Credits ─────────── */
+/* ═══════════ Credits ═══════════ */
 
 const DAILY_CREDITS = 10;
 
@@ -43,9 +47,235 @@ function deductCredit(walletAddress: string): number {
   return next;
 }
 
-/* ─────────── Types & Config ─────────── */
+/* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
 
-type Mode = "chitchat" | "support" | "agent";
+function getDeviceFingerprint(): string {
+  try {
+    const parts = [
+      navigator.userAgent,
+      navigator.language,
+      screen.width + "x" + screen.height,
+      screen.colorDepth,
+      Intl.DateTimeFormat().resolvedOptions().timeZone,
+      navigator.hardwareConcurrency || 0,
+      (navigator as unknown as Record<string, unknown>).deviceMemory || 0,
+    ];
+    let hash = 0;
+    const str = parts.join("|");
+    for (let i = 0; i < str.length; i++) {
+      hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    }
+    return "fp_" + Math.abs(hash).toString(36);
+  } catch {
+    return "fp_unknown";
+  }
+}
+
+/* ═══════════ NFT Gate Config (from Admin Panel → app_settings) ═══════════ */
+
+interface GateConfig {
+  collection_address: string;
+  collection_name: string;
+  gate_enabled: boolean;
+  gate_chat: boolean;
+  gate_api: boolean;
+}
+
+const DEFAULT_GATE: GateConfig = {
+  collection_address: '',
+  collection_name: '',
+  gate_enabled: false,
+  gate_chat: false,
+  gate_api: true,
+};
+
+async function fetchGateConfig(): Promise<GateConfig> {
+  try {
+    const { data } = await supabase
+      .from('app_settings')
+      .select('value')
+      .eq('key', 'ai_gate_collection')
+      .maybeSingle();
+    if (data?.value) return JSON.parse(data.value) as GateConfig;
+  } catch (e) {
+    console.error('Failed to fetch gate config:', e);
+  }
+  return DEFAULT_GATE;
+}
+
+/* ═══════════ NFT-Gated API Key ═══════════ */
+
+const ERC721_BALANCE_ABI = [{
+  inputs: [{ name: "owner", type: "address" }],
+  name: "balanceOf",
+  outputs: [{ name: "", type: "uint256" }],
+  stateMutability: "view",
+  type: "function",
+}] as const;
+
+function generateApiKey(wallet: string): string {
+  // Deterministic key from wallet address
+  let hash = 0;
+  const seed = wallet.toLowerCase() + "lumio_api_v1";
+  for (let i = 0; i < seed.length; i++) {
+    hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+  }
+  const hex = Math.abs(hash).toString(16).padStart(8, "0");
+  return `lm_sk_${wallet.slice(2, 10).toLowerCase()}${hex}${wallet.slice(-8).toLowerCase()}`;
+}
+
+function getStoredApiKey(wallet: string): string | null {
+  return localStorage.getItem(`lumio_api_key_${wallet.toLowerCase()}`);
+}
+
+function storeApiKey(wallet: string, key: string): void {
+  localStorage.setItem(`lumio_api_key_${wallet.toLowerCase()}`, key);
+}
+
+/* ═══════════ LUMI Rewards (Supabase-backed + localStorage cache) ═══════════ */
+
+interface AIUserStats {
+  lumi_balance: number;
+  total_prompts: number;
+  referral_count: number;
+  referral_lumi: number;
+  is_blacklisted: boolean;
+}
+
+const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
+
+function getCachedStats(wallet: string): AIUserStats {
+  try {
+    const raw = localStorage.getItem(`lumio_ai_stats_${wallet}`);
+    return raw ? { ...DEFAULT_STATS, ...JSON.parse(raw) } : DEFAULT_STATS;
+  } catch { return DEFAULT_STATS; }
+}
+
+function setCachedStats(wallet: string, stats: AIUserStats) {
+  localStorage.setItem(`lumio_ai_stats_${wallet}`, JSON.stringify(stats));
+}
+
+async function syncStatsToSupabase(wallet: string, stats: AIUserStats, fingerprint: string): Promise<void> {
+  try {
+    await supabase.from("ai_user_stats").upsert({
+      wallet_address: wallet.toLowerCase(),
+      lumi_balance: stats.lumi_balance,
+      total_prompts: stats.total_prompts,
+      referral_count: stats.referral_count,
+      referral_lumi: stats.referral_lumi,
+      is_blacklisted: stats.is_blacklisted,
+      device_fingerprint: fingerprint,
+      last_active: new Date().toISOString(),
+    }, { onConflict: "wallet_address" });
+  } catch { /* silent — localStorage is the fallback */ }
+}
+
+async function fetchStatsFromSupabase(wallet: string): Promise<AIUserStats | null> {
+  try {
+    const { data } = await supabase
+      .from("ai_user_stats")
+      .select("lumi_balance, total_prompts, referral_count, referral_lumi, is_blacklisted")
+      .eq("wallet_address", wallet.toLowerCase())
+      .maybeSingle();
+    return data ? { ...DEFAULT_STATS, ...data } : null;
+  } catch { return null; }
+}
+
+function calculateLumiReward(content: string): number {
+  const len = content.length;
+  if (len < 50) return 0;
+  if (len < 200) return Math.round((Math.random() * 0.05 + 0.01) * 100) / 100;
+  if (len < 500) return Math.round((Math.random() * 0.2 + 0.05) * 100) / 100;
+  return Math.round((Math.random() * 0.8 + 0.2) * 100) / 100;
+}
+
+/* ═══════════ Referrals (sybil-safe) ═══════════ */
+
+function getReferralCode(walletAddress: string): string {
+  return walletAddress.slice(2, 10).toLowerCase();
+}
+
+async function checkAndRecordReferral(wallet: string, fingerprint: string): Promise<void> {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const refCode = params.get("ref");
+    if (!refCode || refCode === getReferralCode(wallet)) return;
+
+    const claimedKey = `lumio_ref_claimed_${wallet}`;
+    if (localStorage.getItem(claimedKey)) return;
+
+    // Sybil check: has this device already claimed a referral under another wallet?
+    const fpClaimedKey = `lumio_ref_fp_${fingerprint}`;
+    const previousWallet = localStorage.getItem(fpClaimedKey);
+    if (previousWallet && previousWallet.toLowerCase() !== wallet.toLowerCase()) {
+      // Same device, different wallet — flag as sybil
+      console.warn("[Sybil] Duplicate device referral detected", { wallet, previousWallet, fingerprint });
+      await supabase.from("ai_sybil_flags").insert({
+        flagged_wallet: wallet.toLowerCase(),
+        related_wallet: previousWallet.toLowerCase(),
+        device_fingerprint: fingerprint,
+        reason: "same_device_multiple_referrals",
+        flagged_at: new Date().toISOString(),
+      }).then(() => {});
+      return; // Block the referral
+    }
+
+    // Record referral
+    localStorage.setItem(claimedKey, refCode);
+    localStorage.setItem(fpClaimedKey, wallet.toLowerCase());
+
+    // Credit the referrer via Supabase
+    const { data: referrer } = await supabase
+      .from("ai_user_stats")
+      .select("wallet_address, lumi_balance, referral_count, referral_lumi")
+      .ilike("wallet_address", `%${refCode}%`)
+      .maybeSingle();
+
+    if (referrer) {
+      await supabase.from("ai_user_stats").update({
+        lumi_balance: (referrer.lumi_balance || 0) + 1,
+        referral_count: (referrer.referral_count || 0) + 1,
+        referral_lumi: (referrer.referral_lumi || 0) + 1,
+      }).eq("wallet_address", referrer.wallet_address);
+    }
+  } catch { /* silent */ }
+}
+
+/* ═══════════ Chat History (localStorage) ═══════════ */
+
+interface SavedChat {
+  id: string;
+  title: string;
+  messages: ChatMessage[];
+  mode: Mode;
+  createdAt: number;
+  updatedAt: number;
+}
+
+function getChatHistory(walletAddress: string): SavedChat[] {
+  try {
+    const raw = localStorage.getItem(`lumio_ai_history_${walletAddress}`);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveChatHistory(walletAddress: string, chats: SavedChat[]) {
+  localStorage.setItem(`lumio_ai_history_${walletAddress}`, JSON.stringify(chats.slice(0, 50)));
+}
+
+function generateChatTitle(messages: ChatMessage[]): string {
+  const firstUser = messages.find((m) => m.role === "user");
+  if (!firstUser) return "New Chat";
+  const text = firstUser.content.slice(0, 60);
+  return text.length < firstUser.content.length ? text + "..." : text;
+}
+
+/* ═══════════ Types ═══════════ */
+
+type Mode = "support" | "agent";
+type SidebarView = "main" | "history" | "earn" | "settings" | "developer";
 
 interface ChatMessage {
   id: string;
@@ -53,35 +283,26 @@ interface ChatMessage {
   content: string;
 }
 
-const MODE_CONFIG: Record<
-  Mode,
-  { label: string; icon: React.ElementType; description: string; available: boolean }
-> = {
-  chitchat: { label: "Chitchat", icon: MessageCircle, description: "Casual conversation", available: true },
+const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; description: string; available: boolean }> = {
   support: { label: "Support", icon: Headphones, description: "Platform help & guides", available: true },
-  agent: { label: "Agent", icon: Bot, description: "Autonomous actions", available: false },
+  agent: { label: "Market Agent", icon: Bot, description: "Smart market insights", available: true },
 };
 
 const QUICK_ACTIONS = [
-  { label: "Browse Collections", emoji: "🎨", prompt: "What are the most popular NFT collections on Lumio right now?" },
-  { label: "Mint an NFT", emoji: "🚀", prompt: "How do I create and mint an NFT on Lumio?" },
-  { label: "Check Portfolio", emoji: "📊", prompt: "How do I view and manage my NFT portfolio?" },
-  { label: "Top Traders", emoji: "🏆", prompt: "Tell me about the top traders and leaderboard on Lumio" },
-  { label: "List for Sale", emoji: "💰", prompt: "How do I list my NFT for sale on the Lumio Marketplace?" },
-  { label: "Earn Points", emoji: "🎮", prompt: "How can I earn Lumio Points through games and staking?" },
+  { label: "Browse Collections", prompt: "What are the most popular NFT collections on Lumio right now?" },
+  { label: "Mint an NFT", prompt: "How do I create and mint an NFT on Lumio?" },
+  { label: "Check Portfolio", prompt: "How do I view and manage my NFT portfolio?" },
+  { label: "Top Traders", prompt: "Tell me about the top traders and leaderboard on Lumio" },
+  { label: "List for Sale", prompt: "How do I list my NFT for sale on the Lumio Marketplace?" },
+  { label: "Earn Points", prompt: "How can I earn Lumio Points through games and staking?" },
 ];
 
-/* ─────────── Simple Markdown (no external dep) ─────────── */
+/* ═══════════ Simple Markdown ═══════════ */
 
 function SimpleMarkdown({ content, className }: { content: string; className?: string }) {
   const html = content
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(
-      /\[([^\]]+)\]\(([^)]+)\)/g,
-      '<a href="$2" target="_blank" rel="noopener noreferrer" class="underline text-orange-600 hover:text-orange-700">$1</a>'
-    )
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer" class="underline text-orange-600 hover:text-orange-700">$1</a>')
     .replace(/`([^`]+)`/g, '<code class="bg-orange-50 text-orange-700 px-1 py-0.5 rounded text-[13px]">$1</code>')
     .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
     .replace(/\*(.*?)\*/g, "<em>$1</em>")
@@ -99,19 +320,41 @@ function SimpleMarkdown({ content, className }: { content: string; className?: s
   );
 }
 
-/* ─────────── Component ─────────── */
+/* ═══════════ Component ═══════════ */
 
 export default function LumioAI() {
   const { isConnected, user } = useWallet();
   const navigate = useNavigate();
+  const publicClient = usePublicClient();
 
-  const [mode, setMode] = useState<Mode>("chitchat");
+  const [mode, setMode] = useState<Mode>("support");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [credits, setCredits] = useState(DAILY_CREDITS);
   const [showModeMenu, setShowModeMenu] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarView, setSidebarView] = useState<SidebarView>("main");
+  const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [copiedApi, setCopiedApi] = useState(false);
+  const [userStats, setUserStats] = useState<AIUserStats>(DEFAULT_STATS);
+  const [copiedReferral, setCopiedReferral] = useState(false);
+  const [lastReward, setLastReward] = useState<number | null>(null);
+  const [isBlacklisted, setIsBlacklisted] = useState(false);
+  const fingerprint = useRef(getDeviceFingerprint());
+
+  // NFT-gated API key state
+  const [nftCheckLoading, setNftCheckLoading] = useState(false);
+  const [hasGenesisNft, setHasGenesisNft] = useState(false);
+  const [nftChecked, setNftChecked] = useState(false);
+  const [apiKey, setApiKey] = useState<string | null>(null);
+  const [showApiDocs, setShowApiDocs] = useState(false);
+
+  // Admin-controlled gate config (from app_settings)
+  const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
+  const [gateLoaded, setGateLoaded] = useState(false);
+  const [chatGated, setChatGated] = useState(false); // true when user needs NFT for chat but doesn't hold one
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -119,25 +362,150 @@ export default function LumioAI() {
 
   const hasConversation = messages.length > 0;
   const displayName = user?.display_name || user?.wallet_address?.slice(0, 6) || "there";
+  const walletAddr = user?.wallet_address || "";
 
-  /* Effects */
+  /* ── Effects ── */
   useEffect(() => {
-    if (user?.wallet_address) setCredits(getCredits(user.wallet_address));
-  }, [user?.wallet_address]);
+    if (!walletAddr) return;
+    setCredits(getCredits(walletAddr));
+    setChatHistory(getChatHistory(walletAddr));
+
+    // Load stats: try Supabase first, fall back to localStorage cache
+    const loadStats = async () => {
+      const remote = await fetchStatsFromSupabase(walletAddr);
+      if (remote) {
+        setUserStats(remote);
+        setCachedStats(walletAddr, remote);
+        if (remote.is_blacklisted) setIsBlacklisted(true);
+      } else {
+        const cached = getCachedStats(walletAddr);
+        setUserStats(cached);
+        // First visit — create record
+        syncStatsToSupabase(walletAddr, cached, fingerprint.current);
+      }
+    };
+    loadStats();
+    checkAndRecordReferral(walletAddr, fingerprint.current);
+  }, [walletAddr]);
+
+  // NFT gate check — restore stored key if already generated
+  useEffect(() => {
+    if (!walletAddr) return;
+    const stored = getStoredApiKey(walletAddr);
+    if (stored) {
+      setApiKey(stored);
+      setHasGenesisNft(true);
+      setNftChecked(true);
+    }
+  }, [walletAddr]);
+
+  // Load admin-configured gate settings on mount
+  useEffect(() => {
+    const loadGate = async () => {
+      const config = await fetchGateConfig();
+      setGateConfig(config);
+      setGateLoaded(true);
+    };
+    loadGate();
+  }, []);
+
+  // Auto-check NFT ownership when gate is loaded + wallet is connected + gate requires chat access
+  useEffect(() => {
+    if (!gateLoaded || !walletAddr || !publicClient) return;
+    if (!gateConfig.gate_enabled || !gateConfig.collection_address) {
+      setChatGated(false);
+      return;
+    }
+    if (gateConfig.gate_chat) {
+      // Auto-check NFT for chat gating
+      const checkChat = async () => {
+        try {
+          const balance = await publicClient.readContract({
+            address: gateConfig.collection_address as `0x${string}`,
+            abi: ERC721_BALANCE_ABI,
+            functionName: "balanceOf",
+            args: [walletAddr as `0x${string}`],
+          });
+          const holds = BigInt(balance) > 0n;
+          setChatGated(!holds); // gated = doesn't hold the NFT
+          if (holds) setHasGenesisNft(true);
+        } catch (e) {
+          console.error("Chat gate NFT check failed:", e);
+          setChatGated(false); // on error, don't gate (fail open)
+        }
+      };
+      checkChat();
+    }
+  }, [gateLoaded, walletAddr, publicClient, gateConfig]);
+
+  const checkNftEligibility = async () => {
+    if (!walletAddr || !publicClient || !gateConfig.collection_address) return;
+    setNftCheckLoading(true);
+    try {
+      const balance = await publicClient.readContract({
+        address: gateConfig.collection_address as `0x${string}`,
+        abi: ERC721_BALANCE_ABI,
+        functionName: "balanceOf",
+        args: [walletAddr as `0x${string}`],
+      });
+      const holds = BigInt(balance) > 0n;
+      setHasGenesisNft(holds);
+      setNftChecked(true);
+      if (holds) {
+        const stored = getStoredApiKey(walletAddr);
+        if (stored) setApiKey(stored);
+      }
+    } catch (e) {
+      console.error("NFT check failed:", e);
+      setNftChecked(true);
+      setHasGenesisNft(false);
+    } finally {
+      setNftCheckLoading(false);
+    }
+  };
+
+  const handleGenerateApiKey = () => {
+    if (!walletAddr) return;
+    // If gate is enabled + API-gated, require NFT. Otherwise allow freely.
+    if (gateConfig.gate_enabled && gateConfig.gate_api && !hasGenesisNft) return;
+    const key = generateApiKey(walletAddr);
+    storeApiKey(walletAddr, key);
+    setApiKey(key);
+  };
+
+  // Auto-save chat when messages change
+  useEffect(() => {
+    if (!walletAddr || messages.length === 0) return;
+
+    const title = generateChatTitle(messages);
+    const now = Date.now();
+
+    setChatHistory((prev) => {
+      let updated: SavedChat[];
+      if (activeChatId) {
+        updated = prev.map((c) =>
+          c.id === activeChatId ? { ...c, title, messages, mode, updatedAt: now } : c
+        );
+      } else {
+        const newId = crypto.randomUUID();
+        setActiveChatId(newId);
+        updated = [{ id: newId, title, messages, mode, createdAt: now, updatedAt: now }, ...prev];
+      }
+      saveChatHistory(walletAddr, updated);
+      return updated;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
 
   const scrollToBottom = useCallback(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
 
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages, scrollToBottom]);
+  useEffect(() => { scrollToBottom(); }, [messages, scrollToBottom]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) {
-        setShowModeMenu(false);
-      }
+      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) setShowModeMenu(false);
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -148,7 +516,7 @@ export default function LumioAI() {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-orange-500 px-4 text-center">
         <div className="h-20 w-20 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-6">
-          <Sparkles className="h-10 w-10 text-white" />
+          <img src={lumioLogo} className="h-10 w-10" alt="Lumio AI" />
         </div>
         <h1 className="text-3xl font-bold text-white mb-2">Lumio AI</h1>
         <p className="text-white/80 text-lg mb-1">Your intelligent marketplace co-pilot</p>
@@ -156,16 +524,9 @@ export default function LumioAI() {
           Connect your wallet to access Lumio AI. You&apos;ll receive{" "}
           <strong className="text-white">10 free credits daily</strong> during the beta.
         </p>
-        <WalletSwitcher
-          variant="secondary"
-          size="lg"
-          className="bg-white text-orange-500 hover:bg-white/90 font-semibold px-8 mb-4"
-        />
-        <button
-          onClick={() => navigate(-1)}
-          className="text-white/50 text-sm hover:text-white transition-colors"
-        >
-          ← Go back
+        <WalletSwitcher variant="secondary" size="lg" className="bg-white text-orange-500 hover:bg-white/90 font-semibold px-8 mb-4" />
+        <button onClick={() => navigate(-1)} className="text-white/50 text-sm hover:text-white transition-colors">
+          Go back
         </button>
       </div>
     );
@@ -174,64 +535,96 @@ export default function LumioAI() {
   /* ── Handlers ── */
   const sendMessage = async (content?: string) => {
     const trimmed = (content || input).trim();
-    if (!trimmed || isLoading || credits <= 0) return;
+    if (!trimmed || isLoading || credits <= 0 || isBlacklisted || chatGated) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: trimmed };
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setIsLoading(true);
 
-    const newCredits = deductCredit(user?.wallet_address || "");
+    const newCredits = deductCredit(walletAddr);
     setCredits(newCredits);
 
     try {
-      const history = [...messages, userMsg]
-        .slice(-12)
-        .map((m) => ({ role: m.role, content: m.content }));
-
-      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", {
-        body: { messages: history, mode },
-      });
-
+      const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
+      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode } });
       if (error) throw error;
+      const reply = data.reply || "Hmm, I couldn't process that. Try again?";
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: reply }]);
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: data.reply || "Hmm, I couldn't process that. Try again?",
-        },
-      ]);
+      // Award LUMI for meaningful responses
+      const reward = calculateLumiReward(reply);
+      if (reward > 0 && walletAddr) {
+        const updated: AIUserStats = {
+          ...userStats,
+          lumi_balance: Math.round((userStats.lumi_balance + reward) * 100) / 100,
+          total_prompts: userStats.total_prompts + 1,
+        };
+        setUserStats(updated);
+        setCachedStats(walletAddr, updated);
+        syncStatsToSupabase(walletAddr, updated, fingerprint.current);
+        setLastReward(reward);
+        setTimeout(() => setLastReward(null), 3000);
+      } else if (walletAddr) {
+        const updated = { ...userStats, total_prompts: userStats.total_prompts + 1 };
+        setUserStats(updated);
+        setCachedStats(walletAddr, updated);
+        syncStatsToSupabase(walletAddr, updated, fingerprint.current);
+      }
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: "Oops! Something went wrong. Please try again. 🔧",
-        },
-      ]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "Something went wrong. Please try again." }]);
     } finally {
       setIsLoading(false);
     }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      sendMessage();
-    }
+    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   };
 
   const startNewChat = () => {
     setMessages([]);
+    setActiveChatId(null);
     setInput("");
+    setSidebarView("main");
     setTimeout(() => inputRef.current?.focus(), 50);
   };
 
-  /* ── Shared render helpers (NOT components — plain JSX to preserve refs/focus) ── */
+  const loadChat = (chat: SavedChat) => {
+    setMessages(chat.messages);
+    setMode(chat.mode);
+    setActiveChatId(chat.id);
+    setSidebarView("main");
+    setSidebarOpen(false);
+  };
 
+  const deleteChat = (chatId: string) => {
+    const updated = chatHistory.filter((c) => c.id !== chatId);
+    setChatHistory(updated);
+    saveChatHistory(walletAddr, updated);
+    if (activeChatId === chatId) startNewChat();
+  };
+
+  const copyApiKey = () => {
+    if (!apiKey) return;
+    navigator.clipboard.writeText(apiKey);
+    setCopiedApi(true);
+    setTimeout(() => setCopiedApi(false), 2000);
+  };
+
+  const copyReferralLink = () => {
+    const link = `https://lumio.markets/lumio-ai?ref=${getReferralCode(walletAddr)}`;
+    navigator.clipboard.writeText(link);
+    setCopiedReferral(true);
+    setTimeout(() => setCopiedReferral(false), 2000);
+  };
+
+  const openSidebar = (view: SidebarView) => {
+    setSidebarView(view);
+    setSidebarOpen(true);
+  };
+
+  /* ── Mode selector ── */
   const CurrentModeIcon = MODE_CONFIG[mode].icon;
 
   const renderModeSelector = () => (
@@ -244,24 +637,16 @@ export default function LumioAI() {
         <span className="hidden sm:inline">{MODE_CONFIG[mode].label}</span>
         <ChevronDown className={cn("h-3 w-3 transition-transform", showModeMenu && "rotate-180")} />
       </button>
-
       {showModeMenu && (
         <div className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-lg border border-gray-200 py-1.5 min-w-[200px] z-50">
           {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => (
             <button
               key={key}
               disabled={!cfg.available}
-              onClick={() => {
-                if (cfg.available) {
-                  setMode(key);
-                  setShowModeMenu(false);
-                }
-              }}
+              onClick={() => { if (cfg.available) { setMode(key); setShowModeMenu(false); } }}
               className={cn(
                 "w-full text-left px-3 py-2 flex items-center gap-3 text-sm transition-colors",
-                cfg.available
-                  ? "hover:bg-orange-50 text-gray-700"
-                  : "opacity-50 cursor-not-allowed text-gray-400",
+                cfg.available ? "hover:bg-orange-50 text-gray-700" : "opacity-50 cursor-not-allowed text-gray-400",
                 mode === key && cfg.available && "bg-orange-50 text-orange-600"
               )}
             >
@@ -270,11 +655,7 @@ export default function LumioAI() {
                 <div className="font-medium">{cfg.label}</div>
                 <div className="text-xs text-gray-400">{cfg.description}</div>
               </div>
-              {!cfg.available && (
-                <span className="text-[10px] bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 shrink-0">
-                  Soon
-                </span>
-              )}
+              {!cfg.available && <span className="text-[10px] bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 shrink-0">Soon</span>}
             </button>
           ))}
         </div>
@@ -282,30 +663,42 @@ export default function LumioAI() {
     </div>
   );
 
+  /* ── Input bar ── */
   const renderInputBar = (landing: boolean) => {
+    if (isBlacklisted) {
+      return (
+        <div className={cn("flex items-center gap-3 rounded-3xl px-5 py-4 border", landing ? "bg-white border-red-200/60 shadow-sm" : "bg-white border-red-200 shadow-sm")}>
+          <Shield className="h-4 w-4 text-red-400 shrink-0" />
+          <span className="text-red-500 text-sm">Your account has been restricted. Contact team@lumio.markets for assistance.</span>
+        </div>
+      );
+    }
+    if (chatGated && gateConfig.gate_enabled && gateConfig.gate_chat) {
+      return (
+        <div className={cn("flex items-center gap-3 rounded-3xl px-5 py-4 border", landing ? "bg-white border-orange-200/60 shadow-sm" : "bg-white border-orange-200 shadow-sm")}>
+          <Lock className="h-4 w-4 text-orange-400 shrink-0" />
+          <div className="flex-1">
+            <span className="text-orange-600 text-sm font-medium">NFT Required</span>
+            <p className="text-orange-500/70 text-xs mt-0.5">
+              Hold a <strong>{gateConfig.collection_name || "required collection"}</strong> NFT to access Lumio AI chat.
+              {gateConfig.collection_address && (
+                <a href={`https://explorer.gravity.xyz/token/${gateConfig.collection_address}`} target="_blank" rel="noopener noreferrer" className="underline ml-1 hover:text-orange-600">View collection</a>
+              )}
+            </p>
+          </div>
+        </div>
+      );
+    }
     if (credits === 0) {
       return (
-        <div
-          className={cn(
-            "flex items-center gap-3 rounded-3xl px-5 py-4 border",
-            landing ? "bg-white border-orange-200/60 shadow-sm" : "bg-white border-gray-200 shadow-sm"
-          )}
-        >
+        <div className={cn("flex items-center gap-3 rounded-3xl px-5 py-4 border", landing ? "bg-white border-orange-200/60 shadow-sm" : "bg-white border-gray-200 shadow-sm")}>
           <Lock className="h-4 w-4 text-gray-400 shrink-0" />
           <span className="text-gray-400 text-sm">Credits exhausted — resets daily at midnight</span>
         </div>
       );
     }
-
     return (
-      <div
-        className={cn(
-          "rounded-3xl border overflow-hidden transition-all",
-          landing
-            ? "bg-white border-orange-200/60 shadow-sm focus-within:shadow-md focus-within:border-orange-300"
-            : "bg-white border-gray-200 shadow-sm focus-within:shadow-md focus-within:border-orange-300"
-        )}
-      >
+      <div className={cn("rounded-3xl border overflow-hidden transition-all", landing ? "bg-white border-orange-200/60 shadow-sm focus-within:shadow-md focus-within:border-orange-300" : "bg-white border-gray-200 shadow-sm focus-within:shadow-md focus-within:border-orange-300")}>
         <div className={cn("px-5", landing ? "pt-5 pb-2" : "pt-4 pb-1.5")}>
           <textarea
             ref={inputRef}
@@ -315,24 +708,13 @@ export default function LumioAI() {
             placeholder="Ask Lumio AI..."
             disabled={isLoading}
             rows={1}
-            className={cn(
-              "w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50",
-              landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]"
-            )}
-            onInput={(e) => {
-              const t = e.target as HTMLTextAreaElement;
-              t.style.height = "auto";
-              t.style.height = Math.min(t.scrollHeight, landing ? 120 : 100) + "px";
-            }}
+            className={cn("w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50", landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]")}
+            onInput={(e) => { const t = e.target as HTMLTextAreaElement; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, landing ? 120 : 100) + "px"; }}
           />
         </div>
         <div className="flex items-center justify-between px-3 pb-3">
           <div className="flex items-center gap-1.5">
-            <button
-              className="h-8 w-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
-              title="Attach (coming soon)"
-              disabled
-            >
+            <button className="h-8 w-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors" title="Attach (coming soon)" disabled>
               <Plus className="h-4 w-4 text-gray-400" />
             </button>
             {renderModeSelector()}
@@ -340,12 +722,7 @@ export default function LumioAI() {
           <button
             onClick={() => sendMessage()}
             disabled={!input.trim() || isLoading}
-            className={cn(
-              "h-9 w-9 rounded-full flex items-center justify-center transition-all shrink-0",
-              input.trim() && !isLoading
-                ? "bg-orange-500 text-white hover:bg-orange-600 shadow-sm"
-                : "bg-gray-100 text-gray-400 cursor-not-allowed"
-            )}
+            className={cn("h-9 w-9 rounded-full flex items-center justify-center transition-all shrink-0", input.trim() && !isLoading ? "bg-orange-500 text-white hover:bg-orange-600 shadow-sm" : "bg-gray-100 text-gray-400 cursor-not-allowed")}
           >
             <Send className="h-4 w-4" />
           </button>
@@ -354,164 +731,658 @@ export default function LumioAI() {
     );
   };
 
-  /* ── Render ── */
-  return (
-    <div className="min-h-screen bg-orange-50 flex relative">
-      {/* ── Sidebar overlay (mobile) ── */}
-      {sidebarOpen && (
-        <div
-          className="fixed inset-0 bg-black/30 z-40 md:hidden"
-          onClick={() => setSidebarOpen(false)}
-        />
-      )}
+  /* ── Sidebar content panels ── */
 
-      {/* ── Sidebar ── */}
+  const renderSidebarHistory = () => (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
+        <button onClick={() => setSidebarView("main")} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center"><ArrowLeft className="h-4 w-4 text-gray-500" /></button>
+        <span className="font-semibold text-gray-800 text-sm">Chat History</span>
+      </div>
+      <div className="flex-1 overflow-y-auto">
+        {chatHistory.length === 0 ? (
+          <div className="px-4 py-8 text-center">
+            <Clock className="h-8 w-8 text-gray-300 mx-auto mb-2" />
+            <p className="text-gray-400 text-sm">No conversations yet</p>
+            <p className="text-gray-300 text-xs mt-1">Start chatting and your history will appear here</p>
+          </div>
+        ) : (
+          <div className="py-2">
+            {chatHistory.map((chat) => (
+              <div
+                key={chat.id}
+                className={cn("group flex items-center gap-2 px-4 py-2.5 hover:bg-gray-50 cursor-pointer transition-colors", activeChatId === chat.id && "bg-orange-50")}
+              >
+                <button onClick={() => loadChat(chat)} className="flex-1 min-w-0 text-left">
+                  <p className={cn("text-sm truncate", activeChatId === chat.id ? "text-orange-600 font-medium" : "text-gray-700")}>{chat.title}</p>
+                  <p className="text-[11px] text-gray-400 mt-0.5">{new Date(chat.updatedAt).toLocaleDateString()}</p>
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); deleteChat(chat.id); }}
+                  className="h-6 w-6 rounded hover:bg-gray-200 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity shrink-0"
+                >
+                  <X className="h-3 w-3 text-gray-400" />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderSidebarEarn = () => (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
+        <button onClick={() => setSidebarView("main")} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center"><ArrowLeft className="h-4 w-4 text-gray-500" /></button>
+        <span className="font-semibold text-gray-800 text-sm">Earn LUMI</span>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        {/* LUMI Balance */}
+        <div className="p-4 rounded-xl bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200/60">
+          <p className="text-xs text-orange-600/70 uppercase tracking-wider font-semibold mb-1">Your Balance</p>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-gray-800">{userStats.lumi_balance.toFixed(2)}</span>
+            <span className="text-sm font-semibold text-orange-500">LUMI</span>
+          </div>
+          <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+            Earn LUMI tokens by using Lumio AI. Each meaningful prompt earns 0.01 – 1 LUMI based on quality.
+          </p>
+        </div>
+
+        {/* How it works */}
+        <div>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">How You Earn</p>
+          <div className="space-y-2">
+            <div className="p-3 rounded-xl border border-gray-100">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <MessageCircle className="h-4 w-4 text-orange-500" />
+                  <span className="text-sm font-medium text-gray-800">Use Lumio AI</span>
+                </div>
+                <span className="text-xs font-semibold text-orange-500">0.01–1 LUMI</span>
+              </div>
+              <p className="text-xs text-gray-400 ml-6">Every meaningful prompt earns LUMI tokens automatically.</p>
+            </div>
+            <div className="p-3 rounded-xl border border-gray-100">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4 text-orange-500" />
+                  <span className="text-sm font-medium text-gray-800">Refer a Friend</span>
+                </div>
+                <span className="text-xs font-semibold text-orange-500">+1 LUMI</span>
+              </div>
+              <p className="text-xs text-gray-400 ml-6">Share your link. Earn 1 LUMI when they connect their wallet.</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Referral Section */}
+        <div>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Your Referral Link</p>
+          <div className="flex items-center gap-2 p-3 rounded-xl border border-gray-100 bg-gray-50">
+            <Share2 className="h-4 w-4 text-gray-400 shrink-0" />
+            <code className="flex-1 text-xs text-gray-600 font-mono truncate">lumio.markets/lumio-ai?ref={getReferralCode(walletAddr)}</code>
+            <button onClick={copyReferralLink} className="h-7 w-7 rounded hover:bg-gray-200 flex items-center justify-center transition-colors shrink-0">
+              {copiedReferral ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5 text-gray-400" />}
+            </button>
+          </div>
+          <div className="flex items-center justify-between mt-2.5 px-1">
+            <div className="text-center">
+              <p className="text-lg font-bold text-gray-800">{userStats.referral_count}</p>
+              <p className="text-[11px] text-gray-400">Referrals</p>
+            </div>
+            <div className="h-6 w-px bg-gray-200" />
+            <div className="text-center">
+              <p className="text-lg font-bold text-gray-800">{userStats.referral_lumi}</p>
+              <p className="text-[11px] text-gray-400">LUMI Earned</p>
+            </div>
+            <div className="h-6 w-px bg-gray-200" />
+            <div className="text-center">
+              <p className="text-lg font-bold text-gray-800">{credits}</p>
+              <p className="text-[11px] text-gray-400">Credits Left</p>
+            </div>
+          </div>
+        </div>
+
+        <p className="text-[11px] text-gray-300 text-center pt-1">LUMI token distribution details coming soon</p>
+      </div>
+    </div>
+  );
+
+  const renderSidebarSettings = () => (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
+        <button onClick={() => setSidebarView("main")} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center"><ArrowLeft className="h-4 w-4 text-gray-500" /></button>
+        <span className="font-semibold text-gray-800 text-sm">Settings</span>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+        {/* App mode */}
+        <div>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Appearance</p>
+          <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100">
+            <div className="flex items-center gap-2">
+              <Sun className="h-4 w-4 text-gray-500" />
+              <span className="text-sm text-gray-700">Theme</span>
+            </div>
+            <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
+              <button className="px-2.5 py-1 rounded-md bg-white text-xs font-medium text-gray-700 shadow-sm">Light</button>
+              <button className="px-2.5 py-1 rounded-md text-xs text-gray-400 hover:text-gray-600"><Moon className="h-3 w-3" /></button>
+            </div>
+          </div>
+        </div>
+
+        {/* Mode preference */}
+        <div>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Default Mode</p>
+          <div className="space-y-1.5">
+            {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => (
+              <button
+                key={key}
+                disabled={!cfg.available}
+                onClick={() => cfg.available && setMode(key)}
+                className={cn(
+                  "w-full flex items-center gap-2.5 p-3 rounded-xl border text-sm transition-colors text-left",
+                  mode === key ? "border-orange-300 bg-orange-50 text-orange-600" : "border-gray-100 text-gray-600 hover:border-gray-200",
+                  !cfg.available && "opacity-50 cursor-not-allowed"
+                )}
+              >
+                <cfg.icon className="h-4 w-4 shrink-0" />
+                <div className="flex-1">
+                  <span className="font-medium">{cfg.label}</span>
+                  <span className="text-xs text-gray-400 ml-1.5">{cfg.description}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Lumio link */}
+        <div>
+          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Platform</p>
+          <button
+            onClick={() => navigate("/")}
+            className="w-full flex items-center justify-between p-3 rounded-xl border border-gray-100 hover:border-orange-200 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <ExternalLink className="h-4 w-4 text-orange-500" />
+              <span className="text-sm text-gray-700">Go to Lumio Marketplace</span>
+            </div>
+            <ChevronRight className="h-4 w-4 text-gray-300" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderSidebarDeveloper = () => (
+    <div className="flex flex-col h-full">
+      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
+        <button onClick={() => { setSidebarView("main"); setShowApiDocs(false); }} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center"><ArrowLeft className="h-4 w-4 text-gray-500" /></button>
+        <span className="font-semibold text-gray-800 text-sm">{showApiDocs ? "API Documentation" : "Developer"}</span>
+      </div>
+      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
+
+        {showApiDocs ? (
+          /* ───── Full API Documentation ───── */
+          <>
+            <button onClick={() => setShowApiDocs(false)} className="flex items-center gap-1.5 text-xs text-orange-500 hover:text-orange-600 mb-1">
+              <ArrowLeft className="h-3 w-3" /> Back to Developer
+            </button>
+
+            {/* Base URL */}
+            <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Base URL</p>
+              <code className="text-xs font-mono text-gray-700 break-all">https://lumio.markets/functions/v1</code>
+            </div>
+
+            {/* Authentication */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Authentication</p>
+              <p className="text-xs text-gray-500 mb-3">All requests require your API key in the Authorization header.</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`Authorization: Bearer lm_sk_your_key_here
+Content-Type: application/json`}</pre>
+              </div>
+            </div>
+
+            {/* POST /v1/chat */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">POST</span>
+                <code className="text-xs font-mono text-gray-700">/lumio-ai-chat</code>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">Send a message and receive an AI-powered response. Supports conversation history for multi-turn chats.</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Request Body</p>
+              <div className="bg-gray-900 rounded-lg p-3 mb-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
+  "messages": [
+    {
+      "role": "user",
+      "content": "What are the top NFT collections?"
+    }
+  ],
+  "mode": "agent"
+}`}</pre>
+              </div>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Response</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
+  "choices": [
+    {
+      "message": {
+        "role": "assistant",
+        "content": "Here are the top..."
+      }
+    }
+  ]
+}`}</pre>
+              </div>
+            </div>
+
+            {/* GET /v1/market/stats */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">GET</span>
+                <code className="text-xs font-mono text-gray-700">/v1/market/stats</code>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">Retrieve aggregated marketplace statistics including floor prices, volume, and holder counts.</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Query Parameters</p>
+              <div className="space-y-1 mb-3">
+                <div className="flex gap-2 text-xs">
+                  <code className="font-mono text-orange-600 shrink-0">collection</code>
+                  <span className="text-gray-400">- Contract address (optional, omit for all)</span>
+                </div>
+              </div>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Response</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
+  "floorPrice": "0.15",
+  "totalVolume": "245.8",
+  "holders": 1432,
+  "listed": 89
+}`}</pre>
+              </div>
+            </div>
+
+            {/* GET /v1/portfolio */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">GET</span>
+                <code className="text-xs font-mono text-gray-700">/v1/portfolio/{"{wallet}"}</code>
+              </div>
+              <p className="text-xs text-gray-500 mb-3">Fetch a portfolio breakdown for any wallet address on Gravity chain.</p>
+              <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Response</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`{
+  "wallet": "0xabc...",
+  "totalNfts": 24,
+  "estimatedValue": "4.2",
+  "collections": [
+    { "name": "...", "count": 3 }
+  ]
+}`}</pre>
+              </div>
+            </div>
+
+            {/* Quick Start (cURL) */}
+            <div className="p-4 rounded-xl border border-orange-200 bg-orange-50/30">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Quick Start (cURL)</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`curl -X POST \\
+  https://lumio.markets/functions/v1/lumio-ai-chat \\
+  -H "Authorization: Bearer YOUR_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"messages":[{"role":"user","content":"Hello"}],"mode":"agent"}'`}</pre>
+              </div>
+            </div>
+
+            {/* JavaScript Example */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">JavaScript / TypeScript</p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`const response = await fetch(
+  "https://lumio.markets/functions/v1/lumio-ai-chat",
+  {
+    method: "POST",
+    headers: {
+      "Authorization": "Bearer " + API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messages: [
+        { role: "user", content: "Top collections?" }
+      ],
+      mode: "agent",
+    }),
+  }
+);
+const data = await response.json();
+console.log(data.choices[0].message.content);`}</pre>
+              </div>
+            </div>
+
+            {/* Rate Limits */}
+            <div className="p-4 rounded-xl border border-gray-100">
+              <p className="font-semibold text-gray-800 text-sm mb-2">Rate Limits & Errors</p>
+              <div className="space-y-2 text-xs text-gray-500">
+                <div className="flex items-start gap-2">
+                  <span className="font-mono text-orange-500 shrink-0">60 req/min</span>
+                  <span>per API key. Exceeding returns <code className="bg-gray-100 px-1 rounded">429 Too Many Requests</code></span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="font-mono text-red-400 shrink-0">401</span>
+                  <span>Missing or invalid API key</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="font-mono text-red-400 shrink-0">403</span>
+                  <span>API key revoked or NFT no longer held</span>
+                </div>
+                <div className="flex items-start gap-2">
+                  <span className="font-mono text-red-400 shrink-0">500</span>
+                  <span>Internal server error — retry with exponential backoff</span>
+                </div>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-gray-300 text-center pb-2">
+              Open source — contributions welcome on GitHub
+            </p>
+          </>
+        ) : (
+          /* ───── Developer Main View ───── */
+          <>
+            {/* API overview */}
+            <div className="p-4 rounded-xl bg-gray-50 border border-gray-100">
+              <div className="flex items-center gap-2 mb-2">
+                <Code2 className="h-4 w-4 text-orange-500" />
+                <span className="font-semibold text-gray-800 text-sm">Lumio AI API</span>
+              </div>
+              <p className="text-xs text-gray-500 leading-relaxed">
+                Access Lumio AI programmatically. Build bots, integrations, and tools on top of the marketplace intelligence layer.
+              </p>
+            </div>
+
+            {/* NFT Gate */}
+            {gateConfig.gate_enabled && gateConfig.gate_api && gateConfig.collection_address ? (
+            <div className={cn(
+              "p-4 rounded-xl border",
+              hasGenesisNft ? "border-green-200 bg-green-50/50" : "border-orange-200 bg-orange-50/50"
+            )}>
+              <div className="flex items-center gap-2 mb-2">
+                <Shield className={cn("h-4 w-4", hasGenesisNft ? "text-green-500" : "text-orange-500")} />
+                <span className="font-semibold text-gray-800 text-sm">NFT-Gated Access</span>
+              </div>
+              {!nftChecked ? (
+                <>
+                  <p className="text-xs text-gray-500 leading-relaxed mb-3">
+                    Hold a <strong>{gateConfig.collection_name || "required"}</strong> NFT to unlock API access. The NFT grants you permission to generate API keys and use the developer endpoints.
+                  </p>
+                  {!isConnected ? (
+                    <p className="text-xs text-orange-600 font-medium">Connect your wallet to check eligibility</p>
+                  ) : (
+                    <button
+                      onClick={checkNftEligibility}
+                      disabled={nftCheckLoading}
+                      className="w-full py-2 bg-orange-500 text-white rounded-lg text-sm font-semibold hover:bg-orange-600 transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                    >
+                      {nftCheckLoading ? <><Loader2 className="h-4 w-4 animate-spin" /> Checking...</> : "Check Eligibility"}
+                    </button>
+                  )}
+                </>
+              ) : hasGenesisNft ? (
+                <div className="flex items-center gap-2 text-green-600">
+                  <Check className="h-4 w-4" />
+                  <span className="text-xs font-semibold">Eligible — You hold a {gateConfig.collection_name || "required"} NFT</span>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2 text-red-500 mb-2">
+                    <AlertCircle className="h-4 w-4" />
+                    <span className="text-xs font-semibold">No {gateConfig.collection_name || "required"} NFT found in your wallet</span>
+                  </div>
+                  <p className="text-[11px] text-gray-400 mb-2">
+                    You need to hold at least one {gateConfig.collection_name || "required"} NFT to generate API keys.
+                  </p>
+                  {gateConfig.collection_address && (
+                    <a
+                      href={`https://explorer.gravity.xyz/token/${gateConfig.collection_address}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-2 border border-orange-300 text-orange-600 rounded-lg text-xs font-semibold hover:bg-orange-50 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <ExternalLink className="h-3 w-3" /> View Collection
+                    </a>
+                  )}
+                </>
+              )}
+            </div>
+            ) : (
+              <div className="p-4 rounded-xl border border-green-200 bg-green-50/50">
+                <div className="flex items-center gap-2 text-green-600">
+                  <Check className="h-4 w-4" />
+                  <span className="text-xs font-semibold">API access is open — no NFT required</span>
+                </div>
+              </div>
+            )}
+
+            {/* API Key */}
+            <div>
+              <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Your API Key</p>
+              {apiKey ? (
+                <>
+                  <div className="flex items-center gap-2 p-3 rounded-xl border border-green-200 bg-green-50/50">
+                    <Key className="h-4 w-4 text-green-500 shrink-0" />
+                    <code className="flex-1 text-xs text-gray-700 font-mono truncate">{apiKey}</code>
+                    <button onClick={copyApiKey} className="h-7 w-7 rounded hover:bg-green-100 flex items-center justify-center transition-colors shrink-0">
+                      {copiedApi ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5 text-gray-400" />}
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-green-500 mt-1.5">Active — keep this key secret</p>
+                </>
+              ) : (hasGenesisNft || !(gateConfig.gate_enabled && gateConfig.gate_api)) ? (
+                <button
+                  onClick={handleGenerateApiKey}
+                  className="w-full py-2.5 bg-orange-500 text-white rounded-lg text-sm font-semibold hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
+                >
+                  <Key className="h-4 w-4" /> Generate API Key
+                </button>
+              ) : (
+                <div className="flex items-center gap-2 p-3 rounded-xl border border-gray-100 bg-gray-50">
+                  <Lock className="h-4 w-4 text-gray-300 shrink-0" />
+                  <span className="text-xs text-gray-400">
+                    {gateConfig.gate_enabled && gateConfig.gate_api
+                      ? `Hold a ${gateConfig.collection_name || "required"} NFT to generate a key`
+                      : "Generate a key to start building"}
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Endpoints */}
+            <div>
+              <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Endpoints</p>
+              <div className="space-y-2">
+                <div className="p-3 rounded-xl border border-gray-100">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded">POST</span>
+                    <code className="text-xs text-gray-600 font-mono">/lumio-ai-chat</code>
+                  </div>
+                  <p className="text-[11px] text-gray-400">Send messages and get AI responses</p>
+                </div>
+                <div className="p-3 rounded-xl border border-gray-100">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">GET</span>
+                    <code className="text-xs text-gray-600 font-mono">/v1/market/stats</code>
+                  </div>
+                  <p className="text-[11px] text-gray-400">Collection stats and floor prices</p>
+                </div>
+                <div className="p-3 rounded-xl border border-gray-100">
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded">GET</span>
+                    <code className="text-xs text-gray-600 font-mono">/v1/portfolio/{"{wallet}"}</code>
+                  </div>
+                  <p className="text-[11px] text-gray-400">Portfolio analysis for any wallet</p>
+                </div>
+              </div>
+            </div>
+
+            {/* View Full Docs button */}
+            <button
+              onClick={() => setShowApiDocs(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-orange-200 text-orange-600 text-sm font-semibold hover:bg-orange-50 transition-colors"
+            >
+              <BookOpen className="h-4 w-4" /> View Integration Docs
+            </button>
+
+            <p className="text-[11px] text-gray-300 text-center">Open source API — build anything</p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+
+  const renderSidebarMain = () => (
+    <div className="flex flex-col h-full">
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 shrink-0">
+        <div className="flex items-center gap-2">
+          <div className="h-7 w-7 rounded-lg bg-orange-100 flex items-center justify-center">
+            <img src={lumioLogo} className="h-3.5 w-3.5" alt="" />
+          </div>
+          <span className="font-bold text-gray-800 text-sm">Lumio AI</span>
+        </div>
+        <button onClick={() => setSidebarOpen(false)} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors">
+          <X className="h-4 w-4 text-gray-400" />
+        </button>
+      </div>
+
+      {/* New Chat */}
+      <div className="px-3 pt-3 shrink-0">
+        <button
+          onClick={() => { startNewChat(); setSidebarOpen(false); }}
+          className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 transition-colors text-gray-700 font-medium text-sm border border-orange-200/50"
+        >
+          <Plus className="h-4 w-4 text-orange-500" />
+          New Chat
+        </button>
+      </div>
+
+      {/* Nav */}
+      <nav className="flex-1 px-3 mt-3 space-y-0.5 overflow-y-auto">
+        <button onClick={() => setSidebarView("history")} className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
+          <div className="flex items-center gap-2.5"><Clock className="h-4 w-4" />Chat History</div>
+          {chatHistory.length > 0 && <span className="text-[11px] text-gray-400 bg-gray-100 rounded-full px-1.5 py-0.5">{chatHistory.length}</span>}
+        </button>
+        <button onClick={() => setSidebarView("earn")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
+          <Gift className="h-4 w-4" />Earn LUMI
+        </button>
+        <button onClick={() => setSidebarView("developer")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
+          <Code2 className="h-4 w-4" />Developer
+        </button>
+        <button onClick={() => setSidebarView("settings")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
+          <Settings className="h-4 w-4" />Settings
+        </button>
+      </nav>
+
+      {/* Premium card */}
+      <div className="mx-3 mb-2 p-3 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shrink-0">
+        <div className="flex items-center gap-2 mb-1.5">
+          <Crown className="h-4 w-4" />
+          <span className="font-semibold text-sm">Go Premium</span>
+        </div>
+        <p className="text-white/80 text-xs leading-relaxed mb-2.5">Unlimited credits, priority responses & exclusive features.</p>
+        <button className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors">Upgrade</button>
+      </div>
+
+      {/* Credits & LUMI bar */}
+      <div className="px-4 py-3 border-t border-gray-100 shrink-0">
+        <div className="flex items-center justify-between mb-1.5">
+          <span className="text-xs text-gray-500">LUMI Balance</span>
+          <span className="text-sm font-semibold text-orange-600">{userStats.lumi_balance.toFixed(2)}</span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-xs text-gray-500">Daily Credits</span>
+          <div className="flex items-center gap-1">
+            <Zap className="h-3 w-3 text-orange-500" />
+            <span className="text-sm font-semibold text-gray-800">{credits}/{DAILY_CREDITS}</span>
+          </div>
+        </div>
+        <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / DAILY_CREDITS) * 100}%` }} />
+        </div>
+      </div>
+    </div>
+  );
+
+  /* ═══════════ RENDER ═══════════ */
+  return (
+    <div className="h-screen bg-orange-50 flex relative overflow-hidden">
+      {/* Overlay */}
+      {sidebarOpen && <div className="fixed inset-0 bg-black/30 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
+
+      {/* Sidebar */}
       <div
         className={cn(
-          "fixed md:relative z-50 md:z-auto top-0 left-0 h-full flex flex-col bg-white border-r border-gray-200/80 transition-all duration-300 ease-in-out",
-          sidebarOpen ? "w-64 translate-x-0" : "w-0 md:w-[52px] -translate-x-full md:translate-x-0"
+          "fixed z-50 top-0 left-0 h-screen bg-white border-r border-gray-200/80 transition-all duration-300 ease-in-out overflow-hidden",
+          sidebarOpen ? "w-64 translate-x-0 shadow-xl md:shadow-none" : "w-0 md:w-[52px] -translate-x-full md:translate-x-0"
         )}
       >
-        {/* Collapsed rail (desktop, sidebar closed) */}
-        <div className={cn("flex-col items-center py-3 gap-1", sidebarOpen ? "hidden" : "hidden md:flex")}>
-          <button
-            onClick={() => setSidebarOpen(true)}
-            className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-            title="Expand menu"
-          >
+        {/* Collapsed rail */}
+        <div className={cn("flex-col items-center py-3 gap-1 h-full", sidebarOpen ? "hidden" : "hidden md:flex")}>
+          <button onClick={() => setSidebarOpen(true)} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Expand menu">
             <Menu className="h-5 w-5 text-gray-500" />
           </button>
-          <button
-            onClick={startNewChat}
-            className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-            title="New chat"
-          >
+          <button onClick={startNewChat} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="New chat">
             <Pencil className="h-[18px] w-[18px] text-gray-500" />
           </button>
           <div className="flex-1" />
-          <button
-            className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-            title="Settings"
-          >
+          <button onClick={() => openSidebar("developer")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Developer">
+            <Code2 className="h-5 w-5 text-gray-500" />
+          </button>
+          <button onClick={() => openSidebar("settings")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Settings">
             <Settings className="h-5 w-5 text-gray-500" />
           </button>
         </div>
 
         {/* Expanded sidebar */}
-        <div className={cn("flex-col h-full overflow-hidden", sidebarOpen ? "flex w-64" : "hidden")}>
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-4 border-b border-gray-100">
-            <div className="flex items-center gap-2">
-              <div className="h-8 w-8 rounded-lg bg-orange-100 flex items-center justify-center">
-                <Sparkles className="h-4 w-4 text-orange-500" />
-              </div>
-              <span className="font-bold text-gray-800 text-base">Lumio AI</span>
-            </div>
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="h-8 w-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
-            >
-              <X className="h-4 w-4 text-gray-400" />
-            </button>
-          </div>
-
-          {/* New Chat */}
-          <div className="px-3 pt-3">
-            <button
-              onClick={() => { startNewChat(); setSidebarOpen(false); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl bg-orange-50 hover:bg-orange-100 transition-colors text-gray-700 font-medium text-sm border border-orange-200/50"
-            >
-              <Plus className="h-4 w-4 text-orange-500" />
-              New Chat
-            </button>
-          </div>
-
-          {/* Nav links */}
-          <nav className="flex-1 px-3 mt-3 space-y-0.5 overflow-y-auto">
-            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
-              <Clock className="h-4 w-4" />
-              Chat History
-            </button>
-            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
-              <ArrowLeftRight className="h-4 w-4" />
-              Transactions
-            </button>
-            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
-              <Gift className="h-4 w-4" />
-              Earn Credits
-            </button>
-            <button className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-100 transition-colors text-gray-600 text-sm">
-              <Settings className="h-4 w-4" />
-              Settings
-            </button>
-          </nav>
-
-          {/* Premium card */}
-          <div className="mx-3 mb-3 p-3 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white">
-            <div className="flex items-center gap-2 mb-2">
-              <Crown className="h-4 w-4" />
-              <span className="font-semibold text-sm">Go Premium</span>
-            </div>
-            <p className="text-white/80 text-xs leading-relaxed mb-3">
-              Unlimited credits, priority responses & exclusive features.
-            </p>
-            <button className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors">
-              Upgrade
-            </button>
-          </div>
-
-          {/* Credits at bottom */}
-          <div className="px-4 py-3 border-t border-gray-100">
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-gray-500">Daily Credits</span>
-              <div className="flex items-center gap-1">
-                <Zap className="h-3 w-3 text-orange-500" />
-                <span className="text-sm font-semibold text-gray-800">{credits}/{DAILY_CREDITS}</span>
-              </div>
-            </div>
-            <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-orange-500 rounded-full transition-all"
-                style={{ width: `${(credits / DAILY_CREDITS) * 100}%` }}
-              />
-            </div>
-          </div>
+        <div className={cn("h-full overflow-hidden", sidebarOpen ? "block w-64" : "hidden")}>
+          {sidebarView === "main" && renderSidebarMain()}
+          {sidebarView === "history" && renderSidebarHistory()}
+          {sidebarView === "earn" && renderSidebarEarn()}
+          {sidebarView === "settings" && renderSidebarSettings()}
+          {sidebarView === "developer" && renderSidebarDeveloper()}
         </div>
       </div>
 
-      {/* ── Main ── */}
-      <div className="flex-1 flex flex-col min-w-0">
+      {/* Main */}
+      <div className={cn("flex-1 flex flex-col min-w-0 h-screen transition-all duration-300", sidebarOpen ? "md:ml-64" : "md:ml-[52px]")}>
         {/* Top bar */}
-        <div className="flex items-center justify-between px-4 md:px-6 py-3">
+        <div className="sticky top-0 z-30 bg-orange-50 flex items-center justify-between px-4 md:px-6 py-3 shrink-0 border-b border-orange-100/50">
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => sidebarOpen ? setSidebarOpen(false) : setSidebarOpen(true)}
-              className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors md:hidden"
-            >
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors md:hidden">
               <Menu className="h-5 w-5 text-gray-600" />
             </button>
-            <button
-              onClick={() => navigate(-1)}
-              className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-            >
+            <button onClick={() => navigate(-1)} className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors">
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </button>
             <span className="font-semibold text-gray-800 text-lg tracking-tight">Lumio AI</span>
           </div>
-
           <div className="flex items-center gap-2.5">
             {hasConversation && (
-              <button
-                onClick={startNewChat}
-                className="md:hidden h-8 w-8 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors"
-                title="New chat"
-              >
+              <button onClick={startNewChat} className="md:hidden h-8 w-8 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="New chat">
                 <Pencil className="h-4 w-4 text-gray-500" />
               </button>
             )}
-            <span className="bg-orange-100 text-orange-600 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider">
-              beta
-            </span>
+            <span className="bg-orange-100 text-orange-600 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider">beta</span>
+            {lastReward !== null && (
+              <span className="text-xs font-semibold text-green-600 bg-green-50 px-2 py-0.5 rounded-md animate-pulse">+{lastReward} LUMI</span>
+            )}
+            <div className="flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 shadow-sm border border-orange-200/50">
+              <Coins className="h-3.5 w-3.5 text-orange-500" />
+              <span className="text-gray-800 text-sm font-semibold">{userStats.lumi_balance.toFixed(2)}</span>
+              <span className="text-gray-400 text-xs">LUMI</span>
+            </div>
             <div className="flex items-center gap-1.5 bg-white rounded-full px-3 py-1.5 shadow-sm border border-orange-200/50">
               <Zap className="h-3.5 w-3.5 text-orange-500" />
               <span className="text-gray-800 text-sm font-semibold">{credits}</span>
@@ -521,118 +1392,65 @@ export default function LumioAI() {
         </div>
 
         {hasConversation ? (
-          /* ═══════ CHAT VIEW ═══════ */
           <>
             <div className="flex-1 overflow-y-auto">
               <div className="max-w-3xl mx-auto px-4 md:px-6 py-6 space-y-6">
                 {messages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={cn(
-                      "flex gap-3 items-start",
-                      msg.role === "user" && "flex-row-reverse"
-                    )}
-                  >
-                    <div
-                      className={cn(
-                        "h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5",
-                        msg.role === "assistant" ? "bg-orange-100" : "bg-orange-500"
-                      )}
-                    >
-                      {msg.role === "assistant" ? (
-                        <Sparkles className="h-4 w-4 text-orange-500" />
-                      ) : (
-                        <User className="h-4 w-4 text-white" />
-                      )}
+                  <div key={msg.id} className={cn("flex gap-3 items-start", msg.role === "user" && "flex-row-reverse")}>
+                    <div className={cn("h-8 w-8 rounded-full flex items-center justify-center shrink-0 mt-0.5", msg.role === "assistant" ? "bg-orange-100" : "bg-orange-500")}>
+                      {msg.role === "assistant" ? <img src={lumioLogo} className="h-4 w-4" alt="" /> : <User className="h-4 w-4 text-white" />}
                     </div>
-                    <div
-                      className={cn(
-                        "rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[80%]",
-                        msg.role === "user"
-                          ? "bg-orange-500 text-white rounded-tr-sm"
-                          : "bg-white text-gray-700 border border-gray-100 shadow-sm rounded-tl-sm"
-                      )}
-                    >
-                      {msg.role === "assistant" ? (
-                        <SimpleMarkdown content={msg.content} />
-                      ) : (
-                        msg.content
-                      )}
+                    <div className={cn("rounded-2xl px-4 py-3 text-sm leading-relaxed max-w-[80%]", msg.role === "user" ? "bg-orange-500 text-white rounded-tr-sm" : "bg-white text-gray-700 border border-gray-100 shadow-sm rounded-tl-sm")}>
+                      {msg.role === "assistant" ? <SimpleMarkdown content={msg.content} /> : msg.content}
                     </div>
                   </div>
                 ))}
-
-                {/* Typing indicator */}
                 {isLoading && (
                   <div className="flex gap-3 items-start">
                     <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                      <Sparkles className="h-4 w-4 text-orange-500 animate-pulse" />
+                      <img src={lumioLogo} className="h-4 w-4 animate-pulse" alt="" />
                     </div>
                     <div className="bg-white border border-gray-100 shadow-sm rounded-2xl rounded-tl-sm px-4 py-3">
                       <div className="flex gap-1.5 items-center">
-                        {[0, 150, 300].map((d) => (
-                          <span
-                            key={d}
-                            className="h-2 w-2 bg-orange-300 rounded-full animate-bounce"
-                            style={{ animationDelay: `${d}ms` }}
-                          />
-                        ))}
+                        {[0, 150, 300].map((d) => <span key={d} className="h-2 w-2 bg-orange-300 rounded-full animate-bounce" style={{ animationDelay: `${d}ms` }} />)}
                         <span className="text-xs text-gray-400 ml-2">Thinking...</span>
                       </div>
                     </div>
                   </div>
                 )}
-
-                {/* No credits */}
                 {credits === 0 && !isLoading && (
                   <div className="mx-auto text-center p-4 bg-white rounded-2xl border border-orange-200/60 shadow-sm max-w-md">
                     <Zap className="h-5 w-5 text-orange-400 mx-auto mb-2" />
                     <p className="text-gray-800 font-semibold text-sm">No credits remaining</p>
-                    <p className="text-gray-400 text-xs mt-1">
-                      Daily credits reset at midnight. Top up for unlimited access.
-                    </p>
+                    <p className="text-gray-400 text-xs mt-1">Daily credits reset at midnight. Top up for unlimited access.</p>
                   </div>
                 )}
-
                 <div ref={messagesEndRef} />
               </div>
             </div>
-
-            {/* Bottom input */}
-            <div className="bg-orange-50/80 backdrop-blur-sm">
+            <div className="bg-orange-50/80 backdrop-blur-sm shrink-0">
               <div className="max-w-3xl mx-auto px-4 md:px-6 py-3">
                 {renderInputBar(false)}
-                <p className="text-gray-400 text-[10px] mt-2 text-center">
-                  Lumio AI may make mistakes — always verify important actions on-chain.
-                </p>
+                <p className="text-gray-400 text-[10px] mt-2 text-center">Lumio AI may make mistakes — always verify important actions on-chain.</p>
               </div>
             </div>
           </>
         ) : (
-          /* ═══════ LANDING VIEW (Gemini-style) ═══════ */
           <div className="flex-1 flex flex-col items-center justify-center px-4 pb-10">
-            {/* Greeting */}
             <div className="flex items-center gap-2.5 mb-2">
-              <Sparkles className="h-7 w-7 text-orange-400" />
+              <img src={lumioLogo} className="h-7 w-7" alt="" />
               <span className="text-xl text-orange-400 font-medium">Hi {displayName}</span>
             </div>
-            <h1 className="text-4xl md:text-[42px] font-semibold text-gray-800 mb-10 text-center leading-tight">
-              Where should we start?
-            </h1>
-
-            {/* Input bar */}
+            <h1 className="text-4xl md:text-[42px] font-semibold text-gray-800 mb-10 text-center leading-tight">Where should we start?</h1>
             <div className="w-full max-w-2xl mb-8">{renderInputBar(true)}</div>
-
-            {/* Quick action chips */}
             <div className="flex flex-wrap justify-center gap-2.5 max-w-2xl">
               {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => sendMessage(action.prompt)}
                   disabled={isLoading || credits <= 0}
-                  className="bg-white border border-orange-200/60 rounded-full px-4 py-2.5 text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="bg-white border border-orange-200/60 rounded-full px-4 py-2.5 text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  <span className="text-base">{action.emoji}</span>
                   {action.label}
                 </button>
               ))}
