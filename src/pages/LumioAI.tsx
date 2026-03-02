@@ -33,7 +33,12 @@ function getCredits(walletAddress: string): number {
       localStorage.setItem(key, JSON.stringify({ credits: DAILY_CREDITS, date: today }));
       return DAILY_CREDITS;
     }
-    return typeof data.credits === "number" ? data.credits : DAILY_CREDITS;
+    // Clamp stored credits to max DAILY_CREDITS (handles old cached values)
+    const credits = typeof data.credits === "number" ? Math.min(data.credits, DAILY_CREDITS) : DAILY_CREDITS;
+    if (credits !== data.credits) {
+      localStorage.setItem(key, JSON.stringify({ credits, date: today }));
+    }
+    return credits;
   } catch {
     return DAILY_CREDITS;
   }
@@ -519,7 +524,7 @@ export default function LumioAI() {
         <div className="h-20 w-20 rounded-2xl bg-white/20 flex items-center justify-center mx-auto mb-6">
           <img src={lumioLogo} className="h-10 w-10" alt="Lumio AI" />
         </div>
-        <h1 className="text-3xl font-bold text-white mb-2">Lumio AI</h1>
+        <h1 className="text-3xl font-bold text-white mb-2">Market Agent</h1>
         <p className="text-white/80 text-lg mb-1">Your intelligent marketplace co-pilot</p>
         <p className="text-white/55 text-sm mb-8 max-w-sm">
           Connect your wallet to access Lumio AI. You&apos;ll receive{" "}
@@ -681,7 +686,7 @@ export default function LumioAI() {
           <div className="flex-1">
             <span className="text-orange-600 text-sm font-medium">NFT Required</span>
             <p className="text-orange-500/70 text-xs mt-0.5">
-              Hold a <strong>{gateConfig.collection_name || "required collection"}</strong> NFT to access Lumio AI chat.
+              Hold a <strong>{gateConfig.collection_name || "required collection"}</strong> NFT to access Market Agent chat.
               {gateConfig.collection_address && (
                 <a href={`https://explorer.gravity.xyz/token/${gateConfig.collection_address}`} target="_blank" rel="noopener noreferrer" className="underline ml-1 hover:text-orange-600">View collection</a>
               )}
@@ -706,7 +711,7 @@ export default function LumioAI() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Ask Lumio AI..."
+            placeholder="Ask Market Agent..."
             disabled={isLoading}
             rows={1}
             className={cn("w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50", landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]")}
@@ -787,7 +792,7 @@ export default function LumioAI() {
             <span className="text-sm font-semibold text-orange-500">LUMI</span>
           </div>
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-            Earn LUMI tokens by using Lumio AI. Each meaningful prompt earns 0.01 – 1 LUMI based on quality.
+            Earn LUMI tokens by using Market Agent. Each meaningful prompt earns 0.01 – 1 LUMI based on quality.
           </p>
         </div>
 
@@ -799,7 +804,7 @@ export default function LumioAI() {
               <div className="flex items-center justify-between mb-1">
                 <div className="flex items-center gap-2">
                   <MessageCircle className="h-4 w-4 text-orange-500" />
-                  <span className="text-sm font-medium text-gray-800">Use Lumio AI</span>
+                  <span className="text-sm font-medium text-gray-800">Use Market Agent</span>
                 </div>
                 <span className="text-xs font-semibold text-orange-500">0.01–1 LUMI</span>
               </div>
@@ -1097,10 +1102,10 @@ console.log(data.choices[0].message.content);`}</pre>
             <div className="p-4 rounded-xl bg-gray-50 border border-gray-100">
               <div className="flex items-center gap-2 mb-2">
                 <Code2 className="h-4 w-4 text-orange-500" />
-                <span className="font-semibold text-gray-800 text-sm">Lumio AI API</span>
+                <span className="font-semibold text-gray-800 text-sm">Market Agent API</span>
               </div>
               <p className="text-xs text-gray-500 leading-relaxed">
-                Access Lumio AI programmatically. Build bots, integrations, and tools on top of the marketplace intelligence layer.
+                Access Market Agent programmatically. Build bots, integrations, and tools on top of the marketplace intelligence layer.
               </p>
             </div>
 
@@ -1251,7 +1256,7 @@ console.log(data.choices[0].message.content);`}</pre>
           <div className="h-7 w-7 rounded-lg bg-orange-100 flex items-center justify-center">
             <img src={lumioLogo} className="h-3.5 w-3.5" alt="" />
           </div>
-          <span className="font-bold text-gray-800 text-sm">Lumio AI</span>
+          <span className="font-bold text-gray-800 text-sm">Market Agent</span>
         </div>
         <button onClick={() => setSidebarOpen(false)} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors">
           <X className="h-4 w-4 text-gray-400" />
@@ -1331,7 +1336,7 @@ console.log(data.choices[0].message.content);`}</pre>
           <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 text-center">
             <Crown className="h-10 w-10 text-white mx-auto mb-3" />
             <h2 className="text-2xl font-bold text-white">Go Premium</h2>
-            <p className="text-white/80 text-sm mt-1">Unlock the full power of Lumio AI</p>
+            <p className="text-white/80 text-sm mt-1">Unlock the full power of Market Agent</p>
           </div>
           <div className="p-6 space-y-4">
             <div className="space-y-3">
@@ -1423,7 +1428,7 @@ console.log(data.choices[0].message.content);`}</pre>
             <button onClick={() => navigate(-1)} className="h-9 w-9 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors">
               <ArrowLeft className="h-5 w-5 text-gray-600" />
             </button>
-            <span className="font-semibold text-gray-800 text-lg tracking-tight">Lumio AI</span>
+            <span className="font-semibold text-gray-800 text-lg tracking-tight">Market Agent</span>
           </div>
           <div className="flex items-center gap-2.5">
             {hasConversation && (
@@ -1488,7 +1493,7 @@ console.log(data.choices[0].message.content);`}</pre>
             <div className="bg-orange-50/80 backdrop-blur-sm shrink-0">
               <div className="max-w-3xl mx-auto px-4 md:px-6 py-3">
                 {renderInputBar(false)}
-                <p className="text-gray-400 text-[10px] mt-2 text-center">Lumio AI may make mistakes — always verify important actions on-chain.</p>
+                <p className="text-gray-400 text-[10px] mt-2 text-center">Market Agent may make mistakes — always verify important actions on-chain.</p>
               </div>
             </div>
           </>
