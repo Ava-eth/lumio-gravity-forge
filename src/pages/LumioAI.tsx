@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { usePublicClient } from "wagmi";
+import { parseEther } from "viem";
 import { useAIActions, parseActionsFromReply, stripActionBlocks } from "@/hooks/useAIActions";
 import type { AIAction, AIActionResult } from "@/hooks/useAIActions";
 import { AIActionGroup } from "@/components/ai/AIActionCard";
@@ -728,8 +729,9 @@ export default function LumioAI() {
   const loadChat = (chat: SavedChat) => {
     setMessages(chat.messages);
     // Respect LUMI gate when loading saved chats; map legacy "premium" to "support"
-    const savedMode = chat.mode === "premium" ? "support" : chat.mode;
-    setMode(savedMode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : savedMode as Mode);
+    const rawMode = chat.mode as string;
+    const savedMode: Mode = rawMode === "premium" ? "support" : (rawMode === "agent" ? "agent" : "support");
+    setMode(savedMode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : savedMode);
     setActiveChatId(chat.id);
     setSidebarView("main");
     setSidebarOpen(false);
@@ -800,94 +802,97 @@ export default function LumioAI() {
       let txHash: string | undefined;
 
       // Route to the correct marketplace hook
+      // Note: marketplace hooks return void (they show toasts internally)
       switch (hookName) {
         // Lumio Factory Marketplace (V2)
         case 'marketplace.listNFT':
-          txHash = await marketplace.listNFT(
+          await marketplace.listNFT(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
-            hookParams.price as string,
+            parseEther(String(hookParams.price)),
           );
           break;
         case 'marketplace.delistNFT':
-          txHash = await marketplace.delistNFT(
+          await marketplace.delistNFT(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
           );
           break;
         case 'marketplace.buyNFT':
-          txHash = await marketplace.buyNFT(
+          await marketplace.buyNFT(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
-            hookParams.price as string,
+            parseEther(String(hookParams.price)),
           );
           break;
         case 'marketplace.makeOffer':
-          txHash = await marketplace.makeOffer(
+          await marketplace.makeOffer(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
-            hookParams.price as string,
-            Number(hookParams.duration || 7),
+            parseEther(String(hookParams.price)),
+            BigInt(Number(hookParams.duration || 7)),
           );
           break;
         case 'marketplace.acceptOffer':
-          txHash = await marketplace.acceptOffer(
+          await marketplace.acceptOffer(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
             BigInt(hookParams.offerIndex as string),
           );
           break;
         case 'marketplace.cancelOffer':
-          txHash = await marketplace.cancelOffer(
+          await marketplace.cancelOffer(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
             BigInt(hookParams.offerIndex as string),
           );
           break;
         case 'marketplace.makeCollectionOffer':
-          txHash = await marketplace.makeCollectionOffer(
+          await marketplace.makeCollectionOffer(
             hookParams.collectionAddress as string,
             BigInt(hookParams.quantity as string || '1'),
-            hookParams.price as string,
-            Number(hookParams.duration || 7),
+            parseEther(String(hookParams.price)),
+            BigInt(Number(hookParams.duration || 7)),
           );
           break;
         case 'marketplace.createAuction':
-          txHash = await marketplace.createAuction(
+          await marketplace.createAuction(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
-            hookParams.startingPrice as string,
-            Number(hookParams.duration || 86400),
+            parseEther(String(hookParams.startingPrice)),
+            BigInt(Number(hookParams.duration || 86400)),
           );
           break;
         case 'marketplace.placeBid':
-          txHash = await marketplace.placeBid(
+          await marketplace.placeBid(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
-            hookParams.bidAmount as string,
+            parseEther(String(hookParams.bidAmount)),
           );
           break;
 
         // Open Market (external NFTs)
         case 'openMarket.listItem':
-          txHash = await openMarket.listItem(
+          await openMarket.listItem(
             hookParams.collectionAddress as string,
             BigInt(hookParams.tokenId as string),
-            hookParams.price as string,
+            parseEther(String(hookParams.price)),
           );
           break;
         case 'openMarket.buyItem':
-          txHash = await openMarket.buyItem(
-            hookParams.collectionAddress as string,
-            BigInt(hookParams.tokenId as string),
-            hookParams.price as string,
+          await openMarket.buyItem(
+            BigInt(hookParams.listId as string),
+            BigInt(1),
+            parseEther(String(hookParams.price)),
           );
           break;
         case 'openMarket.makeOffer':
-          txHash = await openMarket.makeOffer(
-            hookParams.collectionAddress as string,
-            BigInt(hookParams.tokenId as string),
-            hookParams.price as string,
+          await openMarket.makeOffer(
+            BigInt(hookParams.listId as string),
+            '0x0000000000000000000000000000000000000000',
+            parseEther(String(hookParams.price)),
+            BigInt(1),
+            Number(hookParams.duration || 7),
           );
           break;
 
@@ -947,7 +952,7 @@ export default function LumioAI() {
 
       // Auto-continue the conversation after a successful transaction
       const explorerLink = txHash ? `https://explorer.gravity.xyz/tx/${txHash}` : '';
-      const continuationMsg = txHash
+      const continuationMsg = explorerLink
         ? `My "${action.label}" transaction was submitted successfully. Tx: ${explorerLink} — What should I do next?`
         : `The "${action.label}" action completed. What should I do next?`;
       // Small delay so the user sees the success state before the follow-up
