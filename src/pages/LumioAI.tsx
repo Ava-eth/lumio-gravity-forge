@@ -24,6 +24,8 @@ import { AIMetadataBuilder } from "@/components/ai/AIMetadataBuilder";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useLaunchpadFactory, type TokenConfig } from "@/hooks/useLaunchpadFactory";
+import { useNFTCollectionFactory, type CreateCollectionParams } from "@/hooks/useNFTCollectionFactory";
+import { useWriteContract } from "wagmi";
 
 /* ═══════════ Credits ═══════════ */
 
@@ -444,6 +446,8 @@ export default function LumioAI() {
   const marketplace = useMarketplace();
   const openMarket = useOpenMarketplace();
   const launchpad = useLaunchpadFactory();
+  const factory = useNFTCollectionFactory();
+  const { writeContract: writeContractRaw } = useWriteContract();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -943,6 +947,37 @@ export default function LumioAI() {
           break;
 
         // Launchpad
+        case 'factory.createCollection': {
+          const collectionParams: CreateCollectionParams = {
+            name: hookParams.name as string,
+            symbol: hookParams.symbol as string,
+            baseURI: (hookParams.baseUri as string) || '',
+            royaltyFee: Number(hookParams.royaltyFee || 500),
+            royaltyRecipient: walletAddr,
+            mintPrice: String(hookParams.mintPrice || '0'),
+            maxSupply: Number(hookParams.maxSupply || 1000),
+            transferable: true,
+          };
+          await factory.createCollection(collectionParams);
+          txHash = factory.hash || undefined;
+          break;
+        }
+
+        case 'collection.setBaseURI': {
+          // Generic setBaseURI call — works for V2 and V3 collections
+          const collAddr = hookParams.collectionAddress as string;
+          const newUri = hookParams.baseUri as string;
+          if (!collAddr || !newUri) throw new Error('Missing collection address or base URI');
+          // Use the standard ERC721 setBaseURI ABI — shared across V2/V3
+          writeContractRaw({
+            address: collAddr as `0x${string}`,
+            abi: [{ type: 'function', name: 'setBaseURI', inputs: [{ name: '_newBaseURI', type: 'string' }], outputs: [], stateMutability: 'nonpayable' }] as const,
+            functionName: 'setBaseURI',
+            args: [newUri],
+          });
+          break;
+        }
+
         case 'launchpad.createToken': {
           const features = (hookParams.features || {}) as Record<string, unknown>;
           const tokenConfig: TokenConfig = {
