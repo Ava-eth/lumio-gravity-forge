@@ -974,7 +974,7 @@ export default function LumioAI() {
             abi: [{ type: 'function', name: 'setBaseURI', inputs: [{ name: '_newBaseURI', type: 'string' }], outputs: [], stateMutability: 'nonpayable' }] as const,
             functionName: 'setBaseURI',
             args: [newUri],
-          });
+          } as any);
           break;
         }
 

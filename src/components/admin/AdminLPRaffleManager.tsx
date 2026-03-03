@@ -121,7 +121,7 @@ export function AdminLPRaffleManager() {
         .select('*')
         .order('created_at', { ascending: false });
       if (error) throw error;
-      return data as LPRaffle[];
+      return data as unknown as LPRaffle[];
     },
   });
 
