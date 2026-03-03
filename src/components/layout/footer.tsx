@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
 import gravityLogo from "@/assets/gravity-logo.png";
-import galxeLogo from "@/assets/galxe-logo.svg";
+import galxeLogo from "@/assets/Galxe-logo.svg";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 
 export function Footer() {
