@@ -30,6 +30,7 @@ import { useWriteContract } from "wagmi";
 /* ═══════════ Credits ═══════════ */
 
 const DAILY_CREDITS = 5;
+const AGENT_MIN_COST = 2; // minimum credits required to send one agent message
 
 function getCredits(walletAddress: string): number {
   const key = `lumio_ai_credits_${walletAddress}`;
@@ -56,12 +57,18 @@ function getCredits(walletAddress: string): number {
   }
 }
 
-function deductCredit(walletAddress: string): number {
+function deductCredit(walletAddress: string, cost: number): number {
   const key = `lumio_ai_credits_${walletAddress}`;
   const current = getCredits(walletAddress);
-  const next = Math.max(0, current - 1);
+  const next = Math.max(0, current - cost);
   localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString() }));
   return next;
+}
+
+function calcAgentCost(message: string): number {
+  const n = message.trim().length;
+  const a = /\b(deploy|create collection|set base|transfer|list |sell |buy |mint |make offer|place bid|presale|launchpad)\b/i.test(message) ? 1 : 0;
+  return Math.min(5, Math.max(AGENT_MIN_COST, (n > 300 ? 3 : 2) + a + (n > 700 ? 1 : 0)));
 }
 
 /* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
@@ -457,6 +464,7 @@ export default function LumioAI() {
   const displayName = user?.display_name || user?.wallet_address?.slice(0, 6) || "there";
   const walletAddr = user?.wallet_address || "";
 
+
   /* ── Effects ── */
   useEffect(() => {
     if (!walletAddr) return;
@@ -630,7 +638,6 @@ export default function LumioAI() {
     const trimmed = (content || input).trim();
     // Support mode is free; agent mode requires credits
     if (!trimmed || isLoading || isBlacklisted || chatGated) return;
-    if (mode === "agent" && credits <= 0) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: trimmed };
     setMessages((prev) => [...prev, userMsg]);
@@ -638,8 +645,10 @@ export default function LumioAI() {
     setIsLoading(true);
 
     // Only deduct credits in agent mode — support is free
+    let agentCost = 0;
     if (mode === "agent") {
-      const newCredits = deductCredit(walletAddr);
+      agentCost = calcAgentCost(trimmed);
+      const newCredits = deductCredit(walletAddr, agentCost);
       setCredits(newCredits);
     }
 
@@ -738,6 +747,19 @@ export default function LumioAI() {
       // Register actions in the action system
       if (actions.length > 0) {
         aiActions.addActions(actions);
+      }
+
+      // Auto-downgrade to support mode if credits are no longer sufficient for agent
+      if (mode === "agent" && agentCost > 0) {
+        const remaining = getCredits(walletAddr);
+        if (remaining < AGENT_MIN_COST) {
+          setMode("support");
+          setMessages((prev) => [...prev, {
+            id: crypto.randomUUID(),
+            role: "assistant",
+            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold 100+ LUMI to earn more daily credits.",
+          }]);
+        }
       }
 
       // Award LUMI for meaningful responses
@@ -1177,14 +1199,6 @@ export default function LumioAI() {
         </div>
       );
     }
-    if (credits === 0) {
-      return (
-        <div className={cn("flex items-center gap-3 rounded-3xl px-5 py-4 border", landing ? "bg-white border-orange-200/60 shadow-sm" : "bg-white border-gray-200 shadow-sm")}>
-          <Lock className="h-4 w-4 text-gray-400 shrink-0" />
-          <span className="text-gray-400 text-sm">Credits exhausted — resets daily at midnight</span>
-        </div>
-      );
-    }
     return (
       <div className={cn("relative rounded-3xl border transition-all", landing ? "bg-white border-orange-200/60 shadow-sm focus-within:shadow-md focus-within:border-orange-300" : "bg-white border-gray-200 shadow-sm focus-within:shadow-md focus-within:border-orange-300")}>
         <div className={cn("px-5", landing ? "pt-5 pb-2" : "pt-4 pb-1.5")}>
@@ -1486,7 +1500,7 @@ Content-Type: application/json`}</pre>
                   <p className="text-[11px] text-green-600 mt-0.5">Guidance, diagnostics & how-to. No actions emitted.</p>
                 </div>
                 <div className="p-2.5 rounded-lg bg-orange-50 border border-orange-100">
-                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 1 credit / message</span></p>
+                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 2–5 credits / message</span></p>
                   <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations. Requires holding {AGENT_LUMI_THRESHOLD} LUMI.</p>
                 </div>
               </div>
