@@ -20,6 +20,11 @@ import {
   Terminal,
   BookOpen,
   Key,
+  Ticket,
+  Hash,
+  ShieldCheck,
+  TrendingDown,
+  Clock3,
 } from "lucide-react";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { supabase } from "@/integrations/supabase/client";
@@ -243,6 +248,301 @@ Content-Type: application/json`}</pre>
   </div>
 );
 
+/* ── Static LP Raffle section ── */
+const RAFFLE_SECTION_ID = "lp-raffle-system";
+const RAFFLE_SECTION_LABEL = "LP Raffle System";
+
+const renderRaffleSection = () => (
+  <div className="space-y-8">
+    <div className="flex items-center gap-3 mb-4">
+      <Ticket className="w-8 h-8 text-primary" />
+      <div>
+        <h2 className="text-3xl font-bold">LP Raffle System</h2>
+        <p className="text-xs text-muted-foreground mt-0.5">Last updated: March 3, 2026</p>
+      </div>
+    </div>
+
+    {/* Introduction */}
+    <Card className="rounded-xl border-primary/20">
+      <CardContent className="p-6 space-y-3">
+        <h3 className="text-xl font-semibold">Introduction</h3>
+        <p className="text-sm text-muted-foreground">
+          The LP Raffle System is a short-duration GameFi mechanism built into the Lumio Marketplace.
+          Users spend <strong>Lumio Points (LP)</strong> to purchase raffle tickets for a chance to win
+          <strong> G tokens</strong> or custom prizes such as NFTs or whitelist spots.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          What makes this system unique is its <strong>Provably Fair Randomizer</strong>, which seeds every
+          draw from a live Gravity Chain block hash — making results publicly verifiable and tamper-proof.
+        </p>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
+          {[
+            { label: "Publicly Verifiable", desc: "Anyone can recompute the result" },
+            { label: "Deterministic", desc: "Same inputs → same winner, always" },
+            { label: "Tamper-Proof", desc: "Block hash is immutable after mining" },
+            { label: "Weighted", desc: "More tickets = higher win chance" },
+          ].map(f => (
+            <div key={f.label} className="p-3 rounded-lg bg-orange-50 border border-orange-200">
+              <p className="text-sm font-semibold text-orange-700">{f.label}</p>
+              <p className="text-xs text-orange-600 mt-1">{f.desc}</p>
+            </div>
+          ))}
+        </div>
+      </CardContent>
+    </Card>
+
+    {/* Architecture */}
+    <Card className="rounded-xl">
+      <CardContent className="p-6 space-y-4">
+        <h3 className="text-xl font-semibold">System Architecture</h3>
+        <div className="grid md:grid-cols-3 gap-4">
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-primary">1. User Layer</p>
+            <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre className="text-xs text-green-400 font-mono whitespace-pre">{`/rewards
+  └─ RaffleSectionV2.tsx
+       ├─ useLPRaffle.ts
+       ├─ useLPBalance.ts
+       └─ Supabase RPC`}</pre>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-primary">2. Admin Layer</p>
+            <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre className="text-xs text-green-400 font-mono whitespace-pre">{`/admin → LP Raffle
+  └─ AdminLPRaffleManager
+       ├─ Create / Edit
+       ├─ View participants
+       └─ Pick Winner`}</pre>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-primary">3. Backend Layer</p>
+            <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre className="text-xs text-green-400 font-mono whitespace-pre">{`PostgreSQL
+  ├─ raffles
+  ├─ raffle_entries
+  ├─ raffle_winners
+  ├─ lp_raffle_tickets
+  └─ pick_raffle_winner()`}</pre>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    {/* Raffle Lifecycle */}
+    <Card className="rounded-xl">
+      <CardContent className="p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Clock3 className="w-5 h-5 text-primary" />
+          <h3 className="text-xl font-semibold">Raffle Lifecycle</h3>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-sm font-mono">
+          {["upcoming", "active", "ended", "completed"].map((s, i, arr) => (
+            <span key={s} className="flex items-center gap-2">
+              <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                s === "active" ? "bg-green-100 text-green-700" :
+                s === "completed" ? "bg-blue-100 text-blue-700" :
+                s === "ended" ? "bg-orange-100 text-orange-700" :
+                "bg-gray-100 text-gray-600"
+              }`}>{s}</span>
+              {i < arr.length - 1 && <span className="text-muted-foreground">→</span>}
+            </span>
+          ))}
+        </div>
+        <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside">
+          <li><strong>Admin creates raffle</strong> — status becomes <code className="bg-muted px-1 rounded text-xs">active</code> immediately (duration 2–8 hours)</li>
+          <li><strong>Users buy tickets</strong> — LP deducted, entries updated, totals incremented</li>
+          <li><strong>Raffle ends</strong> — status becomes <code className="bg-muted px-1 rounded text-xs">ended</code></li>
+          <li><strong>Admin picks winner</strong> — calls <code className="bg-muted px-1 rounded text-xs">pick_raffle_winner()</code> → status becomes <code className="bg-muted px-1 rounded text-xs">completed</code></li>
+          <li><strong>7-hour claim window</strong> — winner must claim before <code className="bg-muted px-1 rounded text-xs">claim_deadline</code></li>
+        </ol>
+      </CardContent>
+    </Card>
+
+    {/* Provably Fair Randomizer */}
+    <Card className="rounded-xl border-blue-200">
+      <CardContent className="p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <Hash className="w-5 h-5 text-blue-600" />
+          <h3 className="text-xl font-semibold">Provably Fair Randomizer</h3>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Traditional server-side <code className="bg-muted px-1 rounded text-xs">random()</code> is invisible and unverifiable.
+          Lumio seeds winner selection from a <strong>live Gravity Chain block hash</strong> fetched at draw time.
+          Because block hashes are unknown before mining, no party — including the admin — can predict or manipulate the outcome.
+        </p>
+
+        <div className="space-y-2">
+          <p className="text-sm font-semibold">Algorithm</p>
+          <div className="bg-gray-900 rounded-lg p-4 overflow-x-auto">
+            <pre className="text-sm text-green-400 font-mono whitespace-pre">{`seed_input  = block_hash + "|​" + raffle_id
+hash        = SHA256(seed_input)        -- 32 bytes
+6-byte int  = bytes[0..5] big-endian    -- 48 bits of entropy
+ticket_idx  = 6-byte int % total_tickets
+
+-- Walk entries sorted by wallet ASC
+cumulative = 0
+for entry in raffle_entries ORDER BY user_wallet ASC:
+    cumulative += entry.ticket_count
+    if cumulative > ticket_idx:
+        winner = entry.user_wallet
+        break`}</pre>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b">
+                <th className="text-left py-2 pr-4 font-semibold">Property</th>
+                <th className="text-left py-2 font-semibold">How it's achieved</th>
+              </tr>
+            </thead>
+            <tbody className="text-muted-foreground">
+              {[
+                ["Unpredictable", "Block hash is unknown until the block is mined (after raffle ends)"],
+                ["Tamper-proof", "Admin cannot choose a 'better' block — only the latest block is used"],
+                ["Deterministic", "Same block_hash + raffle_id always yields the same winner"],
+                ["Publicly verifiable", "Anyone can check explorer.gravity.xyz and rerun SHA256"],
+                ["Weighted by tickets", "More tickets = proportionally higher win chance"],
+              ].map(([prop, how]) => (
+                <tr key={prop} className="border-b last:border-0">
+                  <td className="py-2 pr-4 font-medium text-foreground whitespace-nowrap">{prop}</td>
+                  <td className="py-2">{how}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </CardContent>
+    </Card>
+
+    {/* PostgreSQL Function */}
+    <Card className="rounded-xl">
+      <CardContent className="p-6 space-y-4">
+        <h3 className="text-xl font-semibold">PostgreSQL Function</h3>
+        <div className="bg-gray-900 rounded-lg p-4 overflow-x-auto">
+          <pre className="text-sm text-green-400 font-mono whitespace-pre">{`pick_raffle_winner(
+  p_raffle_id    UUID,
+  p_block_hash   TEXT DEFAULT NULL,
+  p_block_number BIGINT DEFAULT NULL
+) RETURNS JSON`}</pre>
+        </div>
+        <div className="grid sm:grid-cols-2 gap-4">
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-green-600">Success response</p>
+            <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre className="text-xs text-green-400 font-mono whitespace-pre">{`{
+  "success": true,
+  "winner": "0xabc...",
+  "ticket_count": 12,
+  "total_tickets": 340,
+  "win_probability": 3.53,
+  "verification": {
+    "method": "gravity-block-hash",
+    "block_number": 8291045,
+    "seed_hash": "a3f1...64 chars",
+    "winning_index": 117
+  }
+}`}</pre>
+            </div>
+          </div>
+          <div className="space-y-2">
+            <p className="text-sm font-semibold text-red-500">Failure response</p>
+            <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto">
+              <pre className="text-xs text-green-400 font-mono whitespace-pre">{`{
+  "success": false,
+  "reason": "No participants"
+}`}</pre>
+            </div>
+            <div className="p-3 rounded-lg bg-yellow-50 border border-yellow-200">
+              <p className="text-xs text-yellow-700"><strong>Fallback:</strong> If Gravity RPC is unreachable, PostgreSQL <code>random()</code> is used and recorded as <code>method: 'server-random'</code>.</p>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    {/* Public Verification */}
+    <Card className="rounded-xl">
+      <CardContent className="p-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-primary" />
+          <h3 className="text-xl font-semibold">Public Verification</h3>
+        </div>
+        <p className="text-sm text-muted-foreground">Anyone can independently verify any raffle draw:</p>
+        <ol className="text-sm text-muted-foreground space-y-2 list-decimal list-inside">
+          <li>Find the raffle in <code className="bg-muted px-1 rounded text-xs">raffle_winners</code> — note <code className="bg-muted px-1 rounded text-xs">random_seed</code> and <code className="bg-muted px-1 rounded text-xs">random_block_number</code></li>
+          <li>Verify the block hash on <code className="bg-muted px-1 rounded text-xs">explorer.gravity.xyz/block/{'{'}random_block_number{'}'}</code></li>
+          <li>Compute: <code className="bg-muted px-1 rounded text-xs">SHA256(random_seed + "|​" + raffle_id)</code></li>
+          <li>Convert first 6 bytes to big-endian integer</li>
+          <li>Modulo by <code className="bg-muted px-1 rounded text-xs">total_entries</code></li>
+          <li>Sort <code className="bg-muted px-1 rounded text-xs">raffle_entries</code> by <code className="bg-muted px-1 rounded text-xs">user_wallet ASC</code> and walk cumulative ticket counts</li>
+          <li>The wallet that crosses the winning index is the winner</li>
+        </ol>
+      </CardContent>
+    </Card>
+
+    {/* LP Economics & Claim Window */}
+    <div className="grid sm:grid-cols-2 gap-4">
+      <Card className="rounded-xl">
+        <CardContent className="p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <TrendingDown className="w-5 h-5 text-primary" />
+            <h3 className="text-lg font-semibold">LP Economics</h3>
+          </div>
+          <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside">
+            <li>LP consumed permanently on ticket purchase</li>
+            <li>Default cost: <strong>50 LP</strong> per ticket</li>
+            <li>LP spent tracked per raffle</li>
+            <li>G token prizes funded and sent manually by admin</li>
+            <li>LP burn creates <strong>deflationary pressure</strong> on Lumio Points supply</li>
+          </ul>
+        </CardContent>
+      </Card>
+      <Card className="rounded-xl">
+        <CardContent className="p-6 space-y-3">
+          <div className="flex items-center gap-2">
+            <Clock3 className="w-5 h-5 text-primary" />
+            <h3 className="text-lg font-semibold">Claim Window</h3>
+          </div>
+          <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside">
+            <li><code className="bg-muted px-1 rounded text-xs">claim_deadline</code> = NOW + 7 hours</li>
+            <li><code className="bg-muted px-1 rounded text-xs">claim_status</code> starts as <code className="bg-muted px-1 rounded text-xs">pending</code></li>
+            <li>Admin sends prize within the window</li>
+            <li>Status updated to <code className="bg-muted px-1 rounded text-xs">claimed</code> once sent</li>
+            <li>No automatic reroll if unclaimed — handled manually</li>
+          </ul>
+        </CardContent>
+      </Card>
+    </div>
+
+    {/* Security */}
+    <Card className="rounded-xl">
+      <CardContent className="p-6 space-y-3">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="w-5 h-5 text-primary" />
+          <h3 className="text-xl font-semibold">Security Notes</h3>
+        </div>
+        <ul className="text-sm text-muted-foreground space-y-1.5 list-disc list-inside">
+          <li><code className="bg-muted px-1 rounded text-xs">pick_raffle_winner</code> runs as <code className="bg-muted px-1 rounded text-xs">SECURITY DEFINER</code> — RLS cannot block it</li>
+          <li>Only <code className="bg-muted px-1 rounded text-xs">authenticated</code> users may call the function (admin check enforced at application layer)</li>
+          <li><code className="bg-muted px-1 rounded text-xs">winner_wallet IS NOT NULL</code> guard prevents double-draws on the same raffle</li>
+          <li>Block hash is fetched client-side and passed to the function — admin cannot retry with different blocks as raffle status gates re-entry</li>
+          <li>All verification data stored immutably in <code className="bg-muted px-1 rounded text-xs">raffle_winners</code></li>
+        </ul>
+      </CardContent>
+    </Card>
+
+    <p className="text-xs text-muted-foreground/50 text-center pt-4">
+      The LP Raffle System combines GameFi engagement with cryptographic transparency —
+      every draw is fair, auditable, and manipulation-resistant.
+    </p>
+  </div>
+);
+
 const About = () => {
   const { section } = useParams<{ section?: string }>();
   const navigate = useNavigate();
@@ -279,6 +579,10 @@ const About = () => {
   useEffect(() => {
     if (section === DEVELOPER_SECTION_ID) {
       setActiveSection(DEVELOPER_SECTION_ID);
+      return;
+    }
+    if (section === RAFFLE_SECTION_ID) {
+      setActiveSection(RAFFLE_SECTION_ID);
       return;
     }
     if (section && sections.length > 0) {
@@ -691,6 +995,16 @@ const About = () => {
               >
                 {DEVELOPER_SECTION_LABEL}
               </button>
+              <button
+                onClick={() => { setActiveSection(RAFFLE_SECTION_ID); navigate(`/about/${RAFFLE_SECTION_ID}`); }}
+                className={`block w-full text-left px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  activeSection === RAFFLE_SECTION_ID
+                    ? "bg-primary text-white"
+                    : "text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                {RAFFLE_SECTION_LABEL}
+              </button>
             </nav>
           </div>
         </aside>
@@ -721,6 +1035,16 @@ const About = () => {
             >
               {DEVELOPER_SECTION_LABEL}
             </button>
+            <button
+              onClick={() => { setActiveSection(RAFFLE_SECTION_ID); navigate(`/about/${RAFFLE_SECTION_ID}`); }}
+              className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                activeSection === RAFFLE_SECTION_ID
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-muted hover:bg-primary/10 text-muted-foreground"
+              }`}
+            >
+              {RAFFLE_SECTION_LABEL}
+            </button>
           </div>
         </div>
 
@@ -729,6 +1053,11 @@ const About = () => {
           {activeSection === DEVELOPER_SECTION_ID && (
             <div className="bg-white rounded-lg p-8 shadow-md">
               {renderDeveloperSection()}
+            </div>
+          )}
+          {activeSection === RAFFLE_SECTION_ID && (
+            <div className="bg-white rounded-lg p-8 shadow-md">
+              {renderRaffleSection()}
             </div>
           )}
           {sections.map(
