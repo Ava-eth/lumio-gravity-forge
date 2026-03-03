@@ -5,7 +5,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { WalletProvider } from "@/components/providers/WalletProvider";
 import { EventListenerProvider } from "@/components/providers/EventListenerProvider";
 import { MaintenanceMode } from "@/components/MaintenanceMode";
-import { ChatBubble } from "@/components/chat/ChatBubble";
+
 import { AdminNotifications } from "@/components/notifications/AdminNotifications";
 import Index from "./pages/Index";
 import Profile from "./pages/Profile";
@@ -107,8 +107,6 @@ const App = () => {
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-            {/* Global Support Chat Bubble - persists across all pages */}
-            <ChatBubble />
             {/* Admin Notifications - bottom right, persists across all pages */}
             <AdminNotifications />
           </BrowserRouter>
