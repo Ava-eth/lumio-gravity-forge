@@ -14,6 +14,7 @@ import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
 import LaunchpadSwap from "@/components/launchpad/LaunchpadSwap";
 import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
+import { DegenTokenExplorer } from "@/components/launchpad/DegenTokenExplorer";
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadStats, useLaunchpadProjects, useUserLaunchpadLaunches, useUserContributionsWithProjects, formatTimeRemaining } from "@/hooks/useLaunchpadProjects";
@@ -21,7 +22,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
-type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'swap' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
+type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'swap' | 'tokens' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
 
 // Sidebar section type
 type SidebarSection = {
@@ -91,6 +92,9 @@ const Launchpad = () => {
     }, {
       id: 'swap',
       label: 'Swap'
+    }, {
+      id: 'tokens',
+      label: 'Token Explorer'
     }]
   }, {
     id: 'lock',
@@ -272,6 +276,10 @@ const Launchpad = () => {
                 <WalletSwitcher variant="default" size="lg" />
               </Card>}
           </div>;
+      case 'tokens':
+        return <DegenTokenExplorer onNavigateToSwap={(addr) => {
+            setActiveView('swap');
+          }} />;
       case 'lock':
         return <div className="space-y-6">
             <div>
