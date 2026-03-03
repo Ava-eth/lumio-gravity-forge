@@ -12,18 +12,6 @@ export function Footer() {
   
   return (
     <footer className="sticky bottom-0 z-40 bg-zinc-900/95 backdrop-blur-lg border-t border-border/50">
-      {/* Galxe Audit Badge */}
-      <div className="w-full border-b border-zinc-800/60">
-        <div className="flex items-center justify-center gap-2 sm:gap-3 py-1.5 sm:py-2 px-4">
-          <span className="text-[10px] sm:text-xs text-white/90 font-medium tracking-wide whitespace-nowrap">
-            Audited and backed by
-          </span>
-          <a href="https://galxe.com" target="_blank" rel="noopener noreferrer" className="shrink-0">
-            <img src={galxeLogo} alt="Galxe" className="h-4 sm:h-5 w-auto opacity-90 hover:opacity-100 transition-opacity" />
-          </a>
-        </div>
-      </div>
-
       <div className="w-full px-4 sm:px-6 lg:px-8 py-2 sm:py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
           {/* Logo */}
@@ -31,8 +19,16 @@ export function Footer() {
             <img src={logo} alt="LUMIO" className="h-6 sm:h-7 w-auto" />
           </div>
 
-          {/* Links - Hidden on very small screens */}
+          {/* Center: Galxe badge + Links */}
           <div className="hidden sm:flex flex-wrap justify-center gap-4 lg:gap-6 text-xs sm:text-sm items-center">
+            <div className="flex items-center gap-1.5">
+              <span className="text-white/90 font-medium tracking-wide whitespace-nowrap">
+                Audited and backed by
+              </span>
+              <a href="https://galxe.com" target="_blank" rel="noopener noreferrer" className="shrink-0">
+                <img src={galxeLogo} alt="Galxe" className="h-4 sm:h-5 w-auto opacity-90 hover:opacity-100 transition-opacity" />
+              </a>
+            </div>
             <ContactForm />
             <a href="/about" className="text-zinc-400 hover:text-lumio-primary transition-colors font-medium">
               Help
@@ -50,15 +46,12 @@ export function Footer() {
 
           {/* Right side - G Price + Socials */}
           <div className="flex items-center gap-3 sm:gap-4">
-            {/* G Token Price - Magic Eden style */}
             <div className="flex items-center gap-1.5 bg-zinc-800/80 rounded-lg px-2.5 py-1.5 border border-zinc-700/50">
               <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full" />
               <span className="text-xs sm:text-sm font-semibold text-white">
                 {isLoading ? "..." : `$${usdPrice?.toFixed(4) || "0.0045"}`}
               </span>
             </div>
-
-            {/* Social Media */}
             <div className="flex items-center gap-1">
               <a href="https://x.com/LumioMarket" target="_blank" rel="noopener noreferrer">
                 <Button variant="ghost" size="sm" className="p-1.5 sm:p-2 hover:bg-white/10 h-auto">
