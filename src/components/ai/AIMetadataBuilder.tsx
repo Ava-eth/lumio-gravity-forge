@@ -106,7 +106,7 @@ export function AIMetadataBuilder({ metadata, images, onClearFolder }: AIMetadat
   const handleUploadToIPFS = useCallback(async () => {
     setUploading(true);
     try {
-      const { IPFSService } = await import("@/services/ipfs");
+      const { default: IPFSService } = await import("@/services/ipfs");
 
       // Upload images first
       const imageHashes: string[] = [];
@@ -126,9 +126,9 @@ export function AIMetadataBuilder({ metadata, images, onClearFolder }: AIMetadat
       for (let i = 0; i < metadata.length; i++) {
         const meta = { ...metadata[i] };
         if (imageHashes[i]) {
-          meta.image = `ipfs://${imageHashes[i]}`;
+          (meta as any).image = `ipfs://${imageHashes[i]}`;
         }
-        await IPFSService.uploadJSON(meta);
+        await IPFSService.uploadJSON(meta as any);
       }
 
       alert(`Uploaded ${imageHashes.filter(Boolean).length} images and ${metadata.length} metadata files to IPFS!`);

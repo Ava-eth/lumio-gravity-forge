@@ -210,6 +210,72 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_sybil_flags: {
+        Row: {
+          device_fingerprint: string
+          flagged_at: string
+          flagged_wallet: string
+          id: number
+          reason: string
+          related_wallet: string
+          resolved: boolean
+        }
+        Insert: {
+          device_fingerprint: string
+          flagged_at?: string
+          flagged_wallet: string
+          id?: never
+          reason?: string
+          related_wallet: string
+          resolved?: boolean
+        }
+        Update: {
+          device_fingerprint?: string
+          flagged_at?: string
+          flagged_wallet?: string
+          id?: never
+          reason?: string
+          related_wallet?: string
+          resolved?: boolean
+        }
+        Relationships: []
+      }
+      ai_user_stats: {
+        Row: {
+          created_at: string
+          device_fingerprint: string | null
+          is_blacklisted: boolean
+          last_active: string | null
+          lumi_balance: number
+          referral_count: number
+          referral_lumi: number
+          total_prompts: number
+          wallet_address: string
+        }
+        Insert: {
+          created_at?: string
+          device_fingerprint?: string | null
+          is_blacklisted?: boolean
+          last_active?: string | null
+          lumi_balance?: number
+          referral_count?: number
+          referral_lumi?: number
+          total_prompts?: number
+          wallet_address: string
+        }
+        Update: {
+          created_at?: string
+          device_fingerprint?: string | null
+          is_blacklisted?: boolean
+          last_active?: string | null
+          lumi_balance?: number
+          referral_count?: number
+          referral_lumi?: number
+          total_prompts?: number
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       badge_lp_claim_cooldowns: {
         Row: {
           created_at: string | null
@@ -2538,6 +2604,8 @@ export type Database = {
           prize_description: string | null
           prize_share: number | null
           raffle_id: string
+          random_block_number: number | null
+          random_seed: string | null
           ticket_count: number | null
           total_entries: number | null
           winner_name: string
@@ -2549,6 +2617,8 @@ export type Database = {
           prize_description?: string | null
           prize_share?: number | null
           raffle_id: string
+          random_block_number?: number | null
+          random_seed?: string | null
           ticket_count?: number | null
           total_entries?: number | null
           winner_name: string
@@ -2560,6 +2630,8 @@ export type Database = {
           prize_description?: string | null
           prize_share?: number | null
           raffle_id?: string
+          random_block_number?: number | null
+          random_seed?: string | null
           ticket_count?: number | null
           total_entries?: number | null
           winner_name?: string
@@ -2593,6 +2665,8 @@ export type Database = {
           prize_description: string
           prize_image_url: string | null
           processing_started_at: string | null
+          random_block_number: number | null
+          random_seed: string | null
           start_date: string
           status: string
           title: string
@@ -2619,6 +2693,8 @@ export type Database = {
           prize_description: string
           prize_image_url?: string | null
           processing_started_at?: string | null
+          random_block_number?: number | null
+          random_seed?: string | null
           start_date: string
           status?: string
           title: string
@@ -2645,6 +2721,8 @@ export type Database = {
           prize_description?: string
           prize_image_url?: string | null
           processing_started_at?: string | null
+          random_block_number?: number | null
+          random_seed?: string | null
           start_date?: string
           status?: string
           title?: string
@@ -4616,7 +4694,14 @@ export type Database = {
         Args: { p_purchase_id: string; p_wallet_address: string }
         Returns: Json
       }
-      pick_raffle_winner: { Args: { p_raffle_id: string }; Returns: Json }
+      pick_raffle_winner: {
+        Args: {
+          p_block_hash?: string
+          p_block_number?: number
+          p_raffle_id: string
+        }
+        Returns: Json
+      }
       process_reward_claim: {
         Args: {
           p_card_id: string
