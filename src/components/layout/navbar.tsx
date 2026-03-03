@@ -150,7 +150,7 @@ export function Navbar() {
               className="flex items-center h-8 sm:h-9 w-8 sm:w-9 text-orange-500 hover:text-orange-600 transition-colors shrink-0 justify-center"
               title="Lumio AI"
             >
-              <img src={lumioLogo} className="h-5 w-5 sm:h-[22px] sm:w-[22px]" alt="Lumio AI" />
+              <img src={lumioLogo} className="h-5 w-5 sm:h-[22px] sm:w-[22px] animate-color-shimmer" alt="Lumio AI" />
             </button>
             
             {/* Notification Bell - Shows for connected users, smaller on mobile */}
