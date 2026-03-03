@@ -44,6 +44,7 @@ import VerifiedBadge from "@/components/ui/verified-badge";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
 import { LaunchpadChart } from "@/components/launchpad/LaunchpadChart";
+import DegenPoolCreate from "@/components/launchpad/DegenPoolCreate";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useLaunchpadProjects";
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
@@ -1075,6 +1076,16 @@ const LaunchpadProjectDetail = () => {
                 </CardContent>
               </Card>
             }
+
+            {/* Degen Mode: Pool Creation & Liquidity */}
+            {project.mode === "DEGEN" && project.token_address && (
+              <DegenPoolCreate
+                tokenAddress={project.token_address}
+                tokenSymbol={project.token_symbol || "TOKEN"}
+                tokenName={project.token_name || project.name}
+                isCreator={!!isCreator}
+              />
+            )}
 
             <Card className="sticky top-4">
               <CardHeader>
