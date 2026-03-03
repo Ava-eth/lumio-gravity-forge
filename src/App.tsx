@@ -107,8 +107,6 @@ const App = () => {
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
-            {/* Global Support Chat Bubble - persists across all pages */}
-            <ChatBubble />
             {/* Admin Notifications - bottom right, persists across all pages */}
             <AdminNotifications />
           </BrowserRouter>
