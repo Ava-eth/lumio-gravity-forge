@@ -6,9 +6,9 @@
  * Then update DEGEN_SWAP_ADDRESS below with the deployed address.
  */
 
-// TODO: Replace with actual deployed address after deployment
+// DegenSwapRouter deployed on Gravity Mainnet
 export const DEGEN_SWAP_ADDRESS =
-  "0x0000000000000000000000000000000000000000" as `0x${string}`;
+  "0xe5336851050FC677A839DBF0Bef1e9856Bd10a7a" as `0x${string}`;
 
 export const DEGEN_SWAP_ABI = [
   // ── Pool Creation ──────────────────────────────────────────────
