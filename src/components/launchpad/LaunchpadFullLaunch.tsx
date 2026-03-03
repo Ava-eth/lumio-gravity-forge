@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -362,68 +362,118 @@ const LaunchpadFullLaunch = () => {
     }
   }, [isSuccess, deployedProjectId, navigate]);
 
-  const modeInfo: Record<LaunchModeType, { icon: any; description: string; color: string }> = {
+  const modeInfo: Record<LaunchModeType, { icon: any; label: string; description: string; color: string; bgColor: string; borderColor: string; features: string[] }> = {
     PRESALE: { 
       icon: Rocket, 
-      description: "Standard presale with soft/hard caps and optional vesting",
-      color: "text-orange-500"
+      label: "Presale",
+      description: "Standard presale with soft/hard caps, vesting, and auto-liquidity",
+      color: "text-blue-500",
+      bgColor: "bg-blue-500/10",
+      borderColor: "border-blue-500",
+      features: ["Soft/Hard Cap", "Vesting", "Whitelist", "Auto-List"]
     },
     DEGEN: { 
       icon: Flame, 
-      description: "High-risk mode with multiplied returns and burns",
-      color: "text-orange-500"
+      label: "Degen",
+      description: "High-risk trading with swap engine and aggressive mechanics",
+      color: "text-red-500",
+      bgColor: "bg-red-500/10",
+      borderColor: "border-red-500",
+      features: ["Swap Engine", "High Risk", "Burns", "Fast"]
     },
     ICO: { 
       icon: Coins, 
-      description: "Initial Coin Offering with KYC and compliance",
-      color: "text-orange-500"
+      label: "ICO",
+      description: "Traditional ICO with compliance features and KYC support",
+      color: "text-amber-500",
+      bgColor: "bg-amber-500/10",
+      borderColor: "border-amber-500",
+      features: ["KYC Ready", "Compliance", "Vesting", "Audit"]
     },
     IDO: { 
       icon: TrendingUp, 
-      description: "Initial DEX Offering with auto-liquidity",
-      color: "text-orange-500"
+      label: "IDO",
+      description: "DEX offering with mandatory liquidity provisioning",
+      color: "text-green-500",
+      bgColor: "bg-green-500/10",
+      borderColor: "border-green-500",
+      features: ["Auto-LP", "DEX Listing", "LP Lock", "LP Burn"]
     },
     TGE: { 
       icon: Target, 
-      description: "Token Generation Event with vesting schedules",
-      color: "text-orange-500"
+      label: "TGE",
+      description: "Token generation event with structured vesting schedules",
+      color: "text-purple-500",
+      bgColor: "bg-purple-500/10",
+      borderColor: "border-purple-500",
+      features: ["Cliff Period", "Linear Vest", "TGE Unlock", "Schedule"]
     },
     FAIR_LAUNCH: { 
       icon: Users, 
-      description: "Everyone pays same price, no whales",
-      color: "text-orange-500"
+      label: "Fair Launch",
+      description: "Equal opportunity — same price, no whales, no whitelist",
+      color: "text-teal-500",
+      bgColor: "bg-teal-500/10",
+      borderColor: "border-teal-500",
+      features: ["Equal Price", "No WL", "Anti-Whale", "Community"]
     },
   };
+
+  // Mode-specific defaults
+  useEffect(() => {
+    if (config.mode === "FAIR_LAUNCH") {
+      setConfig(prev => ({ ...prev, whitelistEnabled: false, listingPrice: prev.tokenPrice }));
+    } else if (config.mode === "IDO") {
+      setConfig(prev => ({ ...prev, autoListEnabled: true, liquidityPercent: Math.max(prev.liquidityPercent, 51) }));
+    } else if (config.mode === "TGE") {
+      setConfig(prev => ({ ...prev, vestingEnabled: true }));
+    } else if (config.mode === "ICO") {
+      setConfig(prev => ({ ...prev, kycRequired: true }));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.mode]);
 
   const isStep1Valid = config.tokenName && config.tokenSymbol && config.totalSupply && config.description && config.website && config.twitter;
   const isStep2Valid = config.softCap && config.hardCap && config.tokenPrice;
   const isStep3Valid = config.startTime && config.endTime;
 
+  const stepLabels = ["Token", config.mode === "DEGEN" ? "Degen Config" : "Sale Config", "Timeline", "Features", "Review"];
+
   return (
     <div className="max-w-3xl mx-auto">
+      {/* Mode Badge */}
+      {config.mode && (
+        <div className="flex items-center justify-center mb-4">
+          <Badge variant="outline" className={cn("text-sm px-3 py-1", modeInfo[config.mode].color)}>
+            {React.createElement(modeInfo[config.mode].icon, { className: "h-3.5 w-3.5 mr-1.5" })}
+            {modeInfo[config.mode].label} Mode
+          </Badge>
+        </div>
+      )}
+
       {/* Progress Steps */}
       <div className="flex items-center justify-center mb-8">
-        {["Token", "Presale", "Timeline", "Features", "Review"].map((label, i) => (
+        {stepLabels.map((label, i) => (
           <div key={i} className="flex items-center">
             <div className="flex flex-col items-center">
               <div
                 className={cn(
-                  "h-10 w-10 rounded-full flex items-center justify-center font-semibold",
+                  "h-10 w-10 rounded-full flex items-center justify-center font-semibold text-sm transition-all",
                   step > i + 1
                     ? "bg-primary text-primary-foreground"
                     : step === i + 1
-                    ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2"
+                    ? "bg-primary text-primary-foreground ring-2 ring-primary ring-offset-2 ring-offset-background"
                     : "bg-muted text-muted-foreground"
                 )}
               >
                 {step > i + 1 ? <CheckCircle2 className="h-5 w-5" /> : i + 1}
               </div>
-              <span className="text-xs mt-1 text-muted-foreground">{label}</span>
+              <span className={cn("text-xs mt-1.5", step === i + 1 ? "text-foreground font-medium" : "text-muted-foreground")}>{label}</span>
             </div>
             {i < 4 && (
               <div 
                 className={cn(
-                  "h-1 w-12 mx-1",
+                  "h-0.5 w-10 sm:w-14 mx-1 rounded-full transition-colors",
                   step > i + 1 ? "bg-primary" : "bg-muted"
                 )} 
               />
@@ -448,32 +498,62 @@ const LaunchpadFullLaunch = () => {
             {/* Mode Selection */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {(Object.keys(modeInfo) as LaunchModeType[]).map((mode) => {
-                const { icon: Icon, description, color } = modeInfo[mode];
+                const info = modeInfo[mode];
+                const Icon = info.icon;
+                const isSelected = config.mode === mode;
                 return (
                   <div
                     key={mode}
                     onClick={() => updateConfig("mode", mode)}
                     className={cn(
-                      "border rounded-lg p-4 cursor-pointer transition-all",
-                      config.mode === mode
-                        ? "border-primary bg-primary/5 ring-1 ring-primary"
-                        : "hover:border-primary/50"
+                      "border-2 rounded-xl p-4 cursor-pointer transition-all group",
+                      isSelected
+                        ? `${info.borderColor} ${info.bgColor} shadow-md`
+                        : "border-border hover:border-primary/40 hover:bg-muted/30"
                     )}
                   >
-                    <Icon className={cn("h-8 w-8 mb-2", color)} />
-                    <h4 className="font-semibold">{mode.replace("_", " ")}</h4>
-                    <p className="text-xs text-muted-foreground">{description}</p>
+                    <div className="flex items-start justify-between mb-2">
+                      <Icon className={cn("h-7 w-7", info.color)} />
+                      {isSelected && <CheckCircle2 className={cn("h-4 w-4", info.color)} />}
+                    </div>
+                    <h4 className="font-semibold text-sm">{info.label}</h4>
+                    <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug">{info.description}</p>
+                    <div className="flex flex-wrap gap-1 mt-2.5">
+                      {info.features.map((f: string) => (
+                        <span key={f} className={cn(
+                          "text-[9px] font-medium px-1.5 py-0.5 rounded-full",
+                          isSelected ? `${info.bgColor} ${info.color}` : "bg-muted text-muted-foreground"
+                        )}>{f}</span>
+                      ))}
+                    </div>
                   </div>
                 );
               })}
             </div>
 
             {config.mode === "DEGEN" && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" className="border-red-500/50 bg-red-500/5">
                 <Flame className="h-4 w-4" />
-                <AlertDescription>
-                  <strong>DEGEN MODE:</strong> High risk/reward. 2x-5x multipliers, 
-                  aggressive burns, and rugged mechanics. Not for the faint-hearted!
+                <AlertDescription className="text-sm">
+                  <strong>DEGEN MODE</strong> activates the swap engine after presale. Tokens trade freely with aggressive price mechanics. High risk/reward — not for the faint-hearted.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {config.mode === "FAIR_LAUNCH" && (
+              <Alert className="border-teal-500/50 bg-teal-500/5">
+                <Users className="h-4 w-4 text-teal-500" />
+                <AlertDescription className="text-sm">
+                  <strong>Fair Launch</strong> ensures equal opportunity: same price for all, no whitelist, and anti-whale protections enforced.
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {config.mode === "IDO" && (
+              <Alert className="border-green-500/50 bg-green-500/5">
+                <TrendingUp className="h-4 w-4 text-green-500" />
+                <AlertDescription className="text-sm">
+                  <strong>IDO</strong> requires mandatory liquidity provisioning. A portion of raised funds will be automatically added to a DEX pool.
                 </AlertDescription>
               </Alert>
             )}
@@ -663,20 +743,27 @@ const LaunchpadFullLaunch = () => {
 
             <div className="flex justify-end">
               <Button onClick={() => setStep(2)} disabled={!isStep1Valid}>
-                Next: Presale Config
+                Next: {config.mode === "DEGEN" ? "Degen Config" : "Sale Config"}
               </Button>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Step 2: Presale Configuration */}
+      {/* Step 2: Sale Configuration */}
       {step === 2 && (
         <Card>
           <CardHeader>
-            <CardTitle>Presale Configuration</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              {React.createElement(modeInfo[config.mode].icon, { className: cn("h-5 w-5", modeInfo[config.mode].color) })}
+              {config.mode === "DEGEN" ? "Degen Configuration" : config.mode === "FAIR_LAUNCH" ? "Fair Launch Pricing" : "Sale Configuration"}
+            </CardTitle>
             <CardDescription>
-              Set pricing, caps, and contribution limits
+              {config.mode === "DEGEN" 
+                ? "Set initial pricing and contribution limits for degen mode"
+                : config.mode === "FAIR_LAUNCH"
+                ? "Equal pricing for all participants — listing price matches presale price"
+                : "Set pricing, caps, and contribution limits"}
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -753,22 +840,52 @@ const LaunchpadFullLaunch = () => {
             </div>
 
             {config.mode === "DEGEN" && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label>DEGEN Multiplier: {config.degenMultiplier}x</Label>
-                  <Badge variant="destructive">{config.degenMultiplier}x Risk</Badge>
+              <div className="space-y-4 rounded-lg border-2 border-red-500/30 bg-red-500/5 p-4">
+                <div className="flex items-center gap-2">
+                  <Flame className="h-5 w-5 text-red-500" />
+                  <h4 className="font-semibold text-red-500">Degen Mode Settings</h4>
                 </div>
-                <Slider
-                  value={[config.degenMultiplier]}
-                  onValueChange={([v]) => updateConfig("degenMultiplier", v)}
-                  min={1}
-                  max={5}
-                  step={1}
-                />
                 <p className="text-xs text-muted-foreground">
-                  Higher multiplier = higher rewards but more aggressive burns
+                  After your presale completes, you can activate the swap engine. Tokens will trade freely against G with automatic price discovery.
+                  Set an initial degen price below — this is the starting swap price once degen mode is enabled.
                 </p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>Initial Degen Price (G)</Label>
+                    <Input
+                      type="number"
+                      step="0.0001"
+                      placeholder="0.0002"
+                      value={config.listingPrice}
+                      onChange={(e) => updateConfig("listingPrice", e.target.value)}
+                    />
+                    <p className="text-xs text-muted-foreground">Starting price in the swap engine</p>
+                  </div>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label>Risk Level: {config.degenMultiplier}x</Label>
+                      <Badge variant="destructive" className="text-xs">{config.degenMultiplier}x</Badge>
+                    </div>
+                    <Slider
+                      value={[config.degenMultiplier]}
+                      onValueChange={([v]) => updateConfig("degenMultiplier", v)}
+                      min={1}
+                      max={5}
+                      step={1}
+                    />
+                    <p className="text-xs text-muted-foreground">Higher = more volatile trading</p>
+                  </div>
+                </div>
               </div>
+            )}
+
+            {config.mode === "FAIR_LAUNCH" && (
+              <Alert className="border-teal-500/30 bg-teal-500/5">
+                <Users className="h-4 w-4 text-teal-500" />
+                <AlertDescription className="text-xs">
+                  Listing price is locked to presale price. Whitelist is disabled. Max contribution per wallet enforced equally.
+                </AlertDescription>
+              </Alert>
             )}
 
             <div className="flex justify-between">
@@ -1039,53 +1156,107 @@ const LaunchpadFullLaunch = () => {
       {step === 5 && (
         <Card>
           <CardHeader>
-            <CardTitle>Review & Launch</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              Review & Launch
+            </CardTitle>
             <CardDescription>
-              Confirm your launch configuration
+              Double-check your configuration before deploying on-chain
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
-            {/* Summary */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="bg-muted rounded-lg p-4 space-y-2">
-                <h4 className="font-semibold">Token</h4>
-                <div className="text-sm space-y-1">
-                  <p><span className="text-muted-foreground">Name:</span> {config.tokenName}</p>
-                  <p><span className="text-muted-foreground">Symbol:</span> {config.tokenSymbol}</p>
-                  <p><span className="text-muted-foreground">Supply:</span> {Number(config.totalSupply).toLocaleString()}</p>
+            {/* Mode Header */}
+            <div className={cn("rounded-xl p-4 flex items-center gap-4", modeInfo[config.mode].bgColor)}>
+              {React.createElement(modeInfo[config.mode].icon, { className: cn("h-10 w-10", modeInfo[config.mode].color) })}
+              <div>
+                <h3 className={cn("text-lg font-bold", modeInfo[config.mode].color)}>{modeInfo[config.mode].label} Mode</h3>
+                <p className="text-xs text-muted-foreground">{modeInfo[config.mode].description}</p>
+              </div>
+            </div>
+
+            {/* Summary Grid */}
+            <div className="grid grid-cols-2 gap-3">
+              <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Token</h4>
+                <div className="text-sm space-y-1.5">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span className="font-medium">{config.tokenName}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Symbol</span><span className="font-medium">${config.tokenSymbol}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Supply</span><span className="font-medium">{Number(config.totalSupply).toLocaleString()}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">For Sale</span><span className="font-medium">{Number(config.presaleSupply).toLocaleString()} ({((Number(config.presaleSupply) / Number(config.totalSupply)) * 100).toFixed(1)}%)</span></div>
                 </div>
               </div>
-              <div className="bg-muted rounded-lg p-4 space-y-2">
-                <h4 className="font-semibold">Presale</h4>
-                <div className="text-sm space-y-1">
-                  <p><span className="text-muted-foreground">Mode:</span> {config.mode}</p>
-                  <p><span className="text-muted-foreground">Price:</span> {config.tokenPrice} G</p>
-                  <p><span className="text-muted-foreground">Hard Cap:</span> {config.hardCap} G</p>
+              <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sale</h4>
+                <div className="text-sm space-y-1.5">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-medium">{config.tokenPrice} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Soft Cap</span><span className="font-medium">{config.softCap} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Hard Cap</span><span className="font-medium">{config.hardCap} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Listing Price</span><span className="font-medium">{config.listingPrice} G</span></div>
+                </div>
+              </div>
+              <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Timeline</h4>
+                <div className="text-sm space-y-1.5">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Start</span><span className="font-medium text-xs">{config.startTime ? new Date(config.startTime).toLocaleDateString() : '-'}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">End</span><span className="font-medium text-xs">{config.endTime ? new Date(config.endTime).toLocaleDateString() : '-'}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Contribution</span><span className="font-medium">{config.minContribution}-{config.maxContribution} G</span></div>
+                </div>
+              </div>
+              <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Features</h4>
+                <div className="text-sm space-y-1.5">
+                  {config.vestingEnabled && <div className="flex justify-between"><span className="text-muted-foreground">Vesting</span><span className="font-medium">{config.vestingCliff}d cliff, {config.vestingDuration}d vest</span></div>}
+                  {config.autoListEnabled && <div className="flex justify-between"><span className="text-muted-foreground">Liquidity</span><span className="font-medium">{config.liquidityPercent}% locked {config.liquidityLockDuration}d</span></div>}
+                  <div className="flex justify-between"><span className="text-muted-foreground">Max Wallet</span><span className="font-medium">{config.maxWalletPercent}%</span></div>
                 </div>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              <Badge>{config.mode}</Badge>
-              {config.whitelistEnabled && <Badge variant="secondary">Whitelist</Badge>}
-              {config.vestingEnabled && <Badge variant="secondary">Vesting</Badge>}
-              {config.autoListEnabled && <Badge variant="secondary">Auto-List</Badge>}
-              {config.burnUnsold && <Badge variant="secondary">Burn Unsold</Badge>}
-              {config.antiBot && <Badge variant="secondary">Anti-Bot</Badge>}
+            {/* Feature Badges */}
+            <div className="flex flex-wrap gap-1.5">
+              <Badge variant="outline" className={cn(modeInfo[config.mode].color, "text-xs")}>{modeInfo[config.mode].label}</Badge>
+              {config.whitelistEnabled && <Badge variant="secondary" className="text-xs">Whitelist</Badge>}
+              {config.vestingEnabled && <Badge variant="secondary" className="text-xs">Vesting</Badge>}
+              {config.autoListEnabled && <Badge variant="secondary" className="text-xs">Auto-LP</Badge>}
+              {config.burnUnsold && <Badge variant="secondary" className="text-xs">Burn Unsold</Badge>}
+              {config.antiBot && <Badge variant="secondary" className="text-xs">Anti-Bot</Badge>}
+              {config.kycRequired && <Badge variant="secondary" className="text-xs">KYC</Badge>}
+              {config.refundEnabled && <Badge variant="secondary" className="text-xs">Refundable</Badge>}
             </div>
 
-            <Alert>
-              <Info className="h-4 w-4" />
-              <AlertDescription>
-                Launch fee: <strong>{launchFee} G</strong>{Number(launchFee) === 0 ? ' (Free)' : ''}
-              </AlertDescription>
-            </Alert>
+            {/* Fee Info */}
+            <div className="flex items-center gap-3 rounded-lg bg-primary/5 border border-primary/20 p-3">
+              <Coins className="h-5 w-5 text-primary flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm font-medium">Launch Fee</p>
+                <p className="text-xs text-muted-foreground">Deployment + launch fee paid on-chain</p>
+              </div>
+              <span className="text-lg font-bold text-primary">{launchFee} G</span>
+            </div>
+
+            {config.mode === "DEGEN" && (
+              <Alert variant="destructive" className="border-red-500/50 bg-red-500/5">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription className="text-xs">
+                  After your presale finishes, you can enable Degen Mode from the project page. This activates the swap engine at your configured initial price.
+                </AlertDescription>
+              </Alert>
+            )}
 
             {isSuccess && (
               <Alert className="border-green-500 bg-green-500/10">
                 <CheckCircle2 className="h-4 w-4 text-green-500" />
                 <AlertDescription>
-                  Presale launched successfully!
+                  {modeInfo[config.mode].label} launched successfully! Redirecting to project page...
+                </AlertDescription>
+              </Alert>
+            )}
+
+            {error && (
+              <Alert variant="destructive">
+                <AlertTriangle className="h-4 w-4" />
+                <AlertDescription className="text-xs">
+                  {(error as any)?.shortMessage || error.message || 'Transaction failed'}
                 </AlertDescription>
               </Alert>
             )}
@@ -1095,7 +1266,7 @@ const LaunchpadFullLaunch = () => {
               <Button 
                 onClick={handleLaunch}
                 disabled={isPending || isConfirming || !feesLoaded}
-                className="min-w-[160px]"
+                className={cn("min-w-[180px]", modeInfo[config.mode].bgColor)}
               >
                 {!feesLoaded ? (
                   <>
@@ -1105,12 +1276,12 @@ const LaunchpadFullLaunch = () => {
                 ) : isPending || isConfirming ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {isPending ? "Confirm..." : "Launching..."}
+                    {isPending ? "Confirm in wallet..." : "Deploying..."}
                   </>
                 ) : (
                   <>
-                    <Rocket className="mr-2 h-4 w-4" />
-                    Launch Presale
+                    {React.createElement(modeInfo[config.mode].icon, { className: "mr-2 h-4 w-4" })}
+                    Launch {modeInfo[config.mode].label}
                   </>
                 )}
               </Button>

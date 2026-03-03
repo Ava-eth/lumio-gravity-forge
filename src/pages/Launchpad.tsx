@@ -21,7 +21,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
-type LaunchpadView = 'dashboard' | 'projects' | 'create-presale' | 'create-fairlaunch' | 'deploy' | 'swap' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
+type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'swap' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
 
 // Sidebar section type
 type SidebarSection = {
@@ -75,8 +75,8 @@ const Launchpad = () => {
     icon: Rocket,
     badge: `${stats?.totalProjects || 0}`,
     items: [{
-      id: 'create-presale',
-      label: 'Create Presale'
+      id: 'create-launch',
+      label: 'Create Launch'
     }, {
       id: 'projects',
       label: 'Lumio Launch'
@@ -140,7 +140,7 @@ const Launchpad = () => {
                 </h1>
                 <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Trustless, permissionless Token Launchpad — deployed in seconds, live in minutes.</p>
                 <div className="flex items-center gap-4">
-                  {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-presale")}>
+                  {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-launch")}>
                       Create now
                     </Button> : <WalletSwitcher variant="default" size="lg" />}
                   <Button variant="link" className="text-foreground hover:text-primary gap-1 h-12" asChild>
@@ -221,45 +221,19 @@ const Launchpad = () => {
             </div>
             <LaunchpadProjects searchQuery={searchQuery} />
           </div>;
-      case 'create-presale':
+      case 'create-launch':
         return <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">Create Presale</h2>
+              <h2 className="text-3xl font-bold">Create Launch</h2>
               <p className="text-muted-foreground mt-1">
-                Launch a token presale with escrow protection
+                Launch a token with presale, degen mode, IDO, ICO, TGE, or fair launch
               </p>
             </div>
             {isConnected ? <LaunchpadFullLaunch /> : <Card className="py-20 text-center">
                 <Rocket className="h-12 w-12 text-primary mx-auto mb-4" />
                 <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
                 <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to create a presale
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>}
-          </div>;
-      case 'create-fairlaunch':
-        return <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">Create Fairlaunch</h2>
-              <p className="text-muted-foreground mt-1">
-                Launch a fair token distribution without presale
-              </p>
-            </div>
-            {isConnected ? <Card className="py-20 text-center">
-                <Zap className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
-                <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
-                <p className="text-muted-foreground max-w-md mx-auto">
-                  Fairlaunch mode will be available in the next update. Use Presale for now.
-                </p>
-                <Button className="mt-6" onClick={() => setActiveView("create-presale")}>
-                  Create Presale Instead
-                </Button>
-              </Card> : <Card className="py-20 text-center">
-                <Zap className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to create a fairlaunch
+                  Connect your wallet to create a token launch
                 </p>
                 <WalletSwitcher variant="default" size="lg" />
               </Card>}
@@ -388,7 +362,7 @@ const Launchpad = () => {
                 <p className="text-muted-foreground mb-6">
                   You haven't created any token launches yet
                 </p>
-                <Button onClick={() => setActiveView("create-presale")}>
+                <Button onClick={() => setActiveView("create-launch")}>
                   <Plus className="h-4 w-4 mr-2" />
                   Create Your First Launch
                 </Button>

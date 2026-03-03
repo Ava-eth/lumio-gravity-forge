@@ -1366,6 +1366,145 @@ export function useLaunchpadFactory() {
     [address, writeContractAsync, toast]
   );
 
+  /**
+   * Enable degen mode on a project (creator only, after creation)
+   */
+  const enableDegenMode = useCallback(
+    async (projectId: number, initialPriceInG: string) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'enableDegenMode',
+          args: [BigInt(projectId), parseEther(initialPriceInG)],
+        });
+        toast({ title: 'Degen mode submitted', description: 'Enabling degen mode on-chain...' });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Degen mode failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Finalize presale after end time (triggers liquidity add or refund)
+   */
+  const finalizePresale = useCallback(
+    async (projectId: number) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'finalizePresale',
+          args: [BigInt(projectId)],
+        });
+        toast({ title: 'Finalization submitted', description: 'Finalizing presale...' });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Finalization failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Add liquidity for a project (payable — sends G tokens along with ERC20 tokens)
+   */
+  const addLiquidity = useCallback(
+    async (projectId: number, tokenAmount: string, lockDays: number, gAmount: string) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'addLiquidity',
+          args: [BigInt(projectId), parseEther(tokenAmount), BigInt(lockDays)],
+          value: parseEther(gAmount),
+        });
+        toast({ title: 'Liquidity submitted', description: 'Adding liquidity...' });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Add liquidity failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Burn LP tokens (permanently locks liquidity)
+   */
+  const burnLiquidity = useCallback(
+    async (projectId: number) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'burnLiquidity',
+          args: [BigInt(projectId)],
+        });
+        toast({ title: 'Burn submitted', description: 'Burning LP tokens permanently...' });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Burn failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Add addresses to whitelist for a project
+   */
+  const addToWhitelist = useCallback(
+    async (projectId: number, addresses: string[]) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'addToWhitelist',
+          args: [BigInt(projectId), addresses as `0x${string}`[]],
+        });
+        toast({ title: 'Whitelist update submitted', description: `Adding ${addresses.length} addresses...` });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Whitelist failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
+  /**
+   * Remove addresses from whitelist
+   */
+  const removeFromWhitelist = useCallback(
+    async (projectId: number, addresses: string[]) => {
+      if (!address) return null;
+      try {
+        const hash = await writeContractAsync({
+          address: LAUNCHPAD_FACTORY_ADDRESS,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          functionName: 'removeFromWhitelist',
+          args: [BigInt(projectId), addresses as `0x${string}`[]],
+        });
+        toast({ title: 'Whitelist removal submitted', description: `Removing ${addresses.length} addresses...` });
+        return hash;
+      } catch (err: any) {
+        toast({ title: 'Whitelist removal failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast]
+  );
+
   return {
     deployToken,
     createPresale,
@@ -1377,6 +1516,12 @@ export function useLaunchpadFactory() {
     adminWithdrawEscrow,
     startPresale,
     depositTokensToEscrow,
+    enableDegenMode,
+    finalizePresale,
+    addLiquidity,
+    burnLiquidity,
+    addToWhitelist,
+    removeFromWhitelist,
     hash,
     isPending,
     isConfirming,

@@ -38,3 +38,6 @@ verify_jwt = false
 
 [functions.get-g-price]
 verify_jwt = false
+
+[functions.galxe-quest-api]
+verify_jwt = false
