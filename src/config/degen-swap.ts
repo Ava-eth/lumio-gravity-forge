@@ -100,6 +100,20 @@ export const DEGEN_SWAP_ABI = [
     stateMutability: "view",
     type: "function",
   },
+  {
+    inputs: [
+      { name: "", type: "address" },
+      { name: "", type: "address" },
+    ],
+    name: "lpPositions",
+    outputs: [
+      { name: "shares", type: "uint256" },
+      { name: "tokenDeposited", type: "uint256" },
+      { name: "gDeposited", type: "uint256" },
+    ],
+    stateMutability: "view",
+    type: "function",
+  },
 
   // ── View: Pricing ──────────────────────────────────────────────
   {
@@ -192,6 +206,13 @@ export const DEGEN_SWAP_ABI = [
   },
   {
     inputs: [],
+    name: "treasuryFeeBps",
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
     name: "treasury",
     outputs: [{ name: "", type: "address" }],
     stateMutability: "view",
@@ -201,6 +222,13 @@ export const DEGEN_SWAP_ABI = [
     inputs: [{ name: "", type: "uint256" }],
     name: "allPoolTokens",
     outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "MIN_LIQUIDITY",
+    outputs: [{ name: "", type: "uint256" }],
     stateMutability: "view",
     type: "function",
   },
@@ -283,6 +311,62 @@ export const DEGEN_SWAP_ABI = [
     type: "function",
   },
 
+  // ── Admin ──────────────────────────────────────────────────────
+  {
+    inputs: [{ name: "_treasury", type: "address" }],
+    name: "setTreasury",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [
+      { name: "_swapFeeBps", type: "uint256" },
+      { name: "_treasuryFeeBps", type: "uint256" },
+    ],
+    name: "setFees",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ name: "token", type: "address" }],
+    name: "deactivatePool",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [{ name: "token", type: "address" }],
+    name: "activatePool",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+
+  // ── Ownable ────────────────────────────────────────────────────
+  {
+    inputs: [],
+    name: "owner",
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+    type: "function",
+  },
+  {
+    inputs: [{ name: "newOwner", type: "address" }],
+    name: "transferOwnership",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+  {
+    inputs: [],
+    name: "renounceOwnership",
+    outputs: [],
+    stateMutability: "nonpayable",
+    type: "function",
+  },
+
   // ── Events ─────────────────────────────────────────────────────
   {
     anonymous: false,
@@ -335,13 +419,30 @@ export const DEGEN_SWAP_ABI = [
   {
     anonymous: false,
     inputs: [
-      { indexed: false, name: "token", type: "address" },
+      { indexed: true, name: "token", type: "address" },
       { indexed: true, name: "provider", type: "address" },
       { indexed: false, name: "tokenAmount", type: "uint256" },
       { indexed: false, name: "gAmount", type: "uint256" },
       { indexed: false, name: "shares", type: "uint256" },
     ],
     name: "LiquidityRemoved",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: false, name: "swapFeeBps", type: "uint256" },
+      { indexed: false, name: "treasuryFeeBps", type: "uint256" },
+    ],
+    name: "FeesUpdated",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: "newTreasury", type: "address" },
+    ],
+    name: "TreasuryUpdated",
     type: "event",
   },
   {
@@ -361,7 +462,7 @@ export const DEGEN_SWAP_ABI = [
     anonymous: false,
     inputs: [
       { indexed: true, name: "orderId", type: "uint256" },
-      { indexed: true, name: "executor", type: "address" },
+      { indexed: true, name: "filler", type: "address" },
       { indexed: false, name: "amountOut", type: "uint256" },
     ],
     name: "LimitOrderExecuted",
@@ -373,6 +474,15 @@ export const DEGEN_SWAP_ABI = [
       { indexed: true, name: "orderId", type: "uint256" },
     ],
     name: "LimitOrderCancelled",
+    type: "event",
+  },
+  {
+    anonymous: false,
+    inputs: [
+      { indexed: true, name: "previousOwner", type: "address" },
+      { indexed: true, name: "newOwner", type: "address" },
+    ],
+    name: "OwnershipTransferred",
     type: "event",
   },
 ] as const;

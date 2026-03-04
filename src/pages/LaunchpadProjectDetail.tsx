@@ -1082,7 +1082,7 @@ const LaunchpadProjectDetail = () => {
               <DegenPoolCreate
                 tokenAddress={project.token_address}
                 tokenSymbol={project.token_symbol || "TOKEN"}
-                tokenName={project.token_name || project.name}
+                tokenName={project.token_name || project.token_symbol || "TOKEN"}
                 isCreator={!!isCreator}
               />
             )}
