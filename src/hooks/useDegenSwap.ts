@@ -450,7 +450,7 @@ export function useDegenSwapWrite() {
           functionName: "createPool",
           args: [tokenAddress as Address, parseEther(tokenAmount)],
           value: parseEther(gAmount),
-        });
+        } as any);
         toast({
           title: "Pool creation submitted",
           description: "Creating liquidity pool on-chain...",
@@ -480,7 +480,7 @@ export function useDegenSwapWrite() {
           functionName: "buyTokens",
           args: [tokenAddress as Address, parseEther(minTokensOut)],
           value: parseEther(gAmount),
-        });
+        } as any);
         toast({
           title: "Buy order submitted",
           description: `Buying tokens with ${gAmount} G...`,
@@ -513,7 +513,7 @@ export function useDegenSwapWrite() {
             parseEther(tokenAmount),
             parseEther(minGOut),
           ],
-        });
+        } as any);
         toast({
           title: "Sell order submitted",
           description: `Selling ${tokenAmount} tokens...`,
@@ -543,7 +543,7 @@ export function useDegenSwapWrite() {
           functionName: "addLiquidity",
           args: [tokenAddress as Address, parseEther(tokenAmount)],
           value: parseEther(gAmount),
-        });
+        } as any);
         toast({
           title: "Liquidity submitted",
           description: "Adding liquidity to pool...",
@@ -572,7 +572,7 @@ export function useDegenSwapWrite() {
           abi: DEGEN_SWAP_ABI,
           functionName: "removeLiquidity",
           args: [tokenAddress as Address, parseEther(shares)],
-        });
+        } as any);
         toast({
           title: "Withdrawal submitted",
           description: "Removing liquidity from pool...",
@@ -601,7 +601,7 @@ export function useDegenSwapWrite() {
           abi: ERC20_ABI,
           functionName: "approve",
           args: [DEGEN_SWAP_ADDRESS, parseEther(amount)],
-        });
+        } as any);
         toast({
           title: "Approval submitted",
           description: "Waiting for confirmation...",
@@ -639,7 +639,7 @@ export function useDegenSwapWrite() {
             parseEther(minAmountOut),
           ],
           value: parseEther(gAmount),
-        });
+        } as any);
         toast({
           title: "Limit buy order placed",
           description: `Escrowed ${gAmount} G — will execute when price drops to ${triggerPrice}`,
@@ -678,7 +678,7 @@ export function useDegenSwapWrite() {
             parseEther(triggerPrice),
             parseEther(minGOut),
           ],
-        });
+        } as any);
         toast({
           title: "Limit sell order placed",
           description: `Escrowed ${tokenAmount} tokens — will execute when price rises to ${triggerPrice}`,
@@ -707,7 +707,7 @@ export function useDegenSwapWrite() {
           abi: DEGEN_SWAP_ABI,
           functionName: "cancelLimitOrder",
           args: [BigInt(orderId)],
-        });
+        } as any);
         toast({
           title: "Order cancellation submitted",
           description: "Your escrowed assets will be returned.",
@@ -736,7 +736,7 @@ export function useDegenSwapWrite() {
           abi: DEGEN_SWAP_ABI,
           functionName: "executeLimitOrder",
           args: [BigInt(orderId)],
-        });
+        } as any);
         toast({
           title: "Order execution submitted",
           description: "Executing limit order on-chain...",
