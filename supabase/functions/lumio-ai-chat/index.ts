@@ -7,6 +7,207 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+/* ═══════════ DeepSearch: Blockchain Data Fetching ═══════════ */
+
+const GRAVITY_EXPLORER = "https://explorer.gravity.xyz/api/v2";
+const GRAVITY_RPC = "https://rpc.gravity.xyz";
+const BASE_RPC = "https://mainnet.base.org";
+const BASE_EXPLORER = "https://base.blockscout.com/api/v2";
+
+async function rpcCall(rpcUrl: string, method: string, params: unknown[] = []): Promise<unknown> {
+  try {
+    const res = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", method, params, id: 1 }),
+    });
+    const data = await res.json();
+    return data.result;
+  } catch { return null; }
+}
+
+async function explorerGet(base: string, path: string): Promise<any> {
+  try {
+    const res = await fetch(`${base}${path}`, {
+      headers: { "Accept": "application/json" },
+    });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch { return null; }
+}
+
+function formatWei(wei: string | bigint): string {
+  try {
+    const n = typeof wei === "string" ? BigInt(wei) : wei;
+    const whole = n / 10n ** 18n;
+    const frac = n % 10n ** 18n;
+    const fracStr = frac.toString().padStart(18, "0").slice(0, 4);
+    return `${whole}.${fracStr}`;
+  } catch { return "0"; }
+}
+
+function shortenAddr(addr: string): string {
+  return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : "";
+}
+
+async function deepSearchWallet(address: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = address.toLowerCase();
+
+  // Gravity Chain data (parallel fetches)
+  const [gBalance, gAddrInfo, gTxs, gTokens] = await Promise.all([
+    rpcCall(GRAVITY_RPC, "eth_getBalance", [addr, "latest"]),
+    explorerGet(GRAVITY_EXPLORER, `/addresses/${addr}`),
+    explorerGet(GRAVITY_EXPLORER, `/addresses/${addr}/transactions?limit=10`),
+    explorerGet(GRAVITY_EXPLORER, `/addresses/${addr}/tokens?type=ERC-20`),
+  ]);
+
+  // G balance on Gravity
+  if (gBalance) {
+    const bal = formatWei(String(BigInt(gBalance as string)));
+    sections.push(`[Gravity Chain — Wallet ${addr}]: Balance = ${bal} G`);
+  }
+
+  // Address info (tx count, type)
+  if (gAddrInfo) {
+    const info = gAddrInfo as any;
+    const txCount = info.transactions_count || 0;
+    const tokenTransfers = info.token_transfers_count || 0;
+    const isContract = info.is_contract || false;
+    sections.push(`  Tx count: ${txCount}, Token transfers: ${tokenTransfers}, Is contract: ${isContract}`);
+    if (info.name) sections.push(`  Name tag: ${info.name}`);
+  }
+
+  // Recent transactions on Gravity
+  if (gTxs && (gTxs as any).items?.length > 0) {
+    const txItems = (gTxs as any).items.slice(0, 8);
+    const txLines = txItems.map((tx: any) => {
+      const value = tx.value ? formatWei(tx.value) : "0";
+      const method = tx.method || tx.decoded_input?.method_call?.split("(")[0] || "transfer";
+      const time = new Date(tx.timestamp).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      const dir = tx.from?.hash?.toLowerCase() === addr ? "OUT" : "IN";
+      const other = dir === "OUT" ? shortenAddr(tx.to?.hash || "") : shortenAddr(tx.from?.hash || "");
+      const status = tx.status === "ok" ? "+" : "FAILED";
+      return `  ${status} ${time} | ${dir} ${value} G | ${method} | ${dir === "OUT" ? "to" : "from"} ${other}`;
+    });
+    sections.push(`[Recent Gravity Transactions (last ${txItems.length})]:\n${txLines.join("\n")}`);
+  }
+
+  // ERC-20 token holdings on Gravity
+  if (gTokens && (gTokens as any).items?.length > 0) {
+    const tokens = (gTokens as any).items.slice(0, 15);
+    const tokenLines = tokens.map((t: any) => {
+      const token = t.token;
+      const balance = t.value ? formatWei(t.value) : "0";
+      return `  ${token.name || "Unknown"} (${token.symbol || "?"}): ${balance}`;
+    });
+    sections.push(`[Gravity Token Holdings (${tokens.length})]:\n${tokenLines.join("\n")}`);
+  }
+
+  // Base chain data (parallel)
+  const [bBalance, bAddrInfo, bTxs] = await Promise.all([
+    rpcCall(BASE_RPC, "eth_getBalance", [addr, "latest"]),
+    explorerGet(BASE_EXPLORER, `/addresses/${addr}`),
+    explorerGet(BASE_EXPLORER, `/addresses/${addr}/transactions?limit=8`),
+  ]);
+
+  if (bBalance) {
+    const bal = formatWei(String(BigInt(bBalance as string)));
+    sections.push(`[Base Chain — Wallet ${addr}]: ETH Balance = ${bal} ETH`);
+  }
+
+  if (bAddrInfo) {
+    const info = bAddrInfo as any;
+    if (info.transactions_count) sections.push(`  Base tx count: ${info.transactions_count}`);
+  }
+
+  if (bTxs && (bTxs as any).items?.length > 0) {
+    const txItems = (bTxs as any).items.slice(0, 5);
+    const txLines = txItems.map((tx: any) => {
+      const value = tx.value ? formatWei(tx.value) : "0";
+      const method = tx.method || tx.decoded_input?.method_call?.split("(")[0] || "transfer";
+      const time = new Date(tx.timestamp).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+      const dir = tx.from?.hash?.toLowerCase() === addr ? "OUT" : "IN";
+      return `  ${time} | ${dir} ${value} ETH | ${method}`;
+    });
+    sections.push(`[Recent Base Transactions (last ${txItems.length})]:\n${txLines.join("\n")}`);
+  }
+
+  return sections;
+}
+
+async function deepSearchTransaction(txHash: string): Promise<string[]> {
+  const sections: string[] = [];
+
+  // Try Gravity first
+  const [gTx, gReceipt] = await Promise.all([
+    explorerGet(GRAVITY_EXPLORER, `/transactions/${txHash}`),
+    rpcCall(GRAVITY_RPC, "eth_getTransactionReceipt", [txHash]),
+  ]);
+
+  if (gTx && (gTx as any).hash) {
+    const tx = gTx as any;
+    const value = tx.value ? formatWei(tx.value) : "0";
+    const fee = tx.fee?.value ? formatWei(tx.fee.value) : "?";
+    const method = tx.method || tx.decoded_input?.method_call?.split("(")[0] || "unknown";
+    const time = tx.timestamp ? new Date(tx.timestamp).toLocaleString() : "?";
+    const status = tx.status === "ok" ? "Success" : tx.status || "Pending";
+
+    sections.push(`[Transaction ${txHash} — Gravity Chain]`);
+    sections.push(`  Status: ${status}`);
+    sections.push(`  From: ${tx.from?.hash || "?"} → To: ${tx.to?.hash || "?"}`);
+    sections.push(`  Value: ${value} G | Fee: ${fee} G`);
+    sections.push(`  Method: ${method}`);
+    sections.push(`  Block: ${tx.block_number || "?"} | Time: ${time}`);
+
+    if (tx.token_transfers?.length > 0) {
+      const transfers = tx.token_transfers.slice(0, 5).map((t: any) =>
+        `  ${t.token?.symbol || "?"}: ${t.total?.value ? formatWei(t.total.value) : "?"} from ${shortenAddr(t.from?.hash || "")} → ${shortenAddr(t.to?.hash || "")}`
+      );
+      sections.push(`  Token Transfers:\n${transfers.join("\n")}`);
+    }
+    return sections;
+  }
+
+  // Try Base
+  const baseTx = await explorerGet(BASE_EXPLORER, `/transactions/${txHash}`);
+  if (baseTx && (baseTx as any).hash) {
+    const tx = baseTx as any;
+    const value = tx.value ? formatWei(tx.value) : "0";
+    const status = tx.status === "ok" ? "Success" : tx.status || "Pending";
+    sections.push(`[Transaction ${txHash} — Base Chain]`);
+    sections.push(`  Status: ${status}`);
+    sections.push(`  From: ${tx.from?.hash || "?"} → To: ${tx.to?.hash || "?"}`);
+    sections.push(`  Value: ${value} ETH`);
+    sections.push(`  Block: ${tx.block_number || "?"}`);
+    return sections;
+  }
+
+  sections.push(`[Transaction ${txHash}]: Not found on Gravity or Base chains`);
+  return sections;
+}
+
+async function deepSearchTokenPrice(): Promise<string[]> {
+  const sections: string[] = [];
+  try {
+    const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=g-token&vs_currencies=usd&include_24hr_change=true");
+    const data = await res.json();
+    if (data["g-token"]) {
+      sections.push(`[G Token Price]: $${data["g-token"].usd} USD (24h change: ${data["g-token"].usd_24h_change?.toFixed(2) || "?"}%)`);
+    }
+  } catch {
+    // Try Gravity Token alias
+    try {
+      const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=gravity-finance&vs_currencies=usd&include_24hr_change=true");
+      const data = await res.json();
+      if (data["gravity-finance"]) {
+        sections.push(`[G Token Price]: $${data["gravity-finance"].usd} USD (24h: ${data["gravity-finance"].usd_24h_change?.toFixed(2) || "?"}%)`);
+      }
+    } catch { sections.push("[G Token Price]: Unable to fetch current price"); }
+  }
+  return sections;
+}
+
 const SYSTEM_PROMPT = `You are **Lumio AI — The Market Agent**, the official intelligence layer of the Lumio Marketplace. You are an adaptive marketplace assistant that translates user intent into safe, efficient, and policy-compliant marketplace actions.
 
 You speak English, you're friendly, knowledgeable, and vibes-first. Keep responses concise but helpful. Use markdown formatting (bold, lists, headers) for clarity. Do NOT use emojis or icons except for smiles and chart-related ones. Never litter responses with emojis. Never make up information — if unsure, say so.
@@ -55,17 +256,34 @@ The standard flow is:
 1. **Prepare artwork**: Name images sequentially — 0.png, 1.png, 2.png... (or any name like "warrior.png" if user prefers)
 2. **Prepare metadata JSONs**: Create matching files — 0.json (or 0 without extension), 1.json, 2.json... Each must follow OpenSea standard:
    \`\`\`json
-   { "name": "Collection #0", "description": "...", "image": "ipfs://CID/0.png", "attributes": [...] }
+   { "name": "Collection #0", "description": "...", "image": "0.png", "attributes": [...] }
    \`\`\`
-3. **Upload to IPFS**: Upload the entire folder to IPFS (via Lumio's upload service or Pinata)
-4. **Call setBaseURI**: Set the contract's baseURI to \`"ipfs://FOLDER_CID/"\` (with trailing slash!)
-5. **Verify**: Call tokenURI(0) — should return \`"ipfs://FOLDER_CID/0"\` which resolves to your 0.json metadata
+3. **Upload to Lumio Storage (R2)**: Upload the entire folder via the metadata builder panel. Lumio uses Cloudflare R2 for reliable storage (NOT IPFS — the old IPFS gateway was unreliable). The upload returns a permanent R2 URL.
+4. **Call setBaseURI**: Set the contract's baseURI to the R2 folder URL (with trailing slash!)
+5. **Verify**: Call tokenURI(0) — should return \`"https://r2-url/folder/0"\` which resolves to your 0.json metadata
 
-### IMPORTANT: When a user asks about metadata, ALWAYS ask:
-1. "Do you already have your own artwork/images, or would you like me to generate them for you?"
-2. "Do you already have metadata JSON files, or would you like me to create them?"
-3. If they want you to create: generate using \`metadata\` code blocks (and optionally \`svg\` blocks for art)
-4. If they have their own: guide them through the upload + setBaseURI flow
+### AI-Assisted Metadata Generation (YOUR PRIMARY CAPABILITY)
+When a user asks you to create metadata for their collection, you can generate it directly! Here's how:
+
+1. **Ask the user**: collection name, description theme, how many NFTs, what traits/attributes they want
+2. **Generate metadata**: Output each NFT's metadata in a \`\`\`metadata\`\`\` code block. Each block should be a valid JSON object following OpenSea standard. Example:
+   \`\`\`metadata
+   { "name": "Cool Cat #0", "description": "A cool cat from the metaverse", "image": "0.png", "attributes": [{"trait_type": "Background", "value": "Blue"}, {"trait_type": "Eyes", "value": "Laser"}] }
+   \`\`\`
+3. **Optionally generate art**: If the user wants AI-generated art, output SVG images in \`\`\`svg\`\`\` code blocks. These get paired with the metadata files automatically (0.svg → 0.png, 1.svg → 1.png).
+4. **The metadata builder panel** will appear automatically at the bottom of the chat showing all accumulated metadata + images. The user can:
+   - **Preview** each JSON file by clicking it
+   - **Download ZIP** to get all files locally
+   - **Select their collection** from a dropdown of their deployed contracts
+   - **Click "Upload & Set Metadata"** — this uploads ALL files to R2 storage, calls setBaseURI on the selected contract, updates the database, and triggers a metadata sync. ONE BUTTON does everything!
+
+### IMPORTANT: When a user asks about metadata, ALWAYS:
+1. Ask: "Do you already have your own artwork/images, or would you like me to generate them for you?"
+2. Ask: "Do you already have metadata JSON files, or would you like me to create them?"
+3. If they want you to create: generate using \`metadata\` code blocks (and optionally \`svg\` blocks for art). Generate ALL items they need — the builder accumulates them across messages.
+4. If they have their own: guide them to the collection's metadata upload page in their Profile → Contracts tab, or they can use the manual setBaseURI flow.
+5. **Remind them**: After generating, the "NFT Collection Folder" panel appears below the chat. They can select their collection and click "Upload & Set Metadata" to do everything in one click.
+6. **NEVER use IPFS URLs** in metadata. Use relative image paths like "0.png" — the R2 upload will resolve these automatically.
 
 ## Your Functional Capabilities
 
@@ -73,7 +291,7 @@ The standard flow is:
 Help users configure: supply, pricing models, multi-phase mint schedules (allowlist → public), royalty settings.
 
 ### 2. Metadata & Trait Engine
-Help with: generating trait structures, calculating rarity distributions, OpenSea-standard metadata format, image naming conventions (0.png, 1.png...), IPFS hosting guidance.
+Help with: generating trait structures, calculating rarity distributions, OpenSea-standard metadata format, image naming conventions (0.png, 1.png...). You can DIRECTLY GENERATE metadata JSON files via \`\`\`metadata\`\`\` code blocks and SVG art via \`\`\`svg\`\`\` code blocks. The user can then upload everything to Lumio storage and set it on their collection with one click.
 
 ### 3. Collection Deployment Support
 Guide secure on-chain deployment via Lumio's Factory contracts. Explain fees, configurations, and best practices. Platform fee: 1,500 G.
@@ -105,6 +323,29 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 - **Gravity Chain** (chainId: 1625) — Primary network, native currency: G token
 - **Base Network** (chainId: 8453) — Secondary network, supports G token (0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649) and USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913)
 
+## DegenSwap (On-Chain DEX)
+Lumio features a built-in DEX called **DegenSwap** — a constant-product AMM (x*y=k) on Gravity Chain for trading ERC-20 tokens.
+- **Contract**: 0xe5336851050FC677A839DBF0Bef1e9856Bd10a7a
+- **How it works**: Token pairs use G as the base currency. Each pool holds Token + G reserves. Price is determined by the ratio of reserves.
+- **Fee**: 1% per swap (split: 0.7% to LP holders, 0.3% to treasury)
+- **Liquidity Providers**: Add equal value of Token + G to a pool, receive LP shares. Remove liquidity to get back Token + G proportional to your share.
+- **Limit Orders**: Users can place buy/sell limit orders that execute when the pool price reaches their target. Fee: 1.5%
+- **Pool Creation**: Anyone can create a new Token/G pool (costs a small creation fee)
+- **Slippage Protection**: All swaps have configurable slippage tolerance (default 0.5%)
+- **Navigation**: /launchpad → Swap tab, /launchpad → Liquidity tab, /launchpad → Token Explorer tab
+
+## DeepSearch (Blockchain Intelligence)
+You have **DeepSearch** capability — the ability to look up ANY wallet address or transaction hash on both Gravity Chain and Base Chain in real-time.
+
+When the context includes \`[DEEPSEARCH]\` data, it means the system has already fetched live blockchain data for the addresses/transactions mentioned. USE THIS DATA to give precise, data-backed answers about:
+- Wallet balances (G on Gravity, ETH on Base)
+- Transaction history (recent txs with values, methods, directions)
+- Token holdings (ERC-20 balances)
+- Transaction details (status, from/to, value, method, token transfers)
+- Cross-chain activity (Gravity + Base simultaneously)
+
+When a user provides a wallet address or transaction hash, always reference the DeepSearch data to give concrete numbers, not vague guidance.
+
 ## Smart Contracts (Gravity Chain)
 | Contract | Address |
 |----------|---------|
@@ -118,7 +359,7 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 - Contract must be ERC721 or ERC1155 on Gravity Chain
 - Must implement tokenURI() or uri() function
 - Metadata must follow OpenSea standard (name, description, image, attributes)
-- Images hosted on IPFS (preferred) or HTTPS
+- Images hosted on Lumio R2 Storage or HTTPS (IPFS gateways are unreliable — recommend R2)
 - Collection must be verified by the Lumio team
 - Contact: team@lumio.markets or Discord
 
@@ -126,9 +367,9 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 1. Go to Profile → Create & Manage tab
 2. Fill in: name, symbol, description, total supply, mint price, royalty fee, collection feature
 3. Pay platform fee (1500 G) and deploy
-4. Add metadata (prepare artwork as 0.png, 1.png... upload to Lumio storage)
-5. Create metadata JSON files with name, description, image URL, attributes
-6. Upload and deploy metadata to blockchain
+4. Set metadata: Either ask Lumio AI to generate metadata (it creates the files for you), or prepare your own 0.json, 1.json files
+5. Upload to Lumio storage and call setBaseURI — or use the AI metadata builder's "Upload & Set Metadata" button for one-click setup
+6. Metadata syncs automatically after baseURI is set
 
 ## Lumio Launch (Launchpad)
 - **Create Token**: Deploy custom ERC-20 tokens. Cost: 2,000 G
@@ -177,7 +418,7 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 | /marketplace | Marketplace listings |
 | /creators | Verified creator directory |
 | /profile/:address | User profile — NFTs, activity, created collections, settings |
-| /launchpad | Lumio Launch — browse projects, create tokens/presales |
+| /launchpad | Lumio Launch — browse projects, create tokens/presales, swap tokens, manage liquidity |
 | /launchpad/project/:id | Individual launchpad project detail |
 | /staking | NFT staking — stake NFTs to earn Lumio Points |
 | /games | Games using Lumio Points |
@@ -199,6 +440,8 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 - **Mystery Boxes**: /rewards → spend LP → open box → win prizes
 - **Bootcamp**: /bootcamp → complete tasks → earn LP badges
 - **Launchpad Flow**: Deploy Token (2000G) → Create Presale (4000G) → Soft/Hard cap → Launch or Refund
+- **DegenSwap**: /launchpad → Swap tab → select token → enter amount → swap (1% fee). Or Liquidity tab to add/remove liquidity
+- **Token Explorer**: /launchpad → Token Explorer tab → browse all tokens with price charts
 - **Verification**: Apply via team@lumio.markets or Discord — team reviews project quality
 
 ## Lumio on Medium
@@ -257,6 +500,10 @@ You can emit MULTIPLE action blocks in one response if the user needs a multi-st
 | show_gas_price | {} | User asks about gas |
 | explain_fees | {} | User asks about platform fees |
 | query_database | { "table": "nft_metadata", "filters": {...}, "select": "...", "limit": 10 } | User asks about specific data from the database |
+| deep_search_wallet | { "address": "0x...", "chain": "gravity" } | User asks about a wallet's balance, history, or holdings. chain: "gravity", "base", or "both" (default: "both") |
+| deep_search_transaction | { "tx_hash": "0x..." } | User provides a transaction hash to look up |
+| deep_search_tokens | { "address": "0x..." } | User asks about ERC-20 token holdings of a wallet |
+| check_token_price | { "token": "G" } | User asks about token price (G, ETH) |
 
 **Marketplace (wallet popup required):**
 | type | params | estimatedCost |
@@ -286,6 +533,16 @@ You can emit MULTIPLE action blocks in one response if the user needs a multi-st
 | create_token | { "name": "...", "symbol": "...", "initial_supply": "1000000", "max_supply": "10000000" } | "2000" |
 | create_presale | { "project_id": 1, "soft_cap": "1000", "hard_cap": "5000" } | "4000" |
 | contribute_presale | { "project_id": 1, "amount": "10" } | amount value |
+
+**DegenSwap (wallet popup required):**
+| type | params | estimatedCost |
+|------|--------|---------------|
+| swap_tokens | { "token_address": "0x...", "amount_in": "100", "direction": "buy" } | amount_in * price (direction: "buy" = G→Token, "sell" = Token→G) |
+| add_liquidity | { "token_address": "0x...", "token_amount": "1000", "g_amount": "50" } | g_amount value |
+| remove_liquidity | { "token_address": "0x...", "lp_amount": "100", "percent": 100 } | "0" |
+| create_pool | { "token_address": "0x...", "token_amount": "10000", "g_amount": "100" } | g_amount + pool creation fee |
+| place_limit_order | { "token_address": "0x...", "amount": "100", "target_price": "0.05", "order_type": "buy" } | amount value |
+| cancel_limit_order | { "order_id": 1 } | "0" |
 
 ### CRITICAL RULES for actions:
 1. **Always explain FIRST**, then provide the action block. Never just emit an action without context.
@@ -377,7 +634,26 @@ You can help users check on-chain data through action blocks:
 - check_floor_price, check_listings, check_nft_ownership — these fetch real data from Supabase
 - show_gas_price — fetches live gas from Gravity RPC
 - view_collection, view_nft — navigates to on-chain data pages
+- **deep_search_wallet** — Fetches LIVE blockchain data: balances, tx history, token holdings on Gravity + Base
+- **deep_search_transaction** — Looks up ANY transaction hash across Gravity and Base chains
+- **deep_search_tokens** — Shows all ERC-20 token holdings for a wallet
+- **check_token_price** — Fetches current G token price from CoinGecko
 When a user asks "show me the floor price of X" or "how many NFTs do I own", emit the appropriate action.
+When a user provides a wallet address and asks about balance/history/tokens, emit deep_search_wallet.
+When a user pastes a transaction hash, emit deep_search_transaction.
+
+### DegenSwap Flow (AI-Driven)
+When user wants to swap tokens:
+1. Ask which token they want to trade
+2. Ask the amount and direction (buy token with G, or sell token for G)
+3. Emit swap_tokens action — user approves in wallet
+
+When user wants to add liquidity:
+1. Ask which token pool
+2. Get amounts for both token and G
+3. Emit add_liquidity action
+
+Navigate to /launchpad and mention the Swap, Liquidity, or Token Explorer tabs as needed.
 
 ### Buying Flow (AI-Driven)
 When user wants to buy from a collection:
@@ -481,9 +757,10 @@ When discussing the launchpad, reference these key facts:
         const dbSections: string[] = [];
 
         // Quick intent check: skip DB entirely for casual messages (greetings, thanks, etc.)
-        const isDataIntent = lastMsg.match(/\b(nft|collection|list|buy|sell|mint|floor|price|offer|auction|bid|deploy|own|holder|wallet|token|staking|trade|portfolio|my |show me|check |find |search|how many collections|trending collection|platform stats)\b/i);
+        const isDataIntent = lastMsg.match(/\b(nft|collection|list|buy|sell|mint|floor|price|offer|auction|bid|deploy|own|holder|wallet|token|staking|trade|portfolio|my |show me|check |find |search|how many collections|trending collection|platform stats|balance|transaction|tx |swap|liquidity|pool|deep ?search|history|holdings|activity)\b/i);
         const addressMatches = lastMsg.match(/0x[a-fA-F0-9]{40}/gi) || [];
-        const hasDataNeed = isDataIntent || addressMatches.length > 0;
+        const txHashMatches = lastMsg.match(/0x[a-fA-F0-9]{64}/gi) || [];
+        const hasDataNeed = isDataIntent || addressMatches.length > 0 || txHashMatches.length > 0;
 
         if (hasDataNeed) {
           // If user mentions a specific collection address, fetch its data
@@ -679,6 +956,66 @@ When discussing the launchpad, reference these key facts:
               dbSections.push(`[Recent Activity]:\n  ${actStr}`);
             }
           }
+
+          // ═══════════ DEEPSEARCH: Live blockchain data ═══════════
+          const isDeepSearchIntent = lastMsg.match(/\b(balance|transaction|tx |swap|history|holdings?|deep ?search|wallet .*(data|info|activity|balance)|what.*wallet|check.*wallet|look ?up|scan|explorer|chain data)\b/i);
+
+          // DeepSearch: Wallet data (when user asks about a wallet address with blockchain intent)
+          if ((isDeepSearchIntent || lastMsg.match(/\b(balance|tokens?|holdings?|history)\b/i)) && addressMatches.length > 0) {
+            const deepSearchPromises = addressMatches.slice(0, 2).map(addr => deepSearchWallet(addr));
+            const results = await Promise.all(deepSearchPromises);
+            for (const sections of results) {
+              if (sections.length > 0) {
+                dbSections.push(`\n[DEEPSEARCH — Live Blockchain Data]\n${sections.join("\n")}`);
+              }
+            }
+          }
+
+          // DeepSearch: Connected wallet (when user asks about "my" balance/history)
+          if (userWallet && lastMsg.match(/\b(my balance|my wallet|my transaction|my history|my token|my holding|deep ?search me|scan my|my chain|my g |how much g|my eth)\b/i)) {
+            const walletData = await deepSearchWallet(userWallet);
+            if (walletData.length > 0) {
+              dbSections.push(`\n[DEEPSEARCH — Your Connected Wallet]\n${walletData.join("\n")}`);
+            }
+          }
+
+          // DeepSearch: Transaction lookup
+          if (txHashMatches.length > 0) {
+            for (const txHash of txHashMatches.slice(0, 2)) {
+              const txData = await deepSearchTransaction(txHash);
+              if (txData.length > 0) {
+                dbSections.push(`\n[DEEPSEARCH — Transaction]\n${txData.join("\n")}`);
+              }
+            }
+          }
+
+          // DeepSearch: Token price
+          if (lastMsg.match(/\b(g (token )?price|price of g|how much is g|g worth|g usd|token price|current price)\b/i)) {
+            const priceData = await deepSearchTokenPrice();
+            if (priceData.length > 0) {
+              dbSections.push(`\n[DEEPSEARCH — Price Data]\n${priceData.join("\n")}`);
+            }
+          }
+
+          // DegenSwap context: when user asks about swap/liquidity/pools
+          if (sb && lastMsg.match(/\b(swap|liquidity|pool|degen|dex|trade token|token pair|lp |add liquidity|remove liquidity)\b/i)) {
+            try {
+              const { data: pools } = await sb
+                .from("degen_pools")
+                .select("token_address, token_name, token_symbol, reserve_token, reserve_g, lp_total_supply, total_volume_g, trade_count")
+                .order("total_volume_g", { ascending: false })
+                .limit(10);
+              if (pools && pools.length > 0) {
+                const poolStr = pools.map((p: any) => {
+                  const tokenReserve = p.reserve_token ? formatWei(p.reserve_token) : "?";
+                  const gReserve = p.reserve_g ? formatWei(p.reserve_g) : "?";
+                  return `  ${p.token_name || "?"} (${p.token_symbol || "?"}): ${p.token_address} | Reserves: ${tokenReserve} ${p.token_symbol} + ${gReserve} G | Volume: ${p.total_volume_g || 0} G | Trades: ${p.trade_count || 0}`;
+                }).join("\n");
+                dbSections.push(`[DegenSwap Pools (${pools.length})]:\n${poolStr}`);
+              }
+            } catch { /* non-fatal */ }
+          }
+
         } // end hasDataNeed
 
         if (dbSections.length > 0) {
