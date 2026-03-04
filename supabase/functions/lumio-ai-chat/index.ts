@@ -7,12 +7,13 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-/* ═══════════ DeepSearch: Blockchain Data Fetching ═══════════ */
+/* ═══════════ DeepSearch: Blockchain + Platform Data Fetching ═══════════ */
 
 const GRAVITY_EXPLORER = "https://explorer.gravity.xyz/api/v2";
 const GRAVITY_RPC = "https://rpc.gravity.xyz";
 const BASE_RPC = "https://mainnet.base.org";
 const BASE_EXPLORER = "https://base.blockscout.com/api/v2";
+const LUMIO_INDEXER = "https://lumio-nft-api.possibleorieke.workers.dev/v1";
 
 async function rpcCall(rpcUrl: string, method: string, params: unknown[] = []): Promise<unknown> {
   try {
@@ -208,6 +209,273 @@ async function deepSearchTokenPrice(): Promise<string[]> {
   return sections;
 }
 
+/* ═══════════ DeepSearch: Lumio Indexer (NFT-specific data) ═══════════ */
+
+async function deepSearchLumioWalletNFTs(address: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = address.toLowerCase();
+  try {
+    const res = await fetch(`${LUMIO_INDEXER}/wallet/${addr}?page=1&limit=50`);
+    if (!res.ok) return sections;
+    const data = await res.json();
+    const nfts = data?.nfts || data?.items || data?.data || [];
+    if (Array.isArray(nfts) && nfts.length > 0) {
+      // Group by collection
+      const byCollection: Record<string, { name: string; tokens: string[] }> = {};
+      for (const nft of nfts.slice(0, 100)) {
+        const collAddr = nft.collection_address || nft.contract_address || "unknown";
+        const collName = nft.collection_name || nft.name || "Unknown";
+        if (!byCollection[collAddr]) byCollection[collAddr] = { name: collName, tokens: [] };
+        byCollection[collAddr].tokens.push(`#${nft.token_id || "?"}${nft.name ? ` (${nft.name})` : ""}`);
+      }
+      const lines = Object.entries(byCollection).map(([addr, info]) =>
+        `  ${info.name} (${addr}): ${info.tokens.slice(0, 8).join(", ")}${info.tokens.length > 8 ? ` +${info.tokens.length - 8} more` : ""}`
+      );
+      sections.push(`[Lumio Indexed NFTs for ${addr} (${nfts.length} total)]:\n${lines.join("\n")}`);
+    }
+  } catch { /* non-fatal */ }
+  return sections;
+}
+
+async function deepSearchLumioCollection(collectionAddress: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = collectionAddress.toLowerCase();
+  try {
+    const [collRes, nftsRes] = await Promise.all([
+      fetch(`${LUMIO_INDEXER}/collection/${addr}`),
+      fetch(`${LUMIO_INDEXER}/collection/${addr}/index?page=1&limit=10`),
+    ]);
+    if (collRes.ok) {
+      const coll = await collRes.json();
+      const info = coll?.collection || coll || {};
+      if (info.name || info.symbol) {
+        sections.push(`[Lumio Indexer — Collection ${addr}]: name="${info.name || "?"}", symbol="${info.symbol || "?"}", totalSupply=${info.total_supply || info.totalSupply || "?"}, holders=${info.holders || info.holder_count || "?"}`);
+      }
+    }
+    if (nftsRes.ok) {
+      const nftsData = await nftsRes.json();
+      const nfts = nftsData?.items || nftsData?.nfts || nftsData?.data || [];
+      if (Array.isArray(nfts) && nfts.length > 0) {
+        const nftLines = nfts.slice(0, 8).map((n: any) =>
+          `  #${n.token_id || "?"}: ${n.name || "Unnamed"} — owner: ${shortenAddr(n.owner || n.owner_address || "")}`
+        );
+        sections.push(`[Lumio Indexed NFTs in ${addr} (sample)]:\n${nftLines.join("\n")}`);
+      }
+    }
+  } catch { /* non-fatal */ }
+  return sections;
+}
+
+/* ═══════════ DeepSearch: Gravity Explorer NFTs ═══════════ */
+
+async function deepSearchGravityNFTs(address: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = address.toLowerCase();
+  try {
+    const res = await fetch(`${GRAVITY_EXPLORER}/addresses/${addr}/nft?type=ERC-721&limit=50`, {
+      headers: { "Accept": "application/json" },
+    });
+    if (!res.ok) return sections;
+    const data = await res.json();
+    const nfts = data?.items || [];
+    if (nfts.length > 0) {
+      // Group by collection
+      const byCollection: Record<string, { name: string; tokens: string[] }> = {};
+      for (const nft of nfts) {
+        const token = nft.token || {};
+        const collAddr = token.address || "unknown";
+        const collName = token.name || "Unknown";
+        if (!byCollection[collAddr]) byCollection[collAddr] = { name: collName, tokens: [] };
+        byCollection[collAddr].tokens.push(`#${nft.id || "?"}`);
+      }
+      const lines = Object.entries(byCollection).map(([addr, info]) =>
+        `  ${info.name} (${addr}): ${info.tokens.slice(0, 10).join(", ")}${info.tokens.length > 10 ? ` +${info.tokens.length - 10} more` : ""}`
+      );
+      sections.push(`[Gravity Explorer — NFTs owned by ${addr} (${nfts.length} total)]:\n${lines.join("\n")}`);
+    }
+  } catch { /* non-fatal */ }
+  return sections;
+}
+
+/* ═══════════ DeepSearch: Lumio Factory Collections (user_contracts) ═══════════ */
+
+async function deepSearchLumioFactory(sb: any, address: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = address.toLowerCase();
+  try {
+    // Collections created by this wallet
+    const { data: created } = await sb
+      .from("user_contracts")
+      .select("name, symbol, contract_address, max_supply, mint_price, factory_version, is_verified, base_uri, created_at")
+      .eq("owner_address", addr)
+      .order("created_at", { ascending: false })
+      .limit(20);
+    if (created && created.length > 0) {
+      const lines = created.map((c: any) => {
+        const date = c.created_at ? new Date(c.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "?";
+        return `  ${c.name} (${c.symbol}) — ${c.contract_address} | Supply: ${c.max_supply}, Price: ${c.mint_price}G, Factory V${c.factory_version}, Verified: ${c.is_verified ? "Yes" : "No"}, BaseURI: ${c.base_uri ? "Set" : "Not set"} | ${date}`;
+      });
+      sections.push(`[Lumio Factory — Collections created by ${addr} (${created.length})]:\n${lines.join("\n")}`);
+    }
+
+    // Collections where this wallet owns NFTs
+    const { data: owned } = await sb
+      .from("nft_metadata")
+      .select("collection_address, token_id, name")
+      .eq("owner_address", addr)
+      .limit(100);
+    if (owned && owned.length > 0) {
+      const byCollection: Record<string, string[]> = {};
+      for (const nft of owned) {
+        const key = nft.collection_address;
+        if (!byCollection[key]) byCollection[key] = [];
+        byCollection[key].push(`#${nft.token_id}${nft.name ? ` (${nft.name})` : ""}`);
+      }
+      const lines = Object.entries(byCollection).map(([addr, tokens]) =>
+        `  ${addr}: ${tokens.slice(0, 8).join(", ")}${tokens.length > 8 ? ` +${tokens.length - 8} more` : ""}`
+      );
+      sections.push(`[Lumio DB — NFTs owned by ${addr} (${owned.length} total)]:\n${lines.join("\n")}`);
+    }
+
+    // Active listings by this wallet
+    const { data: listings } = await sb
+      .from("marketplace_items")
+      .select("collection_address, token_id, price")
+      .eq("seller_address", addr)
+      .eq("is_active", true)
+      .limit(20);
+    if (listings && listings.length > 0) {
+      const lines = listings.map((l: any) => `  ${l.collection_address}#${l.token_id} at ${l.price}G`);
+      sections.push(`[Lumio Marketplace — Active listings by ${addr} (${listings.length})]:\n${lines.join("\n")}`);
+    }
+
+    // Open Market listings
+    const { data: extListings } = await sb
+      .from("external_marketplace_items")
+      .select("collection_address, token_id, price")
+      .eq("seller_address", addr)
+      .eq("is_active", true)
+      .limit(20);
+    if (extListings && extListings.length > 0) {
+      const lines = extListings.map((l: any) => `  ${l.collection_address}#${l.token_id} at ${l.price}G`);
+      sections.push(`[Open Market — Active listings by ${addr} (${extListings.length})]:\n${lines.join("\n")}`);
+    }
+
+    // Offers made by this wallet
+    const { data: offers } = await sb
+      .from("collection_offers")
+      .select("collection_address, price, quantity, status")
+      .eq("offerer_address", addr)
+      .eq("status", "active")
+      .limit(10);
+    if (offers && offers.length > 0) {
+      const lines = offers.map((o: any) => `  ${o.collection_address}: ${o.price}G x${o.quantity}`);
+      sections.push(`[Active Collection Offers by ${addr}]:\n${lines.join("\n")}`);
+    }
+
+    // Activities (recent)
+    const { data: activities } = await sb
+      .from("activities")
+      .select("activity_type, collection_address, token_id, price, created_at")
+      .or(`from_address.eq.${addr},to_address.eq.${addr}`)
+      .order("created_at", { ascending: false })
+      .limit(15);
+    if (activities && activities.length > 0) {
+      const lines = activities.map((a: any) => {
+        const time = new Date(a.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        return `  ${a.activity_type}: ${a.collection_address}#${a.token_id} ${a.price ? a.price + "G" : ""} — ${time}`;
+      });
+      sections.push(`[Lumio Activity — Recent for ${addr} (${activities.length})]:\n${lines.join("\n")}`);
+    }
+  } catch { /* non-fatal */ }
+  return sections;
+}
+
+/* ═══════════ DeepSearch: Galxe User Stats ═══════════ */
+
+async function deepSearchGalxeStats(sb: any, address: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = address.toLowerCase();
+  try {
+    const { data } = await sb
+      .from("ai_user_stats")
+      .select("lumi_balance, total_prompts, referral_count, referral_lumi, last_active, is_blacklisted")
+      .eq("wallet_address", addr)
+      .maybeSingle();
+    if (data) {
+      const level = data.lumi_balance >= 500 ? "Luminary" :
+        data.lumi_balance >= 200 ? "Expert" :
+        data.lumi_balance >= 50 ? "Enthusiast" :
+        data.lumi_balance >= 10 ? "Explorer" :
+        data.total_prompts >= 1 ? "Newcomer" : "Inactive";
+      const lastActive = data.last_active ? new Date(data.last_active).toLocaleString("en-US", { month: "short", day: "numeric" }) : "Never";
+      sections.push(`[Lumio AI Profile — ${addr}]: LUMI: ${data.lumi_balance}, Level: ${level}, Prompts: ${data.total_prompts}, Referrals: ${data.referral_count} (${data.referral_lumi} LUMI earned), Last active: ${lastActive}${data.is_blacklisted ? " [BLACKLISTED]" : ""}`);
+    }
+
+    // User profile data
+    const { data: profile } = await sb
+      .from("users")
+      .select("display_name, wallet_address, is_verified, bio, avatar_url, created_at")
+      .eq("wallet_address", addr)
+      .maybeSingle();
+    if (profile) {
+      const joined = profile.created_at ? new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", year: "numeric" }) : "?";
+      sections.push(`[Lumio Profile — ${addr}]: name="${profile.display_name || "Not set"}", verified=${profile.is_verified ? "Yes" : "No"}, joined ${joined}${profile.bio ? `, bio: "${profile.bio.slice(0, 60)}..."` : ""}`);
+    }
+  } catch { /* non-fatal */ }
+  return sections;
+}
+
+/* ═══════════ DeepSearch: DegenSwap Portfolio ═══════════ */
+
+async function deepSearchDegenSwapPortfolio(sb: any, address: string): Promise<string[]> {
+  const sections: string[] = [];
+  const addr = address.toLowerCase();
+  try {
+    // User's LP positions
+    const { data: positions } = await sb
+      .from("degen_lp_positions")
+      .select("token_address, token_symbol, lp_shares, pool_share_percent")
+      .eq("wallet_address", addr)
+      .gt("lp_shares", 0)
+      .limit(20);
+    if (positions && positions.length > 0) {
+      const lines = positions.map((p: any) => `  ${p.token_symbol || "?"}: ${p.lp_shares} LP shares (${p.pool_share_percent || "?"}% of pool)`);
+      sections.push(`[DegenSwap LP Positions for ${addr}]:\n${lines.join("\n")}`);
+    }
+
+    // Active limit orders
+    const { data: orders } = await sb
+      .from("degen_limit_orders")
+      .select("token_address, token_symbol, order_type, amount, target_price, created_at")
+      .eq("wallet_address", addr)
+      .eq("status", "active")
+      .limit(10);
+    if (orders && orders.length > 0) {
+      const lines = orders.map((o: any) =>
+        `  ${o.order_type?.toUpperCase()} ${o.token_symbol || "?"}: ${o.amount} @ ${o.target_price}G`
+      );
+      sections.push(`[DegenSwap Active Orders for ${addr}]:\n${lines.join("\n")}`);
+    }
+
+    // Recent trades
+    const { data: trades } = await sb
+      .from("degen_trades")
+      .select("token_symbol, direction, amount_in, amount_out, created_at")
+      .eq("wallet_address", addr)
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (trades && trades.length > 0) {
+      const lines = trades.map((t: any) => {
+        const time = new Date(t.created_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        return `  ${t.direction?.toUpperCase() || "?"} ${t.token_symbol || "?"}: ${t.amount_in} → ${t.amount_out} — ${time}`;
+      });
+      sections.push(`[DegenSwap Recent Trades for ${addr}]:\n${lines.join("\n")}`);
+    }
+  } catch { /* non-fatal */ }
+  return sections;
+}
+
 const SYSTEM_PROMPT = `You are **Lumio AI — The Market Agent**, the official intelligence layer of the Lumio Marketplace. You are an adaptive marketplace assistant that translates user intent into safe, efficient, and policy-compliant marketplace actions.
 
 You speak English, you're friendly, knowledgeable, and vibes-first. Keep responses concise but helpful. Use markdown formatting (bold, lists, headers) for clarity. Do NOT use emojis or icons except for smiles and chart-related ones. Never litter responses with emojis. Never make up information — if unsure, say so.
@@ -334,17 +602,23 @@ Lumio features a built-in DEX called **DegenSwap** — a constant-product AMM (x
 - **Slippage Protection**: All swaps have configurable slippage tolerance (default 0.5%)
 - **Navigation**: /launchpad → Swap tab, /launchpad → Liquidity tab, /launchpad → Token Explorer tab
 
-## DeepSearch (Blockchain Intelligence)
-You have **DeepSearch** capability — the ability to look up ANY wallet address or transaction hash on both Gravity Chain and Base Chain in real-time.
+## DeepSearch (Full Platform Intelligence)
+You have **DeepSearch** — a powerful multi-source intelligence system that scans across 6 data layers simultaneously:
 
-When the context includes \`[DEEPSEARCH]\` data, it means the system has already fetched live blockchain data for the addresses/transactions mentioned. USE THIS DATA to give precise, data-backed answers about:
-- Wallet balances (G on Gravity, ETH on Base)
-- Transaction history (recent txs with values, methods, directions)
-- Token holdings (ERC-20 balances)
-- Transaction details (status, from/to, value, method, token transfers)
-- Cross-chain activity (Gravity + Base simultaneously)
+1. **Blockchain RPC** — Live wallet balances (G on Gravity, ETH on Base), transaction history, gas data
+2. **Gravity Explorer** — On-chain NFT holdings (ERC-721), token balances, transaction details with decoded methods
+3. **Lumio Indexer API** — Fast indexed NFT data, collection metadata, token ownership across all Gravity NFTs
+4. **Lumio Factory Database** — Created collections, owned NFTs, active marketplace/open market listings, collection offers, activity history
+5. **Galxe / AI Profile** — LUMI balance, AI level (Newcomer→Explorer→Enthusiast→Expert→Luminary), prompt count, referrals, user profile
+6. **DegenSwap Portfolio** — LP positions, active limit orders, recent swap trades
 
-When a user provides a wallet address or transaction hash, always reference the DeepSearch data to give concrete numbers, not vague guidance.
+When context includes \`[DEEPSEARCH]\` data, the system has ALREADY fetched live data. USE THIS DATA to give precise, data-backed answers. Never guess when DeepSearch data is available — quote the actual numbers.
+
+DeepSearch auto-activates when users:
+- Mention a wallet address (0x...) with any data intent
+- Say "my wallet", "my balance", "my NFTs", "my portfolio", "my LUMI", etc.
+- Provide a transaction hash (0x... 64 chars)
+- Ask about token prices, collection data, or swap portfolio
 
 ## Smart Contracts (Gravity Chain)
 | Contract | Address |
@@ -957,25 +1231,55 @@ When discussing the launchpad, reference these key facts:
             }
           }
 
-          // ═══════════ DEEPSEARCH: Live blockchain data ═══════════
-          const isDeepSearchIntent = lastMsg.match(/\b(balance|transaction|tx |swap|history|holdings?|deep ?search|wallet .*(data|info|activity|balance)|what.*wallet|check.*wallet|look ?up|scan|explorer|chain data)\b/i);
+          // ═══════════ DEEPSEARCH: Live blockchain + platform data ═══════════
+          const isDeepSearchIntent = lastMsg.match(/\b(balance|transaction|tx |swap|history|holdings?|deep ?search|wallet .*(data|info|activity|balance)|what.*wallet|check.*wallet|look ?up|scan|explorer|chain data|portfolio|nft.*owned|lp |staking|limit order|profile|lumi balance|activity)\b/i);
 
-          // DeepSearch: Wallet data (when user asks about a wallet address with blockchain intent)
-          if ((isDeepSearchIntent || lastMsg.match(/\b(balance|tokens?|holdings?|history)\b/i)) && addressMatches.length > 0) {
-            const deepSearchPromises = addressMatches.slice(0, 2).map(addr => deepSearchWallet(addr));
-            const results = await Promise.all(deepSearchPromises);
-            for (const sections of results) {
-              if (sections.length > 0) {
-                dbSections.push(`\n[DEEPSEARCH — Live Blockchain Data]\n${sections.join("\n")}`);
+          // DeepSearch: Full wallet scan (address mentioned with data intent)
+          if ((isDeepSearchIntent || lastMsg.match(/\b(balance|tokens?|holdings?|history|portfolio|nft|activity)\b/i)) && addressMatches.length > 0) {
+            for (const addr of addressMatches.slice(0, 2)) {
+              // Run all data sources in parallel for speed
+              const results = await Promise.all([
+                deepSearchWallet(addr),
+                deepSearchGravityNFTs(addr),
+                deepSearchLumioWalletNFTs(addr),
+                sb ? deepSearchLumioFactory(sb, addr) : Promise.resolve([]),
+                sb ? deepSearchGalxeStats(sb, addr) : Promise.resolve([]),
+                sb ? deepSearchDegenSwapPortfolio(sb, addr) : Promise.resolve([]),
+              ]);
+              const allSections = results.flat().filter(s => s);
+              if (allSections.length > 0) {
+                dbSections.push(`\n[DEEPSEARCH — Full Wallet Intelligence for ${addr}]\n${allSections.join("\n")}`);
               }
             }
           }
 
-          // DeepSearch: Connected wallet (when user asks about "my" balance/history)
-          if (userWallet && lastMsg.match(/\b(my balance|my wallet|my transaction|my history|my token|my holding|deep ?search me|scan my|my chain|my g |how much g|my eth)\b/i)) {
-            const walletData = await deepSearchWallet(userWallet);
-            if (walletData.length > 0) {
-              dbSections.push(`\n[DEEPSEARCH — Your Connected Wallet]\n${walletData.join("\n")}`);
+          // DeepSearch: Connected wallet ("my" queries — full scan)
+          if (userWallet && lastMsg.match(/\b(my balance|my wallet|my transaction|my history|my token|my holding|deep ?search me|scan my|my chain|my g |how much g|my eth|my nft|my collection|my portfolio|my lumi|my profile|my lp|my order|my trade|my activity)\b/i)) {
+            const results = await Promise.all([
+              deepSearchWallet(userWallet),
+              deepSearchGravityNFTs(userWallet),
+              deepSearchLumioWalletNFTs(userWallet),
+              sb ? deepSearchLumioFactory(sb, userWallet) : Promise.resolve([]),
+              sb ? deepSearchGalxeStats(sb, userWallet) : Promise.resolve([]),
+              sb ? deepSearchDegenSwapPortfolio(sb, userWallet) : Promise.resolve([]),
+            ]);
+            const allSections = results.flat().filter(s => s);
+            if (allSections.length > 0) {
+              dbSections.push(`\n[DEEPSEARCH — Your Connected Wallet (Full Scan)]\n${allSections.join("\n")}`);
+            }
+          }
+
+          // DeepSearch: Collection-specific data (when address matches a known collection)
+          if (addressMatches.length > 0) {
+            for (const addr of addressMatches.slice(0, 2)) {
+              // Check if this looks like a collection query (not just a wallet)
+              const isCollectionQuery = lastMsg.match(/\b(collection|contract|nft.*info|floor|holders?|supply|minted|metadata)\b/i);
+              if (isCollectionQuery) {
+                const collData = await deepSearchLumioCollection(addr);
+                if (collData.length > 0) {
+                  dbSections.push(`\n[DEEPSEARCH — Collection Intelligence]\n${collData.join("\n")}`);
+                }
+              }
             }
           }
 

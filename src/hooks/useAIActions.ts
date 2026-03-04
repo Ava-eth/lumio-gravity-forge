@@ -31,6 +31,11 @@ export type AIActionType =
   | 'check_floor_price'
   | 'check_listings'
   | 'query_database'
+  // DeepSearch (read-only — data is fetched server-side, these are nav/display)
+  | 'deep_search_wallet'
+  | 'deep_search_transaction'
+  | 'deep_search_tokens'
+  | 'check_token_price'
   // Write — wallet popup required
   | 'list_nft'
   | 'delist_nft'
@@ -50,6 +55,13 @@ export type AIActionType =
   | 'create_token'
   | 'create_presale'
   | 'contribute_presale'
+  // DegenSwap (write — wallet popup required)
+  | 'swap_tokens'
+  | 'add_liquidity'
+  | 'remove_liquidity'
+  | 'create_pool'
+  | 'place_limit_order'
+  | 'cancel_limit_order'
   // Utility
   | 'show_gas_price'
   | 'explain_fees';
@@ -98,6 +110,11 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   check_floor_price:      { requiresWallet: false, label: 'Check Floor Price' },
   check_listings:         { requiresWallet: false, label: 'Check Listings' },
   query_database:         { requiresWallet: false, label: 'Query Database' },
+  // DeepSearch (read-only — data already fetched by edge function)
+  deep_search_wallet:     { requiresWallet: false, label: 'Wallet Intelligence' },
+  deep_search_transaction:{ requiresWallet: false, label: 'Transaction Lookup' },
+  deep_search_tokens:     { requiresWallet: false, label: 'Token Holdings' },
+  check_token_price:      { requiresWallet: false, label: 'Token Price' },
   show_gas_price:         { requiresWallet: false, label: 'Gas Price' },
   explain_fees:           { requiresWallet: false, label: 'Fee Breakdown' },
   // Write
@@ -118,6 +135,13 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   create_token:           { requiresWallet: true, label: 'Create Token', safetyThreshold: 2000 },
   create_presale:         { requiresWallet: true, label: 'Create Presale', safetyThreshold: 4000 },
   contribute_presale:     { requiresWallet: true, label: 'Contribute to Presale', safetyThreshold: 100 },
+  // DegenSwap (write)
+  swap_tokens:            { requiresWallet: true, label: 'Swap Tokens', safetyThreshold: 50 },
+  add_liquidity:          { requiresWallet: true, label: 'Add Liquidity', safetyThreshold: 100 },
+  remove_liquidity:       { requiresWallet: true, label: 'Remove Liquidity' },
+  create_pool:            { requiresWallet: true, label: 'Create Pool', safetyThreshold: 100 },
+  place_limit_order:      { requiresWallet: true, label: 'Place Limit Order', safetyThreshold: 50 },
+  cancel_limit_order:     { requiresWallet: true, label: 'Cancel Limit Order' },
 };
 
 /* ═══════════ Parse AI response for actions ═══════════ */
@@ -343,6 +367,31 @@ export function useAIActions() {
         }
       }
 
+      // DeepSearch actions — data already fetched by edge function, these are display/nav shortcuts
+      case 'deep_search_wallet': {
+        const addr = (params.address as string) || address;
+        if (addr) navigate(`/profile/${addr}`);
+        return { success: true, message: `DeepSearch results for wallet are shown above. Opening profile.`, navigateTo: `/profile/${addr}` };
+      }
+
+      case 'deep_search_transaction': {
+        const txHash = params.tx_hash as string;
+        if (txHash) {
+          return { success: true, message: `Transaction details shown above. View on explorer: https://explorer.gravity.xyz/tx/${txHash}` };
+        }
+        return { success: false, message: 'Transaction hash required' };
+      }
+
+      case 'deep_search_tokens': {
+        const addr = (params.address as string) || address;
+        if (addr) navigate(`/profile/${addr}`);
+        return { success: true, message: `Token holdings shown above.`, navigateTo: `/profile/${addr}` };
+      }
+
+      case 'check_token_price': {
+        return { success: true, message: `Token price data shown above. Visit /launchpad for live DegenSwap prices.` };
+      }
+
       default:
         return { success: false, message: `Unknown read action: ${type}` };
     }
@@ -559,6 +608,74 @@ export function useAIActions() {
             amount: params.amount,
           },
           confirmMessage,
+        };
+
+      // DegenSwap write actions
+      case 'swap_tokens':
+        return {
+          hookName: 'degenSwap.swap',
+          hookParams: {
+            tokenAddress: params.token_address,
+            amountIn: params.amount_in,
+            direction: params.direction || 'buy', // 'buy' = G→Token, 'sell' = Token→G
+            slippage: params.slippage || 0.5,
+          },
+          confirmMessage: `Swap ${params.amount_in} ${params.direction === 'sell' ? 'tokens for G' : 'G for tokens'}`,
+        };
+
+      case 'add_liquidity':
+        return {
+          hookName: 'degenSwap.addLiquidity',
+          hookParams: {
+            tokenAddress: params.token_address,
+            amountToken: params.amount_token,
+            amountG: params.amount_g,
+          },
+          confirmMessage: `Add liquidity: ${params.amount_token} tokens + ${params.amount_g} G`,
+        };
+
+      case 'remove_liquidity':
+        return {
+          hookName: 'degenSwap.removeLiquidity',
+          hookParams: {
+            tokenAddress: params.token_address,
+            lpShares: params.lp_shares,
+            percentage: params.percentage || 100,
+          },
+          confirmMessage: `Remove ${params.percentage || 100}% of liquidity`,
+        };
+
+      case 'create_pool':
+        return {
+          hookName: 'degenSwap.createPool',
+          hookParams: {
+            tokenAddress: params.token_address,
+            initialTokenAmount: params.initial_token_amount,
+            initialGAmount: params.initial_g_amount,
+          },
+          confirmMessage: `Create new pool with ${params.initial_token_amount} tokens + ${params.initial_g_amount} G`,
+        };
+
+      case 'place_limit_order':
+        return {
+          hookName: 'degenSwap.placeLimitOrder',
+          hookParams: {
+            tokenAddress: params.token_address,
+            orderType: params.order_type || 'buy',
+            amount: params.amount,
+            targetPrice: params.target_price,
+          },
+          confirmMessage: `Place ${params.order_type || 'buy'} limit order: ${params.amount} @ ${params.target_price} G`,
+        };
+
+      case 'cancel_limit_order':
+        return {
+          hookName: 'degenSwap.cancelLimitOrder',
+          hookParams: {
+            orderId: params.order_id,
+            tokenAddress: params.token_address,
+          },
+          confirmMessage: `Cancel limit order #${params.order_id}`,
         };
 
       default:

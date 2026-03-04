@@ -10,7 +10,8 @@ import { useState } from 'react';
 import {
   ShoppingCart, Tag, Gavel, Send, Coins, Rocket,
   ArrowRight, CheckCircle2, XCircle, Loader2, AlertTriangle,
-  ExternalLink, Shield, Wallet, Eye, Search, BarChart3
+  ExternalLink, Shield, Wallet, Eye, Search, BarChart3,
+  Globe, ArrowUpDown, TrendingUp, FileSearch, Droplets, CircleDot
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AIAction, AIActionStatus, AIActionType } from '@/hooks/useAIActions';
@@ -43,6 +44,18 @@ const ACTION_ICONS: Partial<Record<AIActionType, React.ElementType>> = {
   check_balance: Wallet,
   show_gas_price: BarChart3,
   explain_fees: BarChart3,
+  // DeepSearch
+  deep_search_wallet: Globe,
+  deep_search_transaction: FileSearch,
+  deep_search_tokens: Wallet,
+  check_token_price: TrendingUp,
+  // DegenSwap
+  swap_tokens: ArrowUpDown,
+  add_liquidity: Droplets,
+  remove_liquidity: Droplets,
+  create_pool: CircleDot,
+  place_limit_order: Tag,
+  cancel_limit_order: XCircle,
 };
 
 const STATUS_CONFIG: Record<AIActionStatus, { color: string; label: string }> = {

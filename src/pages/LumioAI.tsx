@@ -25,6 +25,7 @@ import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useLaunchpadFactory, type TokenConfig } from "@/hooks/useLaunchpadFactory";
 import { useNFTCollectionFactory, type CreateCollectionParams } from "@/hooks/useNFTCollectionFactory";
+import { useDegenSwapWrite } from "@/hooks/useDegenSwap";
 import { useWriteContract } from "wagmi";
 
 /* ═══════════ Credits ═══════════ */
@@ -454,6 +455,7 @@ export default function LumioAI() {
   const openMarket = useOpenMarketplace();
   const launchpad = useLaunchpadFactory();
   const factory = useNFTCollectionFactory();
+  const degenSwap = useDegenSwapWrite();
   const { writeContract: writeContractRaw } = useWriteContract();
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -1027,6 +1029,69 @@ export default function LumioAI() {
           )) || undefined;
           break;
 
+        // DegenSwap
+        case 'degenSwap.swap': {
+          const direction = hookParams.direction as string || 'buy';
+          if (direction === 'sell') {
+            txHash = (await degenSwap.sellTokens(
+              hookParams.tokenAddress as string,
+              String(hookParams.amountIn),
+              '0', // minGOut — slippage handled by contract
+            )) || undefined;
+          } else {
+            txHash = (await degenSwap.buyTokens(
+              hookParams.tokenAddress as string,
+              String(hookParams.amountIn),
+              '0', // minTokensOut — slippage handled by contract
+            )) || undefined;
+          }
+          break;
+        }
+        case 'degenSwap.addLiquidity':
+          txHash = (await degenSwap.addLiquidity(
+            hookParams.tokenAddress as string,
+            String(hookParams.amountToken),
+            String(hookParams.amountG),
+          )) || undefined;
+          break;
+        case 'degenSwap.removeLiquidity':
+          txHash = (await degenSwap.removeLiquidity(
+            hookParams.tokenAddress as string,
+            String(hookParams.lpShares),
+          )) || undefined;
+          break;
+        case 'degenSwap.createPool':
+          txHash = (await degenSwap.createPool(
+            hookParams.tokenAddress as string,
+            String(hookParams.initialTokenAmount),
+            String(hookParams.initialGAmount),
+          )) || undefined;
+          break;
+        case 'degenSwap.placeLimitOrder': {
+          const orderType = (hookParams.orderType as string) || 'buy';
+          if (orderType === 'sell') {
+            txHash = (await degenSwap.placeSellOrder(
+              hookParams.tokenAddress as string,
+              String(hookParams.amount),
+              String(hookParams.targetPrice),
+              '0',
+            )) || undefined;
+          } else {
+            txHash = (await degenSwap.placeBuyOrder(
+              hookParams.tokenAddress as string,
+              String(hookParams.amount),
+              String(hookParams.targetPrice),
+              '0',
+            )) || undefined;
+          }
+          break;
+        }
+        case 'degenSwap.cancelLimitOrder':
+          txHash = (await degenSwap.cancelLimitOrder(
+            Number(hookParams.orderId),
+          )) || undefined;
+          break;
+
         default:
           updateActionInMessages(action.id, {
             status: 'error',
@@ -1069,7 +1134,7 @@ export default function LumioAI() {
         error: isRejection ? 'Transaction cancelled by user' : errorMsg,
       });
     }
-  }, [aiActions, marketplace, openMarket, sendMessage]);
+  }, [aiActions, marketplace, openMarket, degenSwap, sendMessage]);
 
   const handleActionCancel = useCallback((actionId: string) => {
     setMessages(prev => prev.map(msg => {
