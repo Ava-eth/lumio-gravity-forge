@@ -24,8 +24,7 @@ import {
   GraduationCap,
   Trophy,
   BookOpen,
-  ArrowDownUp,
-  Droplets
+  ArrowDownUp
 } from "lucide-react";
 import {
   Sheet,
@@ -127,24 +126,6 @@ export function MobileMenu() {
             >
               <Grid className="w-4 h-4 mr-3" />
               Collections
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              onClick={() => handleNavigate('/swap')}
-            >
-              <ArrowDownUp className="w-4 h-4 mr-3" />
-              Swap
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
-              onClick={() => handleNavigate('/liquidity')}
-            >
-              <Droplets className="w-4 h-4 mr-3" />
-              Liquidity
             </Button>
 
             <Button

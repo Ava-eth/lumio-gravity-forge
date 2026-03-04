@@ -71,12 +71,6 @@ export function Navbar() {
                             <Link to="/launchpad">Launchpad</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/swap">Swap</Link>
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/liquidity">Liquidity</Link>
-                          </Button>
-                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
                             <Link to="/swap?mode=bridge">Bridge</Link>
                           </Button>
                         </div>
