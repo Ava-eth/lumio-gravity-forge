@@ -12,7 +12,6 @@ import { useNavigate } from "react-router-dom";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { CopyableAddress } from "@/components/ui/copyable-address";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
-import { StakingSection } from "@/components/sections/StakingSection";
 import { useSearch } from "@/hooks/useSearch";
 import { SearchResults } from "@/components/ui/search-results";
 import { Link } from "react-router-dom";
@@ -72,10 +71,13 @@ export function Navbar() {
                             <Link to="/launchpad">Launchpad</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/staking">NFT Staking</Link>
+                            <Link to="/swap">Swap</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/games">Games</Link>
+                            <Link to="/liquidity">Liquidity</Link>
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
+                            <Link to="/swap?mode=bridge">Bridge</Link>
                           </Button>
                         </div>
                       </div>

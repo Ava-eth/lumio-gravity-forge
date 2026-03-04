@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { WalletProvider } from "@/components/providers/WalletProvider";
 import { EventListenerProvider } from "@/components/providers/EventListenerProvider";
 import { MaintenanceMode } from "@/components/MaintenanceMode";
@@ -23,12 +23,12 @@ import Legal from "./pages/Legal";
 import MintedNFTs from "./pages/MintedNFTs";
 import NFTProfile from "./pages/NFTProfile";
 import NotFound from "./pages/NotFound";
-import Games from "./pages/Games";
 import AuthCallback from "./pages/AuthCallback";
 import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
 import { BootcampPage } from "./pages/Bootcamp";
-import Staking from "./pages/Staking";
+import Swap from "./pages/Swap";
+import Liquidity from "./pages/Liquidity";
 import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
 import TopTraders from "./pages/TopTraders";
 import Rewards from "./pages/Rewards";
@@ -83,7 +83,10 @@ const App = () => {
               <Route path="/following" element={<Following />} />
               <Route path="/bootcamp" element={<BootcampPage />} />
               <Route path="/guide" element={<Guide />} />
-              <Route path="/staking" element={<Staking />} />
+              <Route path="/staking" element={<Navigate to="/" replace />} />
+              <Route path="/swap" element={<Swap />} />
+              <Route path="/liquidity" element={<Liquidity />} />
+              <Route path="/bridge" element={<Navigate to="/swap?mode=bridge" replace />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/about" element={<About />} />
@@ -93,7 +96,7 @@ const App = () => {
               <Route path="/legal" element={<Legal />} />
               <Route path="/minted-nfts" element={<MintedNFTs />} />
               <Route path="/nft/:collectionAddress/:tokenId" element={<NFTProfile />} />
-              <Route path="/games" element={<Games />} />
+              <Route path="/games" element={<Navigate to="/" replace />} />
               <Route path="/auth/callback" element={<AuthCallback />} />
               <Route path="/lumio-bot" element={<LumioBot />} />
               <Route path="/marketplace-debug" element={<MarketplaceListenerDebug />} />
