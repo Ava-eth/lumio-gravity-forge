@@ -294,6 +294,7 @@ export async function getBridgeQuote(params: {
     order: 'RECOMMENDED',
     allowExchanges: 'all',
     allowBridges: 'all',
+    integrator: 'lumio',
   });
 }
 
@@ -309,6 +310,7 @@ export async function getBridgeRoutes(params: BridgeRoutesRequest): Promise<{ ro
     toTokenAddress: params.toTokenAddress || NATIVE_TOKEN,
     fromAddress: params.fromAddress,
     toAddress: params.toAddress || params.fromAddress,
+    integrator: 'lumio',
     options: {
       slippage: params.slippage ?? 0.03,
       order: params.order ?? 'RECOMMENDED',
