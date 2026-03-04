@@ -131,7 +131,7 @@ export function MobileMenu() {
             <Button
               variant="ghost"
               className="w-full justify-start"
-              onClick={() => handleNavigate('/swap?mode=bridge')}
+              onClick={() => handleNavigate('/swap')}
             >
               <ArrowDownUp className="w-4 h-4 mr-3" />
               Bridge

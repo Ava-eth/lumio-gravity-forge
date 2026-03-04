@@ -28,6 +28,7 @@ import LumioBot from "./pages/LumioBot";
 import CollectionProfile from "./pages/CollectionProfile";
 import { BootcampPage } from "./pages/Bootcamp";
 
+import Swap from "./pages/Swap";
 import MarketplaceListenerDebug from "./pages/MarketplaceListenerDebug";
 import TopTraders from "./pages/TopTraders";
 import Rewards from "./pages/Rewards";
@@ -83,9 +84,9 @@ const App = () => {
               <Route path="/bootcamp" element={<BootcampPage />} />
               <Route path="/guide" element={<Guide />} />
               <Route path="/staking" element={<Navigate to="/" replace />} />
-              <Route path="/swap" element={<Navigate to="/" replace />} />
+              <Route path="/swap" element={<Swap />} />
               <Route path="/liquidity" element={<Navigate to="/" replace />} />
-              <Route path="/bridge" element={<Navigate to="/" replace />} />
+              <Route path="/bridge" element={<Navigate to="/swap" replace />} />
               <Route path="/admin" element={<Admin />} />
               <Route path="/contact" element={<Contact />} />
               <Route path="/about" element={<About />} />
