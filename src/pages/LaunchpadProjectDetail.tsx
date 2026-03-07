@@ -92,6 +92,7 @@ const LaunchpadProjectDetail = () => {
 
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const usdtContribute = useUsdtContribute();
 
   // Track which action is in progress
   const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | null>(null);
