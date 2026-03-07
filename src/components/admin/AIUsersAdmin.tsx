@@ -111,6 +111,9 @@ export function AIUsersAdmin() {
         .maybeSingle();
       if (data?.value) {
         const parsed = JSON.parse(data.value) as GateConfig;
+        // Pre-fill address from default if DB record has none
+        if (!parsed.collection_address) parsed.collection_address = DEFAULT_GATE.collection_address;
+        if (!parsed.collection_name) parsed.collection_name = DEFAULT_GATE.collection_name;
         setGateConfig(parsed);
       }
     } catch (e) {
@@ -738,8 +741,7 @@ export function AIUsersAdmin() {
                 </button>
               </div>
 
-              {gateConfig.gate_enabled && (
-                <>
+              <>
                   {/* Collection Address */}
                   <div>
                     <label className="text-sm font-medium mb-1.5 block">Collection Contract Address</label>
@@ -821,7 +823,6 @@ export function AIUsersAdmin() {
                     </div>
                   </div>
                 </>
-              )}
 
               {/* Save Button */}
               <Button
