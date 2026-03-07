@@ -17,6 +17,7 @@ import {
   Activity, 
   LogOut,
   Home,
+  Users,
   Grid,
   Plus,
   Rocket,
@@ -120,6 +121,24 @@ export function MobileMenu() {
 
             <Button
               variant="ghost"
+              className="w-full justify-start pl-8 text-muted-foreground"
+              onClick={() => handleNavigate('/live')}
+            >
+              <Rocket className="w-4 h-4 mr-3" />
+              Live
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start pl-8 text-muted-foreground"
+              onClick={() => handleNavigate('/creators')}
+            >
+              <Users className="w-4 h-4 mr-3" />
+              Creators
+            </Button>
+
+            <Button
+              variant="ghost"
               className="w-full justify-start"
               onClick={() => handleNavigate('/swap')}
             >
@@ -137,11 +156,21 @@ export function MobileMenu() {
             </Button>
 
             <Button
-              className="w-full justify-start bg-lumio-primary text-background hover:bg-lumio-primary/90 font-semibold"
+              variant="ghost"
+              className="w-full justify-start font-semibold text-lumio-primary"
+              onClick={() => handleNavigate('/erc20')}
+            >
+              <Plus className="w-4 h-4 mr-3" />
+              Create Token
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start font-semibold text-lumio-primary"
               onClick={() => handleNavigate('/create')}
             >
               <Plus className="w-4 h-4 mr-3" />
-              + Create
+              Create NFT
             </Button>
 
             <Button
