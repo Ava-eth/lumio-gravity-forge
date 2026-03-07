@@ -76,7 +76,7 @@ export function useV3Positions() {
           abi: POSITION_MANAGER_ABI,
           functionName: 'balanceOf',
           args: [address],
-        });
+        } as any);
 
         const count = Number(balance);
         if (count === 0) {
@@ -92,7 +92,7 @@ export function useV3Positions() {
             abi: POSITION_MANAGER_ABI,
             functionName: 'tokenOfOwnerByIndex',
             args: [address, BigInt(i)],
-          });
+          } as any);
           tokenIds.push(tokenId as bigint);
         }
 
@@ -104,7 +104,7 @@ export function useV3Positions() {
             abi: POSITION_MANAGER_ABI,
             functionName: 'positions',
             args: [tokenId],
-          }) as any[];
+          } as any) as any[];
 
           const pos: V3Position = {
             tokenId,
@@ -190,7 +190,7 @@ export function useAddLiquidityV3() {
             deadline,
           },
         ],
-      });
+      } as any);
     },
     [address, writeContract]
   );
@@ -243,7 +243,7 @@ export function useAddLiquidityV2() {
             deadline,
           ],
           value: ethAmount,
-        });
+        } as any);
       } else {
         writeContract({
           address: router,
@@ -259,7 +259,7 @@ export function useAddLiquidityV2() {
             address,
             deadline,
           ],
-        });
+        } as any);
       }
     },
     [address, writeContract]
@@ -298,7 +298,7 @@ export function useTokenApproval(token: DiscoveredToken | null, spender: Address
         abi: ERC20_ABI,
         functionName: 'approve',
         args: [spender, amount],
-      });
+      } as any);
     },
     [token, spender, writeContract]
   );
@@ -336,7 +336,7 @@ export function useCollectFees() {
             amount1Max: maxUint128,
           },
         ],
-      });
+      } as any);
     },
     [address, writeContract]
   );

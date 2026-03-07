@@ -51,7 +51,7 @@ export function AIMetadataBuilder({ metadata, images, onClearFolder }: AIMetadat
   useEffect(() => {
     if (!address) return;
     const fetchCollections = async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from('user_contracts')
         .select('contract_address, contract_name, contract_symbol, base_uri')
         .eq('deployer_address', address.toLowerCase())
