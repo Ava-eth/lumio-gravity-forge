@@ -61,6 +61,7 @@ const LaunchpadProjectDetail = () => {
   const navigate = useNavigate();
   const { address, isConnected } = useAccount();
   const [contributionAmount, setContributionAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<'G' | 'USDT'>('G');
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
   const [depositLoading, setDepositLoading] = useState(false);
