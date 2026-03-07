@@ -298,8 +298,7 @@ export function useTokenApproval(token: DiscoveredToken | null, spender: Address
         abi: ERC20_ABI,
         functionName: 'approve',
         args: [spender, amount],
-      } as any
-      });
+      } as any);
     },
     [token, spender, writeContract]
   );
