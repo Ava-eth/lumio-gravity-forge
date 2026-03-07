@@ -33,10 +33,9 @@ import { useWriteContract } from "wagmi";
 const BASE_DAILY_CREDITS = 5;
 const AGENT_CREDIT_COST = 1.5; // flat cost per agent message
 
-/** Daily credits = max(5, floor(lumiBalance / 2)) */
+/** Daily credits = 5 base + floor(lumiBalance / 2) */
 function getDailyCredits(lumiBalance: number): number {
-  if (lumiBalance <= 0) return BASE_DAILY_CREDITS;
-  return Math.max(BASE_DAILY_CREDITS, Math.floor(lumiBalance / 2));
+  return BASE_DAILY_CREDITS + (lumiBalance > 0 ? Math.floor(lumiBalance / 2) : 0);
 }
 
 function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDITS): number {
