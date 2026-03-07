@@ -7,213 +7,149 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const BRAND = {
-  bg: '#0b0a09',
-  card: '#1c1917',
-  border: '#292524',
-  accent: '#f59e0b',
-  accentGlow: '#fbbf24',
-  text: '#fafaf9',
-  muted: '#a8a29e',
-  green: '#22c55e',
-  red: '#ef4444',
-  blue: '#3b82f6',
+const h = React.createElement
+
+const B = {
+  bg: '#0b0a09', card: '#1c1917', border: '#292524',
+  accent: '#f59e0b', glow: '#fbbf24', text: '#fafaf9',
+  muted: '#a8a29e', green: '#22c55e', blue: '#3b82f6',
 }
 
-function formatAddr(a: string): string {
-  return a ? `${a.slice(0, 6)}...${a.slice(-4)}` : ''
-}
+function fmtAddr(a: string) { return a ? `${a.slice(0, 6)}...${a.slice(-4)}` : '' }
+function toIpfs(u: string | null) { return u?.startsWith('ipfs://') ? u.replace('ipfs://', 'https://ipfs.io/ipfs/') : u || undefined }
 
-function ipfs(url: string | null): string | undefined {
-  if (!url) return undefined
-  if (url.startsWith('ipfs://')) return url.replace('ipfs://', 'https://ipfs.io/ipfs/')
-  return url
-}
-
-// Shared layout wrapper
-function Layout({ children, subtitle }: { children: any; subtitle?: string }) {
-  return (
-    <div style={{
-      width: '100%', height: '100%', display: 'flex', flexDirection: 'column',
-      backgroundColor: BRAND.bg, padding: '48px', fontFamily: 'Inter, sans-serif',
-      position: 'relative',
-    }}>
-      {/* Accent glow */}
-      <div style={{
-        position: 'absolute', top: '-200px', right: '-200px',
-        width: '600px', height: '600px', borderRadius: '50%',
-        background: 'radial-gradient(circle, rgba(245,158,11,0.08), transparent 70%)',
-      }} />
-      {/* Content */}
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, zIndex: 1 }}>
-        {children}
-      </div>
-      {/* Footer */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 1 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          <span style={{ fontSize: '24px', fontWeight: 700, color: BRAND.accent, letterSpacing: '2px' }}>LUMIO</span>
-          <span style={{ fontSize: '16px', color: BRAND.muted }}>{subtitle || 'lumio.markets'}</span>
-        </div>
-        <span style={{ fontSize: '14px', color: BRAND.muted }}>Gravity Network</span>
-      </div>
-    </div>
+function layout(content: any, subtitle?: string) {
+  return h('div', { style: { width: '100%', height: '100%', display: 'flex', flexDirection: 'column', backgroundColor: B.bg, padding: '48px', fontFamily: 'sans-serif', position: 'relative' } },
+    // Glow
+    h('div', { style: { position: 'absolute', top: '-200px', right: '-200px', width: '600px', height: '600px', borderRadius: '50%', background: 'radial-gradient(circle, rgba(245,158,11,0.08), transparent 70%)' } }),
+    // Content
+    h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, zIndex: 1 } }, content),
+    // Footer
+    h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', zIndex: 1 } },
+      h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } },
+        h('span', { style: { fontSize: '24px', fontWeight: 700, color: B.accent, letterSpacing: '2px' } }, 'LUMIO'),
+        h('span', { style: { fontSize: '16px', color: B.muted } }, subtitle || 'lumio.markets'),
+      ),
+      h('span', { style: { fontSize: '14px', color: B.muted } }, 'Gravity Network'),
+    ),
   )
 }
 
-function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
-  return (
-    <div style={{
-      display: 'flex', flexDirection: 'column',
-      backgroundColor: BRAND.card, border: `1px solid ${BRAND.border}`,
-      borderRadius: '12px', padding: '16px 24px', gap: '4px',
-    }}>
-      <span style={{ fontSize: '14px', color: BRAND.muted }}>{label}</span>
-      <span style={{ fontSize: '24px', fontWeight: 700, color: color || BRAND.text }}>{value}</span>
-    </div>
+function stat(label: string, value: string, color?: string) {
+  return h('div', { style: { display: 'flex', flexDirection: 'column', backgroundColor: B.card, border: `1px solid ${B.border}`, borderRadius: '12px', padding: '16px 24px', gap: '4px' } },
+    h('span', { style: { fontSize: '14px', color: B.muted } }, label),
+    h('span', { style: { fontSize: '24px', fontWeight: 700, color: color || B.text } }, value),
   )
 }
 
-function ProgressBar({ percent }: { percent: number }) {
-  const p = Math.min(100, Math.max(0, percent))
-  return (
-    <div style={{
-      display: 'flex', width: '100%', height: '16px',
-      backgroundColor: BRAND.card, borderRadius: '8px', overflow: 'hidden',
-      border: `1px solid ${BRAND.border}`,
-    }}>
-      <div style={{
-        width: `${p}%`, height: '100%',
-        background: `linear-gradient(90deg, ${BRAND.accent}, ${BRAND.accentGlow})`,
-        borderRadius: '8px',
-      }} />
-    </div>
+function progressBar(pct: number) {
+  const p = Math.min(100, Math.max(0, pct))
+  return h('div', { style: { display: 'flex', width: '100%', height: '16px', backgroundColor: B.card, borderRadius: '8px', overflow: 'hidden', border: `1px solid ${B.border}` } },
+    h('div', { style: { width: `${p}%`, height: '100%', background: `linear-gradient(90deg, ${B.accent}, ${B.glow})`, borderRadius: '8px' } }),
   )
 }
 
-// Page templates
-function NFTImage({ name, collection, image, price }: any) {
-  return (
-    <Layout subtitle="NFT Marketplace">
-      <div style={{ display: 'flex', gap: '40px', flex: 1, alignItems: 'center' }}>
-        {image ? (
-          <img src={image} width={380} height={380} style={{ borderRadius: '20px', objectFit: 'cover', border: `2px solid ${BRAND.border}` }} />
-        ) : (
-          <div style={{ width: 380, height: 380, borderRadius: '20px', backgroundColor: BRAND.card, border: `2px solid ${BRAND.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '48px', color: BRAND.muted }}>NFT</div>
-        )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 }}>
-          <span style={{ fontSize: '18px', color: BRAND.accent, textTransform: 'uppercase', letterSpacing: '2px' }}>{collection}</span>
-          <span style={{ fontSize: '48px', fontWeight: 700, color: BRAND.text }}>{name}</span>
-          {price && <span style={{ fontSize: '32px', fontWeight: 700, color: BRAND.accentGlow }}>{price} G</span>}
-        </div>
-      </div>
-    </Layout>
+function imgOrPlaceholder(src: string | undefined | null, w: number, ht: number, radius: string, placeholder: string) {
+  if (src) {
+    return h('img', { src, width: w, height: ht, style: { borderRadius: radius, objectFit: 'cover', border: `2px solid ${B.border}` } })
+  }
+  return h('div', { style: { width: w, height: ht, borderRadius: radius, backgroundColor: B.card, border: `2px solid ${B.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '48px', color: B.muted } }, placeholder)
+}
+
+function nftCard(d: { name: string; collection: string; image?: string; price?: string }) {
+  return layout(
+    h('div', { style: { display: 'flex', gap: '40px', flex: 1, alignItems: 'center' } },
+      imgOrPlaceholder(d.image, 380, 380, '20px', 'NFT'),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 } },
+        h('span', { style: { fontSize: '18px', color: B.accent, textTransform: 'uppercase', letterSpacing: '2px' } }, d.collection),
+        h('span', { style: { fontSize: '48px', fontWeight: 700, color: B.text } }, d.name),
+        d.price ? h('span', { style: { fontSize: '32px', fontWeight: 700, color: B.glow } }, `${d.price} G`) : null,
+      ),
+    ), 'NFT Marketplace'
   )
 }
 
-function CollectionImage({ name, image, floor, items }: any) {
-  return (
-    <Layout subtitle="NFT Collection">
-      <div style={{ display: 'flex', gap: '40px', flex: 1, alignItems: 'center' }}>
-        {image ? (
-          <img src={image} width={280} height={280} style={{ borderRadius: '20px', objectFit: 'cover', border: `2px solid ${BRAND.border}` }} />
-        ) : (
-          <div style={{ width: 280, height: 280, borderRadius: '20px', backgroundColor: BRAND.card, border: `2px solid ${BRAND.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '64px', color: BRAND.muted }}>🖼</div>
-        )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', flex: 1 }}>
-          <span style={{ fontSize: '16px', color: BRAND.accent, textTransform: 'uppercase', letterSpacing: '2px' }}>COLLECTION</span>
-          <span style={{ fontSize: '44px', fontWeight: 700, color: BRAND.text }}>{name}</span>
-          <div style={{ display: 'flex', gap: '16px' }}>
-            {floor && <Stat label="Floor" value={`${floor} G`} color={BRAND.accentGlow} />}
-            {items && <Stat label="Items" value={`${items}`} />}
-          </div>
-        </div>
-      </div>
-    </Layout>
+function collCard(d: { name: string; image?: string; floor?: string; items?: number }) {
+  return layout(
+    h('div', { style: { display: 'flex', gap: '40px', flex: 1, alignItems: 'center' } },
+      imgOrPlaceholder(d.image, 280, 280, '20px', '🖼'),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '20px', flex: 1 } },
+        h('span', { style: { fontSize: '16px', color: B.accent, textTransform: 'uppercase', letterSpacing: '2px' } }, 'COLLECTION'),
+        h('span', { style: { fontSize: '44px', fontWeight: 700, color: B.text } }, d.name),
+        h('div', { style: { display: 'flex', gap: '16px' } },
+          d.floor ? stat('Floor', `${d.floor} G`, B.glow) : null,
+          d.items ? stat('Items', `${d.items}`) : null,
+        ),
+      ),
+    ), 'NFT Collection'
   )
 }
 
-function ProfileImage({ name, avatar, nftCount, bio }: any) {
-  return (
-    <Layout subtitle="User Profile">
-      <div style={{ display: 'flex', gap: '40px', flex: 1, alignItems: 'center' }}>
-        {avatar ? (
-          <img src={avatar} width={240} height={240} style={{ borderRadius: '50%', objectFit: 'cover', border: `3px solid ${BRAND.accent}` }} />
-        ) : (
-          <div style={{ width: 240, height: 240, borderRadius: '50%', backgroundColor: BRAND.card, border: `3px solid ${BRAND.accent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '72px', color: BRAND.accent }}>{name.charAt(0).toUpperCase()}</div>
-        )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 }}>
-          <span style={{ fontSize: '16px', color: BRAND.accent, textTransform: 'uppercase', letterSpacing: '2px' }}>PROFILE</span>
-          <span style={{ fontSize: '48px', fontWeight: 700, color: BRAND.text }}>{name}</span>
-          {bio && <span style={{ fontSize: '20px', color: BRAND.muted }}>{bio}</span>}
-          {nftCount && <Stat label="NFTs Owned" value={`${nftCount}`} />}
-        </div>
-      </div>
-    </Layout>
+function profileCard(d: { name: string; avatar?: string; nftCount?: number; bio?: string }) {
+  const avatarEl = d.avatar
+    ? h('img', { src: d.avatar, width: 240, height: 240, style: { borderRadius: '50%', objectFit: 'cover', border: `3px solid ${B.accent}` } })
+    : h('div', { style: { width: 240, height: 240, borderRadius: '50%', backgroundColor: B.card, border: `3px solid ${B.accent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '72px', color: B.accent } }, d.name.charAt(0).toUpperCase())
+
+  return layout(
+    h('div', { style: { display: 'flex', gap: '40px', flex: 1, alignItems: 'center' } },
+      avatarEl,
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 } },
+        h('span', { style: { fontSize: '16px', color: B.accent, textTransform: 'uppercase', letterSpacing: '2px' } }, 'PROFILE'),
+        h('span', { style: { fontSize: '48px', fontWeight: 700, color: B.text } }, d.name),
+        d.bio ? h('span', { style: { fontSize: '20px', color: B.muted } }, d.bio) : null,
+        d.nftCount ? stat('NFTs Owned', `${d.nftCount}`) : null,
+      ),
+    ), 'User Profile'
   )
 }
 
-function LaunchpadImage({ name, symbol, logo, raised, hardCap, status, participants }: any) {
-  const pct = hardCap > 0 ? (raised / hardCap) * 100 : 0
-  const statusColor = status === 'active' ? BRAND.green : status === 'upcoming' ? BRAND.blue : BRAND.muted
-  return (
-    <Layout subtitle="Token Launchpad">
-      <div style={{ display: 'flex', gap: '40px', flex: 1, alignItems: 'center' }}>
-        {logo ? (
-          <img src={logo} width={200} height={200} style={{ borderRadius: '24px', objectFit: 'cover', border: `2px solid ${BRAND.border}` }} />
-        ) : (
-          <div style={{ width: 200, height: 200, borderRadius: '24px', backgroundColor: BRAND.card, border: `2px solid ${BRAND.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '48px', fontWeight: 700, color: BRAND.accent }}>{symbol.slice(0, 3)}</div>
-        )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <span style={{ fontSize: '16px', color: BRAND.accent, textTransform: 'uppercase', letterSpacing: '2px' }}>LAUNCHPAD</span>
-            <span style={{ fontSize: '14px', color: statusColor, backgroundColor: `${statusColor}20`, padding: '4px 12px', borderRadius: '6px', textTransform: 'uppercase', fontWeight: 700 }}>{status}</span>
-          </div>
-          <span style={{ fontSize: '42px', fontWeight: 700, color: BRAND.text }}>{name} (${symbol})</span>
-          <ProgressBar percent={pct} />
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: '16px', color: BRAND.muted }}>{raised.toLocaleString()} / {hardCap.toLocaleString()} G</span>
-            <span style={{ fontSize: '16px', color: BRAND.accent, fontWeight: 700 }}>{pct.toFixed(1)}%</span>
-          </div>
-          <div style={{ display: 'flex', gap: '16px' }}>
-            <Stat label="Participants" value={`${participants}`} />
-          </div>
-        </div>
-      </div>
-    </Layout>
+function launchCard(d: { name: string; symbol: string; logo?: string; raised: number; hardCap: number; status: string; participants: number }) {
+  const pct = d.hardCap > 0 ? (d.raised / d.hardCap) * 100 : 0
+  const sc = d.status === 'active' ? B.green : d.status === 'upcoming' ? B.blue : B.muted
+
+  return layout(
+    h('div', { style: { display: 'flex', gap: '40px', flex: 1, alignItems: 'center' } },
+      imgOrPlaceholder(d.logo, 200, 200, '24px', d.symbol.slice(0, 3)),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '16px', flex: 1 } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '12px' } },
+          h('span', { style: { fontSize: '16px', color: B.accent, textTransform: 'uppercase', letterSpacing: '2px' } }, 'LAUNCHPAD'),
+          h('span', { style: { fontSize: '14px', color: sc, backgroundColor: `${sc}20`, padding: '4px 12px', borderRadius: '6px', textTransform: 'uppercase', fontWeight: 700 } }, d.status),
+        ),
+        h('span', { style: { fontSize: '42px', fontWeight: 700, color: B.text } }, `${d.name} ($${d.symbol})`),
+        progressBar(pct),
+        h('div', { style: { display: 'flex', justifyContent: 'space-between' } },
+          h('span', { style: { fontSize: '16px', color: B.muted } }, `${d.raised.toLocaleString()} / ${d.hardCap.toLocaleString()} G`),
+          h('span', { style: { fontSize: '16px', color: B.accent, fontWeight: 700 } }, `${pct.toFixed(1)}%`),
+        ),
+        h('div', { style: { display: 'flex', gap: '16px' } }, stat('Participants', `${d.participants}`)),
+      ),
+    ), 'Token Launchpad'
   )
 }
 
-function LiveMintImage({ title, image, price, currency }: any) {
-  return (
-    <Layout subtitle="Live Minting">
-      <div style={{ display: 'flex', gap: '40px', flex: 1, alignItems: 'center' }}>
-        {image ? (
-          <img src={image} width={340} height={340} style={{ borderRadius: '20px', objectFit: 'cover', border: `2px solid ${BRAND.border}` }} />
-        ) : (
-          <div style={{ width: 340, height: 340, borderRadius: '20px', backgroundColor: BRAND.card, border: `2px solid ${BRAND.border}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '64px', color: BRAND.muted }}>🎨</div>
-        )}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <div style={{ width: '12px', height: '12px', borderRadius: '50%', backgroundColor: BRAND.green }} />
-            <span style={{ fontSize: '16px', color: BRAND.green, textTransform: 'uppercase', letterSpacing: '2px', fontWeight: 700 }}>LIVE MINT</span>
-          </div>
-          <span style={{ fontSize: '48px', fontWeight: 700, color: BRAND.text }}>{title}</span>
-          {price && <span style={{ fontSize: '32px', fontWeight: 700, color: BRAND.accentGlow }}>{price} {currency}</span>}
-        </div>
-      </div>
-    </Layout>
+function liveCard(d: { title: string; image?: string; price?: string; currency: string }) {
+  return layout(
+    h('div', { style: { display: 'flex', gap: '40px', flex: 1, alignItems: 'center' } },
+      imgOrPlaceholder(d.image, 340, 340, '20px', '🎨'),
+      h('div', { style: { display: 'flex', flexDirection: 'column', gap: '20px', flex: 1 } },
+        h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px' } },
+          h('div', { style: { width: '12px', height: '12px', borderRadius: '50%', backgroundColor: B.green } }),
+          h('span', { style: { fontSize: '16px', color: B.green, textTransform: 'uppercase', letterSpacing: '2px', fontWeight: 700 } }, 'LIVE MINT'),
+        ),
+        h('span', { style: { fontSize: '48px', fontWeight: 700, color: B.text } }, d.title),
+        d.price ? h('span', { style: { fontSize: '32px', fontWeight: 700, color: B.glow } }, `${d.price} ${d.currency}`) : null,
+      ),
+    ), 'Live Minting'
   )
 }
 
-function GenericImage({ title, subtitle, emoji }: { title: string; subtitle: string; emoji: string }) {
-  return (
-    <Layout>
-      <div style={{ display: 'flex', flexDirection: 'column', flex: 1, alignItems: 'center', justifyContent: 'center', gap: '24px' }}>
-        <span style={{ fontSize: '80px' }}>{emoji}</span>
-        <span style={{ fontSize: '56px', fontWeight: 700, color: BRAND.text, textAlign: 'center' }}>{title}</span>
-        <span style={{ fontSize: '24px', color: BRAND.muted, textAlign: 'center' }}>{subtitle}</span>
-      </div>
-    </Layout>
+function genericCard(title: string, subtitle: string, emoji: string) {
+  return layout(
+    h('div', { style: { display: 'flex', flexDirection: 'column', flex: 1, alignItems: 'center', justifyContent: 'center', gap: '24px' } },
+      h('span', { style: { fontSize: '80px' } }, emoji),
+      h('span', { style: { fontSize: '56px', fontWeight: 700, color: B.text, textAlign: 'center' } }, title),
+      h('span', { style: { fontSize: '24px', color: B.muted, textAlign: 'center' } }, subtitle),
+    )
   )
 }
 
@@ -225,25 +161,19 @@ Deno.serve(async (req) => {
   try {
     const url = new URL(req.url)
     const path = url.searchParams.get('path') || '/'
-
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    const supabase = createClient(supabaseUrl, supabaseKey)
-
+    const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!)
     const parts = path.split('/').filter(Boolean)
-    let element: any
 
-    // NFT: /nft/:collection/:tokenId
+    let el: any
+
     if (parts[0] === 'nft' && parts.length >= 3) {
-      const addr = parts[1].toLowerCase()
-      const tid = parseInt(parts[2])
+      const addr = parts[1].toLowerCase(), tid = parseInt(parts[2])
       const [{ data: nft }, { data: coll }] = await Promise.all([
         supabase.from('nft_metadata').select('name, image_url, price, is_listed').eq('collection_address', addr).eq('token_id', tid).maybeSingle(),
         supabase.from('external_collection_settings').select('collection_name').eq('contract_address', addr).maybeSingle(),
       ])
-      element = <NFTImage name={nft?.name || `#${tid}`} collection={coll?.collection_name || formatAddr(addr)} image={ipfs(nft?.image_url)} price={nft?.is_listed && nft?.price ? String(nft.price) : null} />
+      el = nftCard({ name: nft?.name || `#${tid}`, collection: coll?.collection_name || fmtAddr(addr), image: toIpfs(nft?.image_url), price: nft?.is_listed && nft?.price ? String(nft.price) : undefined })
     }
-    // Collection: /collection/:address
     else if (parts[0] === 'collection' && parts.length >= 2) {
       const addr = parts[1].toLowerCase()
       const [{ data: coll }, { data: floor }, { count }] = await Promise.all([
@@ -251,75 +181,51 @@ Deno.serve(async (req) => {
         supabase.from('external_marketplace_items').select('price').eq('collection_address', addr).eq('is_active', true).gt('price', 0).order('price', { ascending: true }).limit(1).maybeSingle(),
         supabase.from('nft_metadata').select('*', { count: 'exact', head: true }).eq('collection_address', addr),
       ])
-      element = <CollectionImage name={coll?.collection_name || formatAddr(addr)} image={ipfs(coll?.profile_image)} floor={floor?.price ? String(floor.price) : null} items={count || null} />
+      el = collCard({ name: coll?.collection_name || fmtAddr(addr), image: toIpfs(coll?.profile_image), floor: floor?.price ? String(floor.price) : undefined, items: count || undefined })
     }
-    // Profile: /profile/:address
     else if (parts[0] === 'profile' && parts.length >= 2) {
-      const wallet = parts[1].toLowerCase()
+      const w = parts[1].toLowerCase()
       const [{ data: user }, { count }] = await Promise.all([
-        supabase.from('users').select('username, avatar_url, bio').eq('wallet_address', wallet).maybeSingle(),
-        supabase.from('nft_metadata').select('*', { count: 'exact', head: true }).eq('owner_address', wallet),
+        supabase.from('users').select('username, avatar_url, bio').eq('wallet_address', w).maybeSingle(),
+        supabase.from('nft_metadata').select('*', { count: 'exact', head: true }).eq('owner_address', w),
       ])
-      element = <ProfileImage name={user?.username || formatAddr(wallet)} avatar={user?.avatar_url || null} nftCount={count || null} bio={user?.bio || null} />
+      el = profileCard({ name: user?.username || fmtAddr(w), avatar: user?.avatar_url || undefined, nftCount: count || undefined, bio: user?.bio || undefined })
     }
-    // Launchpad project: /launchpad/project/:id
     else if (parts[0] === 'launchpad' && parts[1] === 'project' && parts.length >= 3) {
-      const { data: proj } = await supabase.from('launchpad_projects').select('token_name, token_symbol, token_logo_url, raised_amount, hard_cap, status, participants_count').eq('id', parts[2]).maybeSingle()
-      if (proj) {
-        element = <LaunchpadImage name={proj.token_name} symbol={proj.token_symbol} logo={proj.token_logo_url} raised={proj.raised_amount || 0} hardCap={proj.hard_cap || 0} status={proj.status || 'upcoming'} participants={proj.participants_count || 0} />
-      } else {
-        element = <GenericImage title="Launchpad Project" subtitle="Token presale on Gravity Network" emoji="🚀" />
-      }
+      const { data: p } = await supabase.from('launchpad_projects').select('token_name, token_symbol, token_logo_url, raised_amount, hard_cap, status, participants_count').eq('id', parts[2]).maybeSingle()
+      el = p ? launchCard({ name: p.token_name, symbol: p.token_symbol, logo: p.token_logo_url || undefined, raised: p.raised_amount || 0, hardCap: p.hard_cap || 0, status: p.status || 'upcoming', participants: p.participants_count || 0 })
+        : genericCard('Launchpad Project', 'Token presale on Gravity Network', '🚀')
     }
-    // Live: /live/:address
     else if (parts[0] === 'live' && parts.length >= 2) {
-      const { data: proj } = await supabase.from('upcoming_projects').select('title, image_url, mint_price, currency').eq('contract_address', parts[1].toLowerCase()).maybeSingle()
-      if (proj) {
-        element = <LiveMintImage title={proj.title} image={proj.image_url} price={proj.mint_price ? String(proj.mint_price) : null} currency={proj.currency || 'G'} />
-      } else {
-        element = <GenericImage title="Live Mint" subtitle="Mint NFTs on Gravity Network" emoji="🎨" />
-      }
+      const { data: p } = await supabase.from('upcoming_projects').select('title, image_url, mint_price, currency').eq('contract_address', parts[1].toLowerCase()).maybeSingle()
+      el = p ? liveCard({ title: p.title, image: p.image_url || undefined, price: p.mint_price ? String(p.mint_price) : undefined, currency: p.currency || 'G' })
+        : genericCard('Live Mint', 'Mint NFTs on Gravity Network', '🎨')
     }
-    // Generic pages
-    else if (parts[0] === 'launchpad') { element = <GenericImage title="Token Launchpad" subtitle="Launch your token on Gravity Network" emoji="🚀" /> }
-    else if (parts[0] === 'swap') { element = <GenericImage title="Swap" subtitle="Trade tokens on Gravity Network" emoji="🔄" /> }
-    else if (parts[0] === 'rewards') { element = <GenericImage title="Rewards" subtitle="Earn LP points and unlock rewards" emoji="🎁" /> }
-    else if (parts[0] === 'guide') { element = <GenericImage title="Guide" subtitle="Learn how to use Lumio Marketplace" emoji="📖" /> }
-    else if (parts[0] === 'lumio-ai') { element = <GenericImage title="Lumio AI" subtitle="AI-powered tools on Gravity" emoji="🤖" /> }
-    else if (parts[0] === 'collections') { element = <GenericImage title="Collections" subtitle="Explore NFT collections on Gravity" emoji="🖼" /> }
-    else if (parts[0] === 'creators') { element = <GenericImage title="Creators" subtitle="Verified creators on Lumio" emoji="✨" /> }
-    else if (parts[0] === 'top-traders') { element = <GenericImage title="Top Traders" subtitle="Leaderboard of top NFT traders" emoji="🏆" /> }
-    else if (parts[0] === 'bootcamp') { element = <GenericImage title="Bootcamp" subtitle="Learn Web3 with Lumio Academy" emoji="🎓" /> }
-    else { element = <GenericImage title="Lumio Marketplace" subtitle="The NFT Marketplace on Gravity Network" emoji="⚡" /> }
+    else if (parts[0] === 'launchpad') { el = genericCard('Token Launchpad', 'Launch your token on Gravity Network', '🚀') }
+    else if (parts[0] === 'swap') { el = genericCard('Swap', 'Trade tokens on Gravity Network', '🔄') }
+    else if (parts[0] === 'rewards') { el = genericCard('Rewards', 'Earn LP points and unlock rewards', '🎁') }
+    else if (parts[0] === 'guide') { el = genericCard('Guide', 'Learn how to use Lumio Marketplace', '📖') }
+    else if (parts[0] === 'lumio-ai') { el = genericCard('Lumio AI', 'AI-powered tools on Gravity', '🤖') }
+    else if (parts[0] === 'collections') { el = genericCard('Collections', 'Explore NFT collections on Gravity', '🖼') }
+    else if (parts[0] === 'creators') { el = genericCard('Creators', 'Verified creators on Lumio', '✨') }
+    else if (parts[0] === 'top-traders') { el = genericCard('Top Traders', 'Leaderboard of top NFT traders', '🏆') }
+    else if (parts[0] === 'bootcamp') { el = genericCard('Bootcamp', 'Learn Web3 with Lumio Academy', '🎓') }
+    else { el = genericCard('Lumio Marketplace', 'The NFT Marketplace on Gravity Network', '⚡') }
 
-    const response = new ImageResponse(element, {
-      width: 1200,
-      height: 630,
-    })
-
-    // Add CORS and cache headers
-    const headers = new Headers(response.headers)
+    const resp = new ImageResponse(el, { width: 1200, height: 630 })
+    const headers = new Headers(resp.headers)
     headers.set('Access-Control-Allow-Origin', '*')
     headers.set('Cache-Control', 'public, max-age=86400, s-maxage=86400')
+    return new Response(resp.body, { status: resp.status, headers })
 
-    return new Response(response.body, {
-      status: response.status,
-      headers,
-    })
   } catch (error) {
     console.error('OG Image Error:', error)
-
-    // Fallback: return a simple generic image
     try {
-      const fallback = new ImageResponse(
-        <GenericImage title="Lumio Marketplace" subtitle="The NFT Marketplace on Gravity Network" emoji="⚡" />,
-        { width: 1200, height: 630 }
-      )
-      const headers = new Headers(fallback.headers)
+      const fb = new ImageResponse(genericCard('Lumio Marketplace', 'The NFT Marketplace on Gravity Network', '⚡'), { width: 1200, height: 630 })
+      const headers = new Headers(fb.headers)
       headers.set('Access-Control-Allow-Origin', '*')
-      return new Response(fallback.body, { status: 200, headers })
+      return new Response(fb.body, { status: 200, headers })
     } catch {
-      // Ultimate fallback: 1x1 transparent pixel
       return new Response(
         new Uint8Array([137,80,78,71,13,10,26,10,0,0,0,13,73,72,68,82,0,0,0,1,0,0,0,1,8,6,0,0,0,31,21,196,137,0,0,0,10,73,68,65,84,120,156,98,0,0,0,2,0,1,226,33,188,51,0,0,0,0,73,69,78,68,174,66,96,130]),
         { headers: { ...corsHeaders, 'Content-Type': 'image/png' } }
