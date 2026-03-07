@@ -34,7 +34,7 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
-const DAILY_CREDITS = 5;
+const DAILY_CREDITS = 5; // base daily credits for users with no LUMI
 
 // ─── User level thresholds based on LUMI balance ────────────────────────────
 function getUserLevel(lumiBalance: number, totalPrompts: number): {

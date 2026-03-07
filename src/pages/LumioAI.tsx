@@ -30,46 +30,50 @@ import { useWriteContract } from "wagmi";
 
 /* ═══════════ Credits ═══════════ */
 
-const DAILY_CREDITS = 5;
-const AGENT_MIN_COST = 2; // minimum credits required to send one agent message
+const BASE_DAILY_CREDITS = 5;
+const AGENT_CREDIT_COST = 1.5; // flat cost per agent message
 
-function getCredits(walletAddress: string): number {
+/** Daily credits = max(5, floor(lumiBalance / 2)) */
+function getDailyCredits(lumiBalance: number): number {
+  if (lumiBalance <= 0) return BASE_DAILY_CREDITS;
+  return Math.max(BASE_DAILY_CREDITS, Math.floor(lumiBalance / 2));
+}
+
+function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDITS): number {
   const key = `lumio_ai_credits_${walletAddress}`;
   try {
     const stored = localStorage.getItem(key);
     const today = new Date().toDateString();
     if (!stored) {
-      localStorage.setItem(key, JSON.stringify({ credits: DAILY_CREDITS, date: today }));
-      return DAILY_CREDITS;
+      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today }));
+      return maxCredits;
     }
     const data = JSON.parse(stored);
     if (data.date !== today) {
-      localStorage.setItem(key, JSON.stringify({ credits: DAILY_CREDITS, date: today }));
-      return DAILY_CREDITS;
+      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today }));
+      return maxCredits;
     }
-    // Clamp stored credits to max DAILY_CREDITS (handles old cached values)
-    const credits = typeof data.credits === "number" ? Math.min(data.credits, DAILY_CREDITS) : DAILY_CREDITS;
+    // Clamp stored credits to max daily credits (handles old cached values)
+    const credits = typeof data.credits === "number" ? Math.min(data.credits, maxCredits) : maxCredits;
     if (credits !== data.credits) {
       localStorage.setItem(key, JSON.stringify({ credits, date: today }));
     }
     return credits;
   } catch {
-    return DAILY_CREDITS;
+    return maxCredits;
   }
 }
 
-function deductCredit(walletAddress: string, cost: number): number {
+function deductCredit(walletAddress: string, cost: number, maxCredits: number = BASE_DAILY_CREDITS): number {
   const key = `lumio_ai_credits_${walletAddress}`;
-  const current = getCredits(walletAddress);
-  const next = Math.max(0, current - cost);
+  const current = getCredits(walletAddress, maxCredits);
+  const next = Math.max(0, Math.round((current - cost) * 100) / 100);
   localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString() }));
   return next;
 }
 
-function calcAgentCost(message: string): number {
-  const n = message.trim().length;
-  const a = /\b(deploy|create collection|set base|transfer|list |sell |buy |mint |make offer|place bid|presale|launchpad)\b/i.test(message) ? 1 : 0;
-  return Math.min(5, Math.max(AGENT_MIN_COST, (n > 300 ? 3 : 2) + a + (n > 700 ? 1 : 0)));
+function calcAgentCost(_message: string): number {
+  return AGENT_CREDIT_COST;
 }
 
 /* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
@@ -169,7 +173,7 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
-const AGENT_LUMI_THRESHOLD = 100; // LUMI tokens required to unlock Agent mode
+const AGENT_LUMI_THRESHOLD = 5; // LUMI tokens required to unlock Agent mode
 
 function getCachedStats(wallet: string): AIUserStats {
   try {
@@ -419,7 +423,7 @@ export default function LumioAI() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [credits, setCredits] = useState(DAILY_CREDITS);
+  const [credits, setCredits] = useState(BASE_DAILY_CREDITS);
   const [showModeMenu, setShowModeMenu] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<SidebarView>("main");
@@ -465,12 +469,12 @@ export default function LumioAI() {
   const hasConversation = messages.length > 0;
   const displayName = user?.display_name || user?.wallet_address?.slice(0, 6) || "there";
   const walletAddr = user?.wallet_address || "";
-
+  const dailyCredits = getDailyCredits(userStats.lumi_balance);
 
   /* ── Effects ── */
   useEffect(() => {
     if (!walletAddr) return;
-    setCredits(getCredits(walletAddr));
+    setCredits(getCredits(walletAddr, dailyCredits));
     setChatHistory(getChatHistory(walletAddr));
 
     // Load stats: try Supabase first, fall back to localStorage cache
@@ -490,6 +494,12 @@ export default function LumioAI() {
     loadStats();
     checkAndRecordReferral(walletAddr, fingerprint.current);
   }, [walletAddr]);
+
+  // Re-sync credits when LUMI balance (and thus dailyCredits) updates
+  useEffect(() => {
+    if (!walletAddr) return;
+    setCredits(getCredits(walletAddr, dailyCredits));
+  }, [dailyCredits]);
 
   // NFT gate check — restore stored key if already generated
   useEffect(() => {
@@ -650,7 +660,7 @@ export default function LumioAI() {
     let agentCost = 0;
     if (mode === "agent") {
       agentCost = calcAgentCost(trimmed);
-      const newCredits = deductCredit(walletAddr, agentCost);
+      const newCredits = deductCredit(walletAddr, agentCost, dailyCredits);
       setCredits(newCredits);
     }
 
@@ -753,13 +763,13 @@ export default function LumioAI() {
 
       // Auto-downgrade to support mode if credits are no longer sufficient for agent
       if (mode === "agent" && agentCost > 0) {
-        const remaining = getCredits(walletAddr);
-        if (remaining < AGENT_MIN_COST) {
+        const remaining = getCredits(walletAddr, dailyCredits);
+        if (remaining < AGENT_CREDIT_COST) {
           setMode("support");
           setMessages((prev) => [...prev, {
             id: crypto.randomUUID(),
             role: "assistant",
-            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold 100+ LUMI to earn more daily credits.",
+            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold more LUMI to earn more daily credits.",
           }]);
         }
       }
@@ -1414,10 +1424,10 @@ export default function LumioAI() {
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-gray-500">Agent mode (chat)</span>
-              <span className="font-medium text-orange-600">1 credit/message</span>
+              <span className="font-medium text-orange-600">1.5 credits/message</span>
             </div>
           </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">You get {DAILY_CREDITS} daily credits. Support mode doesn't consume any.</p>
+          <p className="text-[11px] text-gray-400 mt-1.5">You get {dailyCredits} daily credits (LUMI ÷ 2, min 5). Support mode doesn't consume any.</p>
         </div>
 
         {/* Referral Section */}
@@ -1570,7 +1580,7 @@ Content-Type: application/json`}</pre>
                   <p className="text-[11px] text-green-600 mt-0.5">Guidance, diagnostics & how-to. No actions emitted.</p>
                 </div>
                 <div className="p-2.5 rounded-lg bg-orange-50 border border-orange-100">
-                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 2–5 credits / message</span></p>
+                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 1.5 credits / message</span></p>
                   <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations. Requires holding {AGENT_LUMI_THRESHOLD} LUMI.</p>
                 </div>
               </div>
@@ -1785,10 +1795,10 @@ Content-Type: application/json`}</pre>
             <div className="p-4 rounded-xl border border-gray-100">
               <p className="font-semibold text-gray-800 text-sm mb-2">Credit System</p>
               <div className="space-y-2 text-xs text-gray-500">
-                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1 credit</strong>. Support mode is free and unlimited.</p>
+                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1.5 credits</strong>. Support mode is free and unlimited.</p>
                 <p>Credits are distributed daily based on your Lumio token holdings — they are not purchasable.</p>
-                <p>Free users receive <strong>{DAILY_CREDITS} credits/day</strong> during the beta period.</p>
-                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode. You keep earning credits proportionally to your token share.</p>
+                <p>Free users receive <strong>{BASE_DAILY_CREDITS} credits/day</strong>. LUMI holders get <strong>LUMI ÷ 2</strong> credits/day (minimum {BASE_DAILY_CREDITS}).</p>
+                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode.</p>
               </div>
             </div>
 
@@ -2123,11 +2133,11 @@ if (data.actions?.length) {
           <span className="text-xs text-gray-500">Daily Credits</span>
           <div className="flex items-center gap-1">
             <Zap className="h-3 w-3 text-orange-500" />
-            <span className="text-sm font-semibold text-gray-800">{credits}/{DAILY_CREDITS}</span>
+            <span className="text-sm font-semibold text-gray-800">{credits}/{dailyCredits}</span>
           </div>
         </div>
         <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / DAILY_CREDITS) * 100}%` }} />
+          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / dailyCredits) * 100}%` }} />
         </div>
       </div>
     </div>
@@ -2306,7 +2316,7 @@ if (data.actions?.length) {
             <div className="flex items-center gap-1 md:gap-1.5 bg-white rounded-full px-2 md:px-3 py-1 md:py-1.5 shadow-sm border border-orange-200/50">
               <Zap className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
               <span className="text-gray-800 text-xs md:text-sm font-semibold">{credits}</span>
-              <span className="text-gray-400 text-[10px] md:text-xs">/{DAILY_CREDITS}</span>
+              <span className="text-gray-400 text-[10px] md:text-xs">/{dailyCredits}</span>
             </div>
             <button
               onClick={() => navigate("/")}
