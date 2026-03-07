@@ -1445,11 +1445,7 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
 
     const apiKey = Deno.env.get("LOVABLE_API_KEY");
     if (!apiKey) {
-      // Return a clear 503 so callers (and logs) see a helpful message instead of a generic 500
-      return new Response(
-        JSON.stringify({ error: "AI gateway not configured (LOVABLE_API_KEY missing)" }),
-        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+      throw new Error("LOVABLE_API_KEY not configured");
     }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
