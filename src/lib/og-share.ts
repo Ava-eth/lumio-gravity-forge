@@ -6,7 +6,7 @@
 const SUPABASE_PROJECT_ID = 'qgpfqigfgnlexepgkncd';
 const OG_META_URL = `https://${SUPABASE_PROJECT_ID}.supabase.co/functions/v1/og-meta`;
 
-export type ShareLinkType = 'nft' | 'collection' | 'profile' | 'live';
+export type ShareLinkType = 'nft' | 'collection' | 'profile' | 'live' | 'launchpad' | 'launchpad-project' | 'swap' | 'rewards' | 'guide' | 'lumio-ai' | 'collections' | 'creators' | 'top-traders' | 'bootcamp';
 
 interface ShareLinkOptions {
   type: ShareLinkType;
@@ -14,6 +14,7 @@ interface ShareLinkOptions {
   tokenId?: string | number;
   walletAddress?: string;
   contractAddress?: string;
+  projectId?: string;
 }
 
 /**
@@ -42,6 +43,38 @@ export function generateShareLink(options: ShareLinkOptions): string {
       if (options.contractAddress) {
         path = `/live/${options.contractAddress.toLowerCase()}`;
       }
+      break;
+    case 'launchpad':
+      path = '/launchpad';
+      break;
+    case 'launchpad-project':
+      if (options.projectId) {
+        path = `/launchpad/project/${options.projectId}`;
+      }
+      break;
+    case 'swap':
+      path = '/swap';
+      break;
+    case 'rewards':
+      path = '/rewards';
+      break;
+    case 'guide':
+      path = '/guide';
+      break;
+    case 'lumio-ai':
+      path = '/lumio-ai';
+      break;
+    case 'collections':
+      path = '/collections';
+      break;
+    case 'creators':
+      path = '/creators';
+      break;
+    case 'top-traders':
+      path = '/top-traders';
+      break;
+    case 'bootcamp':
+      path = '/bootcamp';
       break;
   }
   
