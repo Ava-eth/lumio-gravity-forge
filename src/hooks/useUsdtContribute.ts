@@ -78,7 +78,7 @@ export function useUsdtContribute() {
         toToken: NATIVE_G,
         fromAmount: testAmount,
         fromAddress: address,
-        slippage: 0.03,
+        slippage: 0.01,
       });
 
       // Calculate rate: how much G per USDT
@@ -91,7 +91,7 @@ export function useUsdtContribute() {
 
       // Calculate USDT needed for desired G amount (with 3% buffer for slippage)
       const desiredG = parseFloat(gAmount);
-      const usdtNeeded = (desiredG / gPerUsdt) * 1.03; // 3% buffer
+      const usdtNeeded = (desiredG / gPerUsdt) * 1.01; // 1% buffer
       const usdtAmountRaw = parseUnits(usdtNeeded.toFixed(USDT_DECIMALS), USDT_DECIMALS);
 
       // Now get the actual quote for that USDT amount
@@ -102,7 +102,7 @@ export function useUsdtContribute() {
         toToken: NATIVE_G,
         fromAmount: usdtAmountRaw.toString(),
         fromAddress: address,
-        slippage: 0.03,
+        slippage: 0.01,
       });
 
       const estimatedG = formatUnits(BigInt(actualQuote.estimate.toAmount), 18);
