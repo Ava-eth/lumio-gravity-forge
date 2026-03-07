@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,7 +46,9 @@ const Launchpad = () => {
     isConnected,
     address
   } = useAccount();
-  const [activeView, setActiveView] = useState<LaunchpadView>('dashboard');
+  const [searchParams] = useSearchParams();
+  const initialView = (searchParams.get('view') as LaunchpadView) || 'dashboard';
+  const [activeView, setActiveView] = useState<LaunchpadView>(initialView);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [expandedSections, setExpandedSections] = useState<string[]>([]);

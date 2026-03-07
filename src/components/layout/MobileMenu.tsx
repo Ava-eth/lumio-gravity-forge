@@ -158,7 +158,7 @@ export function MobileMenu() {
             <Button
               variant="ghost"
               className="w-full justify-start font-semibold text-lumio-primary"
-              onClick={() => handleNavigate('/erc20')}
+              onClick={() => handleNavigate('/launchpad?view=deploy')}
             >
               <Plus className="w-4 h-4 mr-3" />
               Create Token
