@@ -1255,10 +1255,15 @@ export default function LumioAI() {
           <div className="flex-1">
             <span className="text-orange-600 text-sm font-medium">NFT Required</span>
             <p className="text-orange-500/70 text-xs mt-0.5">
-              Hold a <strong>{gateConfig.collection_name || "required collection"}</strong> NFT to access Market Agent chat.
-              {gateConfig.collection_address && (
-                <a href={`https://explorer.gravity.xyz/token/${gateConfig.collection_address}`} target="_blank" rel="noopener noreferrer" className="underline ml-1 hover:text-orange-600">View collection</a>
-              )}
+              Hold a <strong>{gateConfig.collection_name || "required collection"}</strong> NFT to access Market Agent chat.{" "}
+              <a
+                href={`https://lumio.markets/live/${gateConfig.collection_address}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline font-semibold text-orange-600 hover:text-orange-700"
+              >
+                Get one here →
+              </a>
             </p>
           </div>
         </div>
@@ -1909,7 +1914,8 @@ if (data.actions?.length) {
               {!nftChecked ? (
                 <>
                   <p className="text-xs text-gray-500 leading-relaxed mb-3">
-                    Hold a <strong>{gateConfig.collection_name || "required"}</strong> NFT to unlock API access. The NFT grants you permission to generate API keys and use the developer endpoints.
+                    Hold a <strong>{gateConfig.collection_name || "required"}</strong> NFT to unlock API access.{" "}
+                    <a href={`https://lumio.markets/live/${gateConfig.collection_address}`} target="_blank" rel="noopener noreferrer" className="underline text-orange-500 font-semibold hover:text-orange-600">Get one here →</a>
                   </p>
                   {!isConnected ? (
                     <p className="text-xs text-orange-600 font-medium">Connect your wallet to check eligibility</p>
@@ -1939,12 +1945,12 @@ if (data.actions?.length) {
                   </p>
                   {gateConfig.collection_address && (
                     <a
-                      href={`https://explorer.gravity.xyz/token/${gateConfig.collection_address}`}
+                      href={`https://lumio.markets/live/${gateConfig.collection_address}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="w-full py-2 border border-orange-300 text-orange-600 rounded-lg text-xs font-semibold hover:bg-orange-50 transition-colors flex items-center justify-center gap-1.5"
                     >
-                      <ExternalLink className="h-3 w-3" /> View Collection
+                      <ExternalLink className="h-3 w-3" /> Get NFT to Unlock
                     </a>
                   )}
                 </>
