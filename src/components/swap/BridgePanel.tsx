@@ -45,6 +45,7 @@ import {
 const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 const SLIPPAGE_OPTIONS = [
+  { label: '0.5%', value: 0.005 },
   { label: '1%', value: 0.01 },
   { label: '3%', value: 0.03 },
   { label: '5%', value: 0.05 },
@@ -241,7 +242,7 @@ export function BridgePanel() {
   const [fromToken, setFromToken] = useState<BridgeToken | null>(null);
   const [toToken, setToToken] = useState<BridgeToken | null>(null);
   const [fromAmount, setFromAmount] = useState('');
-  const [slippage, setSlippage] = useState(0.03);
+  const [slippage, setSlippage] = useState(0.01);
   const [showSlippage, setShowSlippage] = useState(false);
 
   // Transaction tracking
@@ -384,6 +385,8 @@ export function BridgePanel() {
   }, [quote]);
 
   const needsChainSwitch = connectedChainId !== fromChainId;
+  const isSameChain = fromChainId === toChainId;
+  const actionLabel = isSameChain ? 'Swap' : 'Bridge';
   const isBridgeInProgress = !!bridgeTxHash && bridgeStatusData?.status !== 'DONE' && bridgeStatusData?.status !== 'FAILED';
   const isBridgeComplete = bridgeStatusData?.status === 'DONE';
   const isBridgeFailed = bridgeStatusData?.status === 'FAILED';
@@ -443,7 +446,7 @@ export function BridgePanel() {
         </div>
 
         <Button onClick={handleNewBridge} className="w-full mt-2" variant="outline">
-          New Bridge
+          New {isSameChain ? 'Swap' : 'Bridge'}
         </Button>
       </div>
     );
@@ -452,11 +455,16 @@ export function BridgePanel() {
   // ── Normal Form View ────────────────────────────────────────────
   return (
     <div className="space-y-1">
-      {/* Slippage */}
+      {/* Mode indicator + Slippage */}
       <div className="flex items-center justify-between mb-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Slippage: {(slippage * 100).toFixed(0)}%
-        </span>
+        <div className="flex items-center gap-2">
+          <Badge variant={isSameChain ? 'secondary' : 'default'} className="text-[10px] px-2 py-0.5">
+            {actionLabel}
+          </Badge>
+          <span className="text-xs font-medium text-muted-foreground">
+            Slippage: {(slippage * 100).toFixed(slippage < 0.01 ? 1 : 0)}%
+          </span>
+        </div>
         <button
           onClick={() => setShowSlippage(!showSlippage)}
           className="p-1 rounded-lg hover:bg-muted/80 transition-colors"
@@ -687,13 +695,15 @@ export function BridgePanel() {
       ) : (
         <Button onClick={handleBridge} className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
           <ArrowRightLeft className="h-4 w-4 mr-2" />
-          Bridge {fromToken.symbol} to {getBridgeChain(toChainId)?.name}
+          {isSameChain
+            ? `Swap ${fromToken.symbol} → ${toToken.symbol}`
+            : `Bridge ${fromToken.symbol} to ${getBridgeChain(toChainId)?.name}`}
         </Button>
       )}
 
       {/* LI.FI Attribution */}
       <p className="text-[10px] text-muted-foreground text-center mt-2 flex items-center justify-center gap-1">
-        <Shield className="w-3 h-3" /> Powered by LI.FI — best rates across multiple bridges
+        <Shield className="w-3 h-3" /> Powered by LI.FI — best rates across {isSameChain ? 'DEXs' : 'bridges & DEXs'}
       </p>
     </div>
   );
