@@ -43,10 +43,10 @@ interface GateConfig {
 }
 
 const DEFAULT_GATE: GateConfig = {
-  collection_address: '',
-  collection_name: '',
-  gate_enabled: false,
-  gate_chat: false,
+  collection_address: '0xe433592c7fbb3d995dfbbcb6bc2ff0b73c76f7de',
+  collection_name: 'Lumio Genesis',
+  gate_enabled: true,
+  gate_chat: true,
   gate_api: true,
 };
 
