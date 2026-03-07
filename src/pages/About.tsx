@@ -78,8 +78,8 @@ const renderDeveloperSection = () => (
             <p className="text-xs text-green-600 mt-1">Guidance, diagnostics, how-to. No actions emitted. Unlimited usage.</p>
           </div>
           <div className="p-3 rounded-lg bg-orange-50 border border-orange-200">
-            <p className="text-sm font-semibold text-orange-700">Agent Mode — 1 credit/message</p>
-            <p className="text-xs text-orange-600 mt-1">Full execution: marketplace, launchpad &amp; token operations. Requires holding 100 LUMI.</p>
+            <p className="text-sm font-semibold text-orange-700">Agent Mode — 1.5 credits/message</p>
+            <p className="text-xs text-orange-600 mt-1">Full execution: marketplace, launchpad &amp; token operations. Requires holding 5 LUMI.</p>
           </div>
         </div>
       </CardContent>
@@ -203,7 +203,7 @@ Content-Type: application/json`}</pre>
         <h3 className="text-xl font-semibold">Credits & Rate Limits</h3>
         <div className="space-y-2 text-sm text-muted-foreground">
           <p>LUMI credits are <strong>not purchasable</strong> — they are earned daily based on your Lumio token holdings.</p>
-          <p>Free beta users receive 5 credits per day. Agent mode costs 1 credit per message; support mode is free.</p>
+          <p>Free beta users receive 5 credits per day. LUMI holders get LUMI ÷ 2 credits daily. Agent mode costs 1.5 credits per message; support mode is free.</p>
           <p>API rate limit: <strong>60 requests/minute</strong> per key.</p>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2">
