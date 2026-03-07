@@ -1418,10 +1418,10 @@ export default function LumioAI() {
             </div>
             <div className="flex items-center justify-between text-xs">
               <span className="text-gray-500">Agent mode (chat)</span>
-              <span className="font-medium text-orange-600">1 credit/message</span>
+              <span className="font-medium text-orange-600">1.5 credits/message</span>
             </div>
           </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">You get {DAILY_CREDITS} daily credits. Support mode doesn't consume any.</p>
+          <p className="text-[11px] text-gray-400 mt-1.5">You get {dailyCredits} daily credits (LUMI ÷ 2, min 5). Support mode doesn't consume any.</p>
         </div>
 
         {/* Referral Section */}
@@ -1574,7 +1574,7 @@ Content-Type: application/json`}</pre>
                   <p className="text-[11px] text-green-600 mt-0.5">Guidance, diagnostics & how-to. No actions emitted.</p>
                 </div>
                 <div className="p-2.5 rounded-lg bg-orange-50 border border-orange-100">
-                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 2–5 credits / message</span></p>
+                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 1.5 credits / message</span></p>
                   <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations. Requires holding {AGENT_LUMI_THRESHOLD} LUMI.</p>
                 </div>
               </div>
@@ -1789,10 +1789,10 @@ Content-Type: application/json`}</pre>
             <div className="p-4 rounded-xl border border-gray-100">
               <p className="font-semibold text-gray-800 text-sm mb-2">Credit System</p>
               <div className="space-y-2 text-xs text-gray-500">
-                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1 credit</strong>. Support mode is free and unlimited.</p>
+                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1.5 credits</strong>. Support mode is free and unlimited.</p>
                 <p>Credits are distributed daily based on your Lumio token holdings — they are not purchasable.</p>
-                <p>Free users receive <strong>{DAILY_CREDITS} credits/day</strong> during the beta period.</p>
-                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode. You keep earning credits proportionally to your token share.</p>
+                <p>Free users receive <strong>{BASE_DAILY_CREDITS} credits/day</strong>. LUMI holders get <strong>LUMI ÷ 2</strong> credits/day (minimum {BASE_DAILY_CREDITS}).</p>
+                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode.</p>
               </div>
             </div>
 
@@ -2127,11 +2127,11 @@ if (data.actions?.length) {
           <span className="text-xs text-gray-500">Daily Credits</span>
           <div className="flex items-center gap-1">
             <Zap className="h-3 w-3 text-orange-500" />
-            <span className="text-sm font-semibold text-gray-800">{credits}/{DAILY_CREDITS}</span>
+            <span className="text-sm font-semibold text-gray-800">{credits}/{dailyCredits}</span>
           </div>
         </div>
         <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / DAILY_CREDITS) * 100}%` }} />
+          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / dailyCredits) * 100}%` }} />
         </div>
       </div>
     </div>
@@ -2310,7 +2310,7 @@ if (data.actions?.length) {
             <div className="flex items-center gap-1 md:gap-1.5 bg-white rounded-full px-2 md:px-3 py-1 md:py-1.5 shadow-sm border border-orange-200/50">
               <Zap className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
               <span className="text-gray-800 text-xs md:text-sm font-semibold">{credits}</span>
-              <span className="text-gray-400 text-[10px] md:text-xs">/{DAILY_CREDITS}</span>
+              <span className="text-gray-400 text-[10px] md:text-xs">/{dailyCredits}</span>
             </div>
             <button
               onClick={() => navigate("/")}
