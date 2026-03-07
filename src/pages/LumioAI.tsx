@@ -495,6 +495,12 @@ export default function LumioAI() {
     checkAndRecordReferral(walletAddr, fingerprint.current);
   }, [walletAddr]);
 
+  // Re-sync credits when LUMI balance (and thus dailyCredits) updates
+  useEffect(() => {
+    if (!walletAddr) return;
+    setCredits(getCredits(walletAddr, dailyCredits));
+  }, [dailyCredits]);
+
   // NFT gate check — restore stored key if already generated
   useEffect(() => {
     if (!walletAddr) return;
