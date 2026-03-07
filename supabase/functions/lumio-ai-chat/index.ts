@@ -828,6 +828,19 @@ You can emit MULTIPLE action blocks in one response if the user needs a multi-st
 7. **Safety**: For actions costing >50 G, explicitly remind the user of the cost before emitting the action.
 `;
 
+/* ═══════════ API Key Validation ═══════════ */
+
+function generateApiKey(wallet: string): string {
+  // Deterministic — must match the frontend generateApiKey() exactly
+  let hash = 0;
+  const seed = wallet.toLowerCase() + "lumio_api_v1";
+  for (let i = 0; i < seed.length; i++) {
+    hash = ((hash << 5) - hash + seed.charCodeAt(i)) | 0;
+  }
+  const hex = Math.abs(hash).toString(16).padStart(8, "0");
+  return `lm_sk_${wallet.slice(2, 10).toLowerCase()}${hex}${wallet.slice(-8).toLowerCase()}`;
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -836,6 +849,26 @@ serve(async (req) => {
   try {
     const { messages, mode, wallet_address } = await req.json();
     const userWallet = wallet_address?.toLowerCase() || "";
+
+    // API key gate: only enforce for external developer calls (lm_sk_ prefixed tokens)
+    // Internal Supabase client calls use a Supabase anon/service key — let those through
+    const authHeader = req.headers.get("authorization") || "";
+    const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : "";
+    if (bearerToken.startsWith("lm_sk_")) {
+      if (!wallet_address) {
+        return new Response(
+          JSON.stringify({ error: "wallet_address is required when authenticating with an API key" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      const expectedKey = generateApiKey(wallet_address);
+      if (bearerToken !== expectedKey) {
+        return new Response(
+          JSON.stringify({ error: "Invalid API key" }),
+          { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
 
     const modeHint = mode === "support"
       ? `\n\n[ACTIVE MODE: Support]
