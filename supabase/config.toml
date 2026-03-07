@@ -41,3 +41,9 @@ verify_jwt = false
 
 [functions.galxe-quest-api]
 verify_jwt = false
+
+[functions.launchpad-api]
+verify_jwt = false
+
+[functions.ai-credits-api]
+verify_jwt = false
