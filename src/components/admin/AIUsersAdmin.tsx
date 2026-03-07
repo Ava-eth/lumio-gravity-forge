@@ -8,7 +8,7 @@ import {
   ArrowUpDown, Loader2, Ban, CheckCircle2, Bot,
   Coins, MessageCircle, RefreshCw, Settings, Save,
   ExternalLink, Info, BookOpen, Plus, Pencil, Trash2,
-  Eye, EyeOff, Link, FileText, X, Gift
+  Eye, EyeOff, Link, FileText, X, Gift, Crown, Check
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -19,6 +19,8 @@ interface AIUser {
   referral_count: number;
   referral_lumi: number;
   is_blacklisted: boolean;
+  premium_api: boolean;
+  branding_name: string | null;
   device_fingerprint: string | null;
   last_active: string | null;
   created_at: string | null;
@@ -82,6 +84,10 @@ export function AIUsersAdmin() {
   const [sortAsc, setSortAsc] = useState(false);
   const [tab, setTab] = useState<'users' | 'sybil' | 'gate' | 'knowledge'>('users');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  // Premium branding inline-edit state
+  const [editingBrandingWallet, setEditingBrandingWallet] = useState<string | null>(null);
+  const [editingBrandingValue, setEditingBrandingValue] = useState('');
 
   // Gate configuration state
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
@@ -275,6 +281,43 @@ export function AIUsersAdmin() {
       ));
     } catch (e) {
       console.error('Failed to toggle blacklist:', e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const togglePremiumApi = async (wallet: string, currentStatus: boolean) => {
+    setActionLoading(wallet + '_premium');
+    try {
+      await (supabase as any)
+        .from('ai_user_stats')
+        .update({ premium_api: !currentStatus })
+        .eq('wallet_address', wallet)
+        .select();
+      setUsers(prev => prev.map(u =>
+        u.wallet_address === wallet ? { ...u, premium_api: !currentStatus } : u
+      ));
+    } catch (e) {
+      console.error('Failed to toggle premium API:', e);
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const saveBrandingName = async (wallet: string, name: string) => {
+    setActionLoading(wallet + '_branding');
+    try {
+      await (supabase as any)
+        .from('ai_user_stats')
+        .update({ branding_name: name.trim() || null })
+        .eq('wallet_address', wallet)
+        .select();
+      setUsers(prev => prev.map(u =>
+        u.wallet_address === wallet ? { ...u, branding_name: name.trim() || null } : u
+      ));
+      setEditingBrandingWallet(null);
+    } catch (e) {
+      console.error('Failed to save branding name:', e);
     } finally {
       setActionLoading(null);
     }
@@ -544,6 +587,7 @@ export function AIUsersAdmin() {
                     <th className="text-right px-4 py-3 font-medium">Referrals</th>
                     <th className="text-right px-4 py-3 font-medium">Ref LUMI</th>
                     <th className="text-center px-4 py-3 font-medium">Status</th>
+                    <th className="text-center px-4 py-3 font-medium">Premium API</th>
                     <th className="text-right px-4 py-3 font-medium">Last Active</th>
                     <th className="text-right px-4 py-3 font-medium">Actions</th>
                   </tr>
@@ -551,12 +595,12 @@ export function AIUsersAdmin() {
                 <tbody className="divide-y">
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="text-center py-8 text-muted-foreground">
+                      <td colSpan={9} className="text-center py-8 text-muted-foreground">
                         {search ? 'No users match your search' : 'No AI users yet'}
                       </td>
                     </tr>
                   ) : filtered.map((user) => (
-                    <tr key={user.wallet_address} className={cn("hover:bg-muted/30", user.is_blacklisted && "bg-red-50/50")}>
+                    <tr key={user.wallet_address} className={cn("hover:bg-muted/30", user.is_blacklisted && "bg-red-50/50", user.premium_api && "bg-amber-50/30")}>
                       <td className="px-4 py-3">
                         <code className="text-xs font-mono">
                           {user.wallet_address.slice(0, 6)}...{user.wallet_address.slice(-4)}
@@ -580,6 +624,55 @@ export function AIUsersAdmin() {
                           <span className="inline-flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-0.5 rounded-full">
                             <CheckCircle2 className="h-3 w-3" /> Active
                           </span>
+                        )}
+                      </td>
+                      {/* Premium API column */}
+                      <td className="px-4 py-3 text-center">
+                        {user.premium_api ? (
+                          <div className="flex flex-col items-center gap-1">
+                            <span className="inline-flex items-center gap-1 text-xs text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full font-semibold">
+                              <Crown className="h-3 w-3" /> Premium
+                            </span>
+                            {/* Branding name display / edit */}
+                            {editingBrandingWallet === user.wallet_address ? (
+                              <div className="flex items-center gap-1 mt-0.5">
+                                <Input
+                                  className="h-6 text-[10px] w-24 px-1.5"
+                                  placeholder="Brand name"
+                                  value={editingBrandingValue}
+                                  onChange={e => setEditingBrandingValue(e.target.value)}
+                                  onKeyDown={e => {
+                                    if (e.key === 'Enter') saveBrandingName(user.wallet_address, editingBrandingValue);
+                                    if (e.key === 'Escape') setEditingBrandingWallet(null);
+                                  }}
+                                  autoFocus
+                                />
+                                <button
+                                  className="h-5 w-5 flex items-center justify-center rounded text-green-600 hover:bg-green-100"
+                                  onClick={() => saveBrandingName(user.wallet_address, editingBrandingValue)}
+                                  disabled={actionLoading === user.wallet_address + '_branding'}
+                                >
+                                  {actionLoading === user.wallet_address + '_branding' ? <Loader2 className="h-3 w-3 animate-spin" /> : <Check className="h-3 w-3" />}
+                                </button>
+                                <button
+                                  className="h-5 w-5 flex items-center justify-center rounded text-gray-400 hover:bg-gray-100"
+                                  onClick={() => setEditingBrandingWallet(null)}
+                                >
+                                  <X className="h-3 w-3" />
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                className="flex items-center gap-0.5 text-[10px] text-amber-500 hover:text-amber-700"
+                                onClick={() => { setEditingBrandingWallet(user.wallet_address); setEditingBrandingValue(user.branding_name || ''); }}
+                              >
+                                <Pencil className="h-2.5 w-2.5" />
+                                {user.branding_name ? <span className="font-mono">{user.branding_name}</span> : <span className="italic">set name</span>}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
                         )}
                       </td>
                       <td className="px-4 py-3 text-right text-xs text-muted-foreground">
@@ -626,6 +719,25 @@ export function AIUsersAdmin() {
                               <Loader2 className="h-3 w-3 animate-spin" />
                             ) : (
                               <><Gift className="h-3 w-3 mr-1" /> Gift</>
+                            )}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className={cn(
+                              "h-7 text-xs",
+                              user.premium_api
+                                ? "text-amber-600 hover:text-amber-700"
+                                : "text-muted-foreground hover:text-amber-600"
+                            )}
+                            onClick={() => togglePremiumApi(user.wallet_address, user.premium_api)}
+                            disabled={actionLoading === user.wallet_address + '_premium'}
+                            title={user.premium_api ? 'Revoke Premium API' : 'Grant Premium API (branding override)'}
+                          >
+                            {actionLoading === user.wallet_address + '_premium' ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Crown className={cn("h-3 w-3", user.premium_api && "fill-amber-500")} />
                             )}
                           </Button>
                         </div>
