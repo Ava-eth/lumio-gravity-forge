@@ -62,16 +62,16 @@ export function Navbar() {
                 <NavigationMenuList>
                   <NavigationMenuItem>
                     <NavigationMenuTrigger className="text-foreground hover:text-lumio-primary bg-transparent data-[state=open]:bg-transparent data-[active]:bg-transparent focus:bg-transparent transition-all duration-300 hover:bg-lumio-surface/50 rounded-md px-3 py-2">
-                      Product
+                      Collections
                     </NavigationMenuTrigger>
                     <NavigationMenuContent>
-                      <div className="w-56 p-2 bg-background border border-border shadow-lg z-[60]">
+                      <div className="w-48 p-2 bg-background border border-border shadow-lg z-[60]">
                         <div className="grid gap-1">
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/launchpad">Launchpad</Link>
+                            <Link to="/swap">Bridge</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/swap">Bridge</Link>
+                            <Link to="/launchpad">Launchpad</Link>
                           </Button>
                         </div>
                       </div>
@@ -80,15 +80,16 @@ export function Navbar() {
                 </NavigationMenuList>
               </NavigationMenu>
 
-              <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/creators")}>
-                Creators
+              <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/swap")}>
+                Bridge
               </Button>
 
-              <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/live")}>
-                Live
+              <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/launchpad")}>
+                Launchpad
               </Button>
-              <Button variant="ghost" className="text-foreground hover:text-lumio-primary transition-all duration-300 hover:bg-lumio-surface/50 rounded-md relative group" onClick={() => navigate("/collections")}>
-                Collections
+
+              <Button className="bg-lumio-primary text-background hover:bg-lumio-primary/90 transition-all duration-300 rounded-md px-3 py-2 text-sm font-semibold" onClick={() => navigate("/create")}>
+                + Create
               </Button>
               
               {/* Reward box button - in nav section */}

@@ -17,7 +17,6 @@ import {
   Activity, 
   LogOut,
   Home,
-  Users,
   Grid,
   Plus,
   Rocket,
@@ -113,15 +112,6 @@ export function MobileMenu() {
             <Button
               variant="ghost"
               className="w-full justify-start"
-              onClick={() => handleNavigate('/creators')}
-            >
-              <Users className="w-4 h-4 mr-3" />
-              Creators
-            </Button>
-
-            <Button
-              variant="ghost"
-              className="w-full justify-start"
               onClick={() => handleNavigate('/collections')}
             >
               <Grid className="w-4 h-4 mr-3" />
@@ -140,10 +130,18 @@ export function MobileMenu() {
             <Button
               variant="ghost"
               className="w-full justify-start"
-              onClick={() => handleNavigate('/live')}
+              onClick={() => handleNavigate('/launchpad')}
             >
               <Rocket className="w-4 h-4 mr-3" />
-              Live
+              Launchpad
+            </Button>
+
+            <Button
+              className="w-full justify-start bg-lumio-primary text-background hover:bg-lumio-primary/90 font-semibold"
+              onClick={() => handleNavigate('/create')}
+            >
+              <Plus className="w-4 h-4 mr-3" />
+              + Create
             </Button>
 
             <Button
@@ -174,17 +172,6 @@ export function MobileMenu() {
                   <UserIcon className="w-4 h-4 mr-3" />
                   My Profile
                 </Button>
-
-                {user.is_verified_creator && (
-                  <Button
-                    variant="ghost"
-                    className="w-full justify-start text-primary"
-                    onClick={() => handleNavigate(`/profile/${user.wallet_address}`)}
-                  >
-                    <Plus className="w-4 h-4 mr-3" />
-                    Create
-                  </Button>
-                )}
 
                 {isAdmin && (
                   <Button
