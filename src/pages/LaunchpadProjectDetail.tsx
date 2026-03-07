@@ -51,6 +51,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
+import { useUsdtContribute, type UsdtContributeStep } from "@/hooks/useUsdtContribute";
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
 import { parseEther } from "viem";
@@ -60,6 +61,7 @@ const LaunchpadProjectDetail = () => {
   const navigate = useNavigate();
   const { address, isConnected } = useAccount();
   const [contributionAmount, setContributionAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<'G' | 'USDT'>('G');
   const [copied, setCopied] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
   const [depositLoading, setDepositLoading] = useState(false);
@@ -90,6 +92,7 @@ const LaunchpadProjectDetail = () => {
 
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const usdtContribute = useUsdtContribute();
 
   // Track which action is in progress
   const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | null>(null);
@@ -144,7 +147,22 @@ const LaunchpadProjectDetail = () => {
 
     try {
       setActiveAction('contribute');
-      await contribute(Number(chainProjectId), contributionAmount);
+      
+      if (paymentMethod === 'USDT') {
+        // One-click USDT flow: swap USDT→G then contribute
+        const q = await usdtContribute.fetchQuote(contributionAmount);
+        if (!q) {
+          toast.error("Failed to get USDT swap quote");
+          setActiveAction(null);
+          return;
+        }
+        const hash = await usdtContribute.execute(Number(chainProjectId), q);
+        if (hash) {
+          toast.success(`Contributed via USDT! Swap + contribute complete.`);
+        }
+      } else {
+        await contribute(Number(chainProjectId), contributionAmount);
+      }
     } catch (err: any) {
       console.error("Contribution error:", err);
       toast.error(err?.message || "Failed to contribute");
@@ -1110,46 +1128,118 @@ const LaunchpadProjectDetail = () => {
                 <>
                     {isConnected ?
                   <>
+                        {/* Payment Method Toggle */}
+                        <div className="flex gap-2 mb-3">
+                          <Button
+                            variant={paymentMethod === 'G' ? 'default' : 'outline'}
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => { setPaymentMethod('G'); usdtContribute.reset(); }}>
+                            <Coins className="h-3 w-3 mr-1" /> Pay with G
+                          </Button>
+                          <Button
+                            variant={paymentMethod === 'USDT' ? 'default' : 'outline'}
+                            size="sm"
+                            className="flex-1"
+                            onClick={() => setPaymentMethod('USDT')}>
+                            💵 Pay with USDT
+                          </Button>
+                        </div>
+
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Amount (G)</span>
+                            <span className="text-muted-foreground">
+                              Amount (G equivalent)
+                            </span>
                             <span className="text-muted-foreground">
                               Min: {project.min_contribution} / Max: {project.max_contribution || "∞"}
                             </span>
                           </div>
                           <Input
-                        type="number"
-                        placeholder="Enter amount"
-                        value={contributionAmount}
-                        onChange={(e) => setContributionAmount(e.target.value)}
-                        min={project.min_contribution}
-                        max={project.max_contribution || undefined}
-                        disabled={isContributing} />
+                            type="number"
+                            placeholder={paymentMethod === 'USDT' ? "G amount (we'll swap USDT→G)" : "Enter amount in G"}
+                            value={contributionAmount}
+                            onChange={(e) => {
+                              setContributionAmount(e.target.value);
+                              if (paymentMethod === 'USDT') usdtContribute.reset();
+                            }}
+                            min={project.min_contribution}
+                            max={project.max_contribution || undefined}
+                            disabled={isContributing || usdtContribute.isActive} />
 
-                          {contributionAmount &&
-                      <p className="text-sm text-muted-foreground">
+                          {contributionAmount && (
+                            <p className="text-sm text-muted-foreground">
                               You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
                             </p>
-                      }
+                          )}
+
+                          {/* USDT Quote Preview */}
+                          {paymentMethod === 'USDT' && usdtContribute.quote && (
+                            <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-1">
+                              <p className="text-sm font-medium">USDT Swap Quote</p>
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>You pay:</span>
+                                <span className="font-semibold text-foreground">~{usdtContribute.quote.usdtAmount} USDT</span>
+                              </div>
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>You receive:</span>
+                                <span>~{usdtContribute.quote.estimatedG} G</span>
+                              </div>
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>Gas cost:</span>
+                                <span>~${usdtContribute.quote.gasCostUSD}</span>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* USDT Step Progress */}
+                          {paymentMethod === 'USDT' && usdtContribute.isActive && (
+                            <div className="p-3 rounded-lg border border-primary/30 bg-primary/5 space-y-2">
+                              <p className="text-sm font-semibold flex items-center gap-2">
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                                {usdtContribute.step === 'quoting' && 'Getting swap quote...'}
+                                {usdtContribute.step === 'approving' && 'Approving USDT spend...'}
+                                {usdtContribute.step === 'swapping' && 'Swapping USDT → G via LI.FI...'}
+                                {usdtContribute.step === 'contributing' && 'Contributing G to presale...'}
+                              </p>
+                              <div className="flex gap-1">
+                                {['approving', 'swapping', 'contributing'].map((s, i) => (
+                                  <div
+                                    key={s}
+                                    className={cn(
+                                      "h-1 flex-1 rounded-full",
+                                      ['approving', 'swapping', 'contributing'].indexOf(usdtContribute.step) >= i
+                                        ? "bg-primary"
+                                        : "bg-muted"
+                                    )}
+                                  />
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* USDT Error */}
+                          {paymentMethod === 'USDT' && usdtContribute.error && (
+                            <p className="text-sm text-destructive">{usdtContribute.error}</p>
+                          )}
                         </div>
                         
                         <Button
-                      className="w-full"
-                      size="lg"
-                      onClick={handleContribute}
-                      disabled={isContributing || !contributionAmount || Number(contributionAmount) <= 0 || !hasChainId}>
-
-                          {isContributing ?
-                      <>
+                          className="w-full"
+                          size="lg"
+                          onClick={handleContribute}
+                          disabled={isContributing || usdtContribute.isActive || !contributionAmount || Number(contributionAmount) <= 0 || !hasChainId}>
+                          {isContributing || usdtContribute.isActive ? (
+                            <>
                               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                              Contributing...
-                            </> :
-
-                      <>
-                              <Rocket className="h-4 w-4 mr-2" />
-                              Contribute
+                              {paymentMethod === 'USDT' ? 'Processing USDT...' : 'Contributing...'}
                             </>
-                      }
+                          ) : (
+                            <>
+                              <Rocket className="h-4 w-4 mr-2" />
+                              {paymentMethod === 'USDT' ? 'Contribute with USDT' : 'Contribute'}
+                            </>
+                          )}
                         </Button>
                         
                         {/* User's contribution from database */}
