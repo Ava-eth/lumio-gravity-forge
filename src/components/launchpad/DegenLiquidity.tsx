@@ -285,8 +285,8 @@ const DegenLiquidity = () => {
     try {
       await createPool(
         newTokenAddress,
-        parseEther(newTokenAmount),
-        parseEther(newGAmount)
+        newTokenAmount,
+        newGAmount
       );
       toast({
         title: "Pool Created",
@@ -310,8 +310,8 @@ const DegenLiquidity = () => {
     try {
       await addLiquidity(
         selectedToken,
-        parseEther(tokenAmount),
-        parseEther(gAmount)
+        tokenAmount,
+        gAmount
       );
       toast({
         title: "Liquidity Added",
@@ -333,7 +333,7 @@ const DegenLiquidity = () => {
   const handleRemoveLiquidity = async () => {
     if (!selectedToken || !removeShares) return;
     try {
-      await removeLiquidity(selectedToken, parseEther(removeShares));
+      await removeLiquidity(selectedToken, removeShares);
       toast({
         title: "Liquidity Removed",
         description: `Removed ${removeShares} LP shares`,
