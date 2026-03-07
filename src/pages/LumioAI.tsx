@@ -781,8 +781,11 @@ export default function LumioAI() {
         setUserStats(updated);
         scheduleDebouncedSync(walletAddr, updated, fingerprint.current);
       }
-    } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "Something went wrong. Please try again." }]);
+    } catch (err: any) {
+      // Surface backend error messages when available to aid debugging
+      console.error("LumioAI sendMessage error:", err);
+      const errorMsg = err?.message || err?.error?.message || "Something went wrong. Please try again.";
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: errorMsg }]);
     } finally {
       setIsLoading(false);
     }
@@ -1590,7 +1593,16 @@ Content-Type: application/json`}</pre>
     { "role": "user", "content": "List NFT #42 from 0xABC for 0.5 G" }
   ],
   "mode": "agent",
-  "wallet_address": "0xYourWallet"
+  "wallet_address": "0xYourWallet",
+
+  // optional — white-label your own contracts
+  "custom_contracts": {
+    "marketplace": "0xYourMarketplaceContract",
+    "factory":     "0xYourFactoryContract",
+    "marketplace_name": "My NFT Market",
+    "marketplace_url":  "https://mynftmarket.io",
+    "native_currency": "G"
+  }
 }`}</pre>
               </div>
               <p className="text-[10px] text-gray-400 uppercase tracking-wider font-semibold mb-1">Response</p>
@@ -1835,10 +1847,72 @@ console.log(data.reply);
 // Execute any returned actions
 if (data.actions?.length) {
   for (const action of data.actions) {
+    // action.params always contains marketplace_contract
+    // and factory_contract when custom_contracts was passed
     console.log(action.type, action.params);
-    // Map to your contract calls...
+    // Map to your wagmi writeContract() calls...
   }
 }`}</pre>
+              </div>
+            </div>
+
+            {/* White-label / Custom Contracts */}
+            <div className="p-4 rounded-xl border border-purple-200 bg-purple-50/30">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-purple-600 font-bold text-xs">WHITE-LABEL</span>
+                <p className="font-semibold text-gray-800 text-sm">Custom Contracts</p>
+              </div>
+              <p className="text-xs text-gray-500 mb-3 leading-relaxed">
+                Pass <code className="bg-gray-100 px-1 rounded text-[10px]">custom_contracts</code> to hook the AI into your own factory and marketplace contracts.
+                The AI switches identity, references your URLs, and injects <code className="bg-gray-100 px-1 rounded text-[10px]">marketplace_contract</code> into every action it returns — so you know exactly which contract to call.
+              </p>
+              <div className="bg-gray-900 rounded-lg p-3 overflow-x-auto mb-3">
+                <pre className="text-[11px] text-green-400 font-mono whitespace-pre">{`// White-label example — your marketplace, our AI
+const res = await fetch(
+  "https://lumio.markets/functions/v1/lumio-ai-chat",
+  {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + API_KEY,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messages: [{ role: "user", content: "Buy cheapest NFT in collection 0x123" }],
+      mode: "agent",
+      wallet_address: userWallet,
+      custom_contracts: {
+        marketplace:      "0xYourMarketplaceContract",
+        factory:          "0xYourFactoryContract",
+        marketplace_name: "My NFT Market",
+        marketplace_url:  "https://mynftmarket.io",
+        native_currency:  "G",
+      },
+    }),
+  }
+);
+const { reply, actions } = await res.json();
+
+// Action params now include your contract addresses:
+// actions[0] = {
+//   type: "buy_nft",
+//   params: {
+//     collection_address: "0x123",
+//     token_id: "7",
+//     price: "0.5",
+//     marketplace_contract: "0xYourMarketplaceContract"  ← injected
+//   }
+// }`}</pre>
+              </div>
+              <div className="space-y-1.5 text-[11px] text-gray-500">
+                <p className="font-semibold text-gray-700 text-xs">custom_contracts fields</p>
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <code className="text-orange-500 font-mono">marketplace</code><span>Your marketplace contract address — injected into all buy/list/offer actions</span>
+                  <code className="text-orange-500 font-mono">factory</code><span>Your factory contract address — injected into all deploy/mint actions</span>
+                  <code className="text-orange-500 font-mono">marketplace_name</code><span>Override the AI's marketplace identity (e.g. "SuperNFT Market")</span>
+                  <code className="text-orange-500 font-mono">marketplace_url</code><span>Base URL for your marketplace — used in AI responses</span>
+                  <code className="text-orange-500 font-mono">native_currency</code><span>Chain currency symbol (default: "G")</span>
+                  <code className="text-orange-500 font-mono">custom_collections</code><span>Optional string[] — restrict the AI to specific collection addresses</span>
+                </div>
               </div>
             </div>
 
