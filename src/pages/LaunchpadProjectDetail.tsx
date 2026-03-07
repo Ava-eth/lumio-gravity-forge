@@ -147,7 +147,22 @@ const LaunchpadProjectDetail = () => {
 
     try {
       setActiveAction('contribute');
-      await contribute(Number(chainProjectId), contributionAmount);
+      
+      if (paymentMethod === 'USDT') {
+        // One-click USDT flow: swap USDT→G then contribute
+        const q = await usdtContribute.fetchQuote(contributionAmount);
+        if (!q) {
+          toast.error("Failed to get USDT swap quote");
+          setActiveAction(null);
+          return;
+        }
+        const hash = await usdtContribute.execute(Number(chainProjectId), q);
+        if (hash) {
+          toast.success(`Contributed via USDT! Swap + contribute complete.`);
+        }
+      } else {
+        await contribute(Number(chainProjectId), contributionAmount);
+      }
     } catch (err: any) {
       console.error("Contribution error:", err);
       toast.error(err?.message || "Failed to contribute");
