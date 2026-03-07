@@ -30,46 +30,50 @@ import { useWriteContract } from "wagmi";
 
 /* ═══════════ Credits ═══════════ */
 
-const DAILY_CREDITS = 5;
-const AGENT_MIN_COST = 2; // minimum credits required to send one agent message
+const BASE_DAILY_CREDITS = 5;
+const AGENT_CREDIT_COST = 1.5; // flat cost per agent message
 
-function getCredits(walletAddress: string): number {
+/** Daily credits = max(5, floor(lumiBalance / 2)) */
+function getDailyCredits(lumiBalance: number): number {
+  if (lumiBalance <= 0) return BASE_DAILY_CREDITS;
+  return Math.max(BASE_DAILY_CREDITS, Math.floor(lumiBalance / 2));
+}
+
+function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDITS): number {
   const key = `lumio_ai_credits_${walletAddress}`;
   try {
     const stored = localStorage.getItem(key);
     const today = new Date().toDateString();
     if (!stored) {
-      localStorage.setItem(key, JSON.stringify({ credits: DAILY_CREDITS, date: today }));
-      return DAILY_CREDITS;
+      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today }));
+      return maxCredits;
     }
     const data = JSON.parse(stored);
     if (data.date !== today) {
-      localStorage.setItem(key, JSON.stringify({ credits: DAILY_CREDITS, date: today }));
-      return DAILY_CREDITS;
+      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today }));
+      return maxCredits;
     }
-    // Clamp stored credits to max DAILY_CREDITS (handles old cached values)
-    const credits = typeof data.credits === "number" ? Math.min(data.credits, DAILY_CREDITS) : DAILY_CREDITS;
+    // Clamp stored credits to max daily credits (handles old cached values)
+    const credits = typeof data.credits === "number" ? Math.min(data.credits, maxCredits) : maxCredits;
     if (credits !== data.credits) {
       localStorage.setItem(key, JSON.stringify({ credits, date: today }));
     }
     return credits;
   } catch {
-    return DAILY_CREDITS;
+    return maxCredits;
   }
 }
 
-function deductCredit(walletAddress: string, cost: number): number {
+function deductCredit(walletAddress: string, cost: number, maxCredits: number = BASE_DAILY_CREDITS): number {
   const key = `lumio_ai_credits_${walletAddress}`;
-  const current = getCredits(walletAddress);
-  const next = Math.max(0, current - cost);
+  const current = getCredits(walletAddress, maxCredits);
+  const next = Math.max(0, Math.round((current - cost) * 100) / 100);
   localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString() }));
   return next;
 }
 
-function calcAgentCost(message: string): number {
-  const n = message.trim().length;
-  const a = /\b(deploy|create collection|set base|transfer|list |sell |buy |mint |make offer|place bid|presale|launchpad)\b/i.test(message) ? 1 : 0;
-  return Math.min(5, Math.max(AGENT_MIN_COST, (n > 300 ? 3 : 2) + a + (n > 700 ? 1 : 0)));
+function calcAgentCost(_message: string): number {
+  return AGENT_CREDIT_COST;
 }
 
 /* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
@@ -169,7 +173,7 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
-const AGENT_LUMI_THRESHOLD = 100; // LUMI tokens required to unlock Agent mode
+const AGENT_LUMI_THRESHOLD = 5; // LUMI tokens required to unlock Agent mode
 
 function getCachedStats(wallet: string): AIUserStats {
   try {
