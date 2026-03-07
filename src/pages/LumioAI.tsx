@@ -423,7 +423,7 @@ export default function LumioAI() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [credits, setCredits] = useState(DAILY_CREDITS);
+  const [credits, setCredits] = useState(BASE_DAILY_CREDITS);
   const [showModeMenu, setShowModeMenu] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<SidebarView>("main");
@@ -469,12 +469,12 @@ export default function LumioAI() {
   const hasConversation = messages.length > 0;
   const displayName = user?.display_name || user?.wallet_address?.slice(0, 6) || "there";
   const walletAddr = user?.wallet_address || "";
-
+  const dailyCredits = getDailyCredits(userStats.lumi_balance);
 
   /* ── Effects ── */
   useEffect(() => {
     if (!walletAddr) return;
-    setCredits(getCredits(walletAddr));
+    setCredits(getCredits(walletAddr, dailyCredits));
     setChatHistory(getChatHistory(walletAddr));
 
     // Load stats: try Supabase first, fall back to localStorage cache
@@ -654,7 +654,7 @@ export default function LumioAI() {
     let agentCost = 0;
     if (mode === "agent") {
       agentCost = calcAgentCost(trimmed);
-      const newCredits = deductCredit(walletAddr, agentCost);
+      const newCredits = deductCredit(walletAddr, agentCost, dailyCredits);
       setCredits(newCredits);
     }
 
@@ -757,13 +757,13 @@ export default function LumioAI() {
 
       // Auto-downgrade to support mode if credits are no longer sufficient for agent
       if (mode === "agent" && agentCost > 0) {
-        const remaining = getCredits(walletAddr);
-        if (remaining < AGENT_MIN_COST) {
+        const remaining = getCredits(walletAddr, dailyCredits);
+        if (remaining < AGENT_CREDIT_COST) {
           setMode("support");
           setMessages((prev) => [...prev, {
             id: crypto.randomUUID(),
             role: "assistant",
-            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold 100+ LUMI to earn more daily credits.",
+            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold more LUMI to earn more daily credits.",
           }]);
         }
       }
