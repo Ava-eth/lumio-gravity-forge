@@ -351,7 +351,7 @@ export default function Swap() {
           zeroAddress,
         ],
         value: isNativeIn ? parsedAmountIn : BigInt(0),
-      });
+      } as any);
       return;
     }
 
@@ -372,7 +372,7 @@ export default function Swap() {
         zeroAddress,
       ],
       value: isNativeIn ? parsedAmountIn : BigInt(0),
-    });
+    } as any);
   }, [aggregatorAddress, tokenIn, tokenOut, parsedAmountIn, minAmountOut, selectedDexId, v3Fee, writeContract, useUniswapApi, uniswapQuote]);
 
   // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

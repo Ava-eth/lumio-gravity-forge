@@ -336,7 +336,7 @@ export function useCollectFees() {
             amount1Max: maxUint128,
           },
         ],
-      });
+      } as any);
     },
     [address, writeContract]
   );
