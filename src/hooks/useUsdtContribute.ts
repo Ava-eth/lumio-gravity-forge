@@ -160,10 +160,10 @@ export function useUsdtContribute() {
           abi: erc20Abi,
           functionName: 'allowance',
           args: [address, approvalAddress as `0x${string}`],
-        });
+        } as any) as bigint;
 
         if (allowance < usdtAmountRaw) {
-          const approveTx = await writeContractAsync({
+          const approveTx = await (writeContractAsync as any)({
             address: USDT_ADDRESS_GRAVITY,
             abi: erc20Abi,
             functionName: 'approve',
@@ -202,7 +202,7 @@ export function useUsdtContribute() {
       const gToContribute = parseFloat(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount);
       const gFormatted = formatUnits(BigInt(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount), 18);
 
-      const contributeHash = await writeContractAsync({
+      const contributeHash = await (writeContractAsync as any)({
         address: LAUNCHPAD_FACTORY_ADDRESS,
         abi: LAUNCHPAD_FACTORY_ABI,
         functionName: 'contribute',
