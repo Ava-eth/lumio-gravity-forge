@@ -44,18 +44,18 @@ function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDI
     const stored = localStorage.getItem(key);
     const today = new Date().toDateString();
     if (!stored) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today }));
+      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
       return maxCredits;
     }
     const data = JSON.parse(stored);
-    if (data.date !== today) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today }));
+    // Reset if new day OR if max credits changed (e.g. LUMI balance changed)
+    if (data.date !== today || (data.max ?? BASE_DAILY_CREDITS) !== maxCredits) {
+      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
       return maxCredits;
     }
-    // Clamp stored credits to max daily credits (handles old cached values)
     const credits = typeof data.credits === "number" ? Math.min(data.credits, maxCredits) : maxCredits;
     if (credits !== data.credits) {
-      localStorage.setItem(key, JSON.stringify({ credits, date: today }));
+      localStorage.setItem(key, JSON.stringify({ credits, date: today, max: maxCredits }));
     }
     return credits;
   } catch {
@@ -67,7 +67,7 @@ function deductCredit(walletAddress: string, cost: number, maxCredits: number = 
   const key = `lumio_ai_credits_${walletAddress}`;
   const current = getCredits(walletAddress, maxCredits);
   const next = Math.max(0, Math.round((current - cost) * 100) / 100);
-  localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString() }));
+  localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString(), max: maxCredits }));
   return next;
 }
 
