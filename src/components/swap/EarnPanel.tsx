@@ -147,7 +147,7 @@ function PoolRow({ pool }: { pool: Pool }) {
       <div className="text-right shrink-0">
         <p className="text-sm font-semibold text-foreground">{pool.apr.toFixed(2)}% <span className="text-[10px] font-normal text-muted-foreground">APR</span></p>
         {pool.aprChange !== undefined && (
-          <p className={cn('text-[11px] font-medium', pool.aprChange >= 0 ? 'text-emerald-400' : 'text-red-400')}>
+          <p className={cn('text-[11px] font-medium', pool.aprChange >= 0 ? 'text-primary' : 'text-destructive')}>
             {pool.aprChange >= 0 ? '+' : ''}{pool.aprChange.toFixed(2)}%
           </p>
         )}
