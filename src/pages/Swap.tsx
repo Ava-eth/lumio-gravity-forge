@@ -49,6 +49,7 @@ import { TokenSelectorModal } from '@/components/swap/TokenSelectorModal';
 import { useTokenList, useTokenBalance } from '@/hooks/useTokenList';
 import type { DiscoveredToken } from '@/services/tokenDiscovery';
 import { BridgePanel } from '@/components/swap/BridgePanel';
+import { EarnPanel } from '@/components/swap/EarnPanel';
 
 // â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -417,12 +418,44 @@ export default function Swap() {
   }, [quoteOut, parsedAmountIn, tokenIn, tokenOut]);
 
   // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+  // â"€â"€ Active Tab â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  const [activeTab, setActiveTab] = useState<'bridge' | 'earn'>('bridge');
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="container max-w-[480px] mx-auto px-4 pt-6 pb-20">
-        <BridgePanel />
+      <main className="container max-w-[520px] mx-auto px-4 pt-6 pb-20">
+        {/* Tab switcher */}
+        <div className="flex items-center gap-1 p-1 rounded-2xl bg-muted/40 border border-border/30 mb-5">
+          <button
+            onClick={() => setActiveTab('bridge')}
+            className={cn(
+              'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all',
+              activeTab === 'bridge'
+                ? 'bg-primary text-primary-foreground shadow-md'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Globe className="w-4 h-4" />
+            Bridge
+          </button>
+          <button
+            onClick={() => setActiveTab('earn')}
+            className={cn(
+              'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all',
+              activeTab === 'earn'
+                ? 'bg-primary text-primary-foreground shadow-md'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            <Zap className="w-4 h-4" />
+            Lumio Earn
+          </button>
+        </div>
+
+        {/* Content */}
+        {activeTab === 'bridge' ? <BridgePanel /> : <EarnPanel />}
       </main>
     </div>
   );
