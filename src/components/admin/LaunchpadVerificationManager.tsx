@@ -511,6 +511,41 @@ export function LaunchpadVerificationManager() {
         )}
       </CardContent>
     </Card>
+
+    {/* Hide Confirmation Dialog */}
+    <Dialog open={!!hideDialogProject} onOpenChange={(open) => { if (!open) setHideDialogProject(null); }}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Hide Project: {hideDialogProject?.token_name}</DialogTitle>
+          <DialogDescription>
+            This will hide the project from public view. Users will not be able to see or contribute to it. Provide a reason for transparency.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <label className="text-sm font-medium">Reason for hiding</label>
+          <Textarea
+            placeholder="e.g. Community violation, suspected scam, terms of service breach..."
+            value={hideReason}
+            onChange={(e) => setHideReason(e.target.value)}
+            rows={3}
+          />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setHideDialogProject(null)}>
+            Cancel
+          </Button>
+          <Button 
+            variant="destructive" 
+            onClick={() => hideDialogProject && toggleHideProject(hideDialogProject, hideReason)}
+            disabled={!hideReason.trim()}
+          >
+            <EyeOff className="h-4 w-4 mr-1" />
+            Hide Project
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    </>
   );
 }
 
