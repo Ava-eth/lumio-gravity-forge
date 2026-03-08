@@ -1,14 +1,11 @@
 /**
  * EarnPanel — Lumio Earn (Live DeFiLlama Data)
  *
- * Uniswap-style layout:
- * - Rewards earned banner with collect
- * - Your positions with filters
- * - Sidebar: Pools with rewards + Top pools by TVL
- * - All data from DeFiLlama yields API via edge function
+ * Uniswap-style layout with pool detail modal, deposit redirects,
+ * and wallet position display.
  */
 
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import { useAccount } from 'wagmi';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -21,10 +18,11 @@ import {
   Loader2,
   Plus,
   RefreshCw,
-  Sparkles,
   TrendingUp,
+  Wallet,
 } from 'lucide-react';
 import { useYieldPools, type YieldPool, type YieldSidebarPool } from '@/hooks/useYieldPools';
+import { PoolDetailModal } from './PoolDetailModal';
 
 // ── Chain metadata ────────────────────────────────────────────────
 
@@ -32,7 +30,10 @@ const CHAIN_META: Record<string, { color: string; abbr: string }> = {
   Base: { color: 'bg-blue-500', abbr: 'BA' },
   Avalanche: { color: 'bg-red-500', abbr: 'AV' },
   Arbitrum: { color: 'bg-sky-500', abbr: 'AR' },
+  Gravity: { color: 'bg-purple-500', abbr: 'GR' },
 };
+
+const CHAIN_FILTERS = [undefined, 'Base', 'Avalanche', 'Arbitrum', 'Gravity'] as const;
 
 // ── Helpers ───────────────────────────────────────────────────────
 
@@ -79,9 +80,12 @@ function TokenPairDisplay({ tokens, pair }: { tokens: string[]; pair: string }) 
 
 // ── Pool Table Row ────────────────────────────────────────────────
 
-function PoolTableRow({ pool }: { pool: YieldPool }) {
+function PoolTableRow({ pool, onClick }: { pool: YieldPool; onClick: () => void }) {
   return (
-    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/20 bg-card hover:bg-muted/20 transition-colors cursor-pointer group">
+    <div
+      onClick={onClick}
+      className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/20 bg-card hover:bg-muted/20 transition-colors cursor-pointer group"
+    >
       <TokenPairDisplay tokens={pool.tokens} pair={pool.pair} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
@@ -106,15 +110,21 @@ function PoolTableRow({ pool }: { pool: YieldPool }) {
         <p className="text-xs font-medium text-foreground">{formatTvl(pool.tvl)}</p>
         <p className="text-[10px] text-muted-foreground">TVL</p>
       </div>
+      {pool.protocolUrl && (
+        <ExternalLink className="w-3.5 h-3.5 text-muted-foreground opacity-0 group-hover:opacity-60 transition-opacity shrink-0" />
+      )}
     </div>
   );
 }
 
 // ── Sidebar Pool Row ──────────────────────────────────────────────
 
-function SidebarPoolRow({ pool, showReward }: { pool: YieldSidebarPool; showReward?: boolean }) {
+function SidebarPoolRow({ pool, showReward, onClick }: { pool: YieldSidebarPool; showReward?: boolean; onClick?: () => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border border-border/30 bg-card hover:bg-muted/30 transition-colors cursor-pointer">
+    <div
+      onClick={onClick}
+      className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border border-border/30 bg-card hover:bg-muted/30 transition-colors cursor-pointer"
+    >
       <div className="flex items-center gap-3 min-w-0">
         <TokenPairDisplay tokens={pool.tokens} pair={pool.pair} />
         <div className="min-w-0">
@@ -155,10 +165,12 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
 // ── Main EarnPanel ────────────────────────────────────────────────
 
 export function EarnPanel() {
-  const { isConnected } = useAccount();
+  const { isConnected, address } = useAccount();
   const [chainFilter, setChainFilter] = useState<string | undefined>();
   const [category, setCategory] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'tvl' | 'apy'>('tvl');
+  const [selectedPool, setSelectedPool] = useState<YieldPool | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
 
   const { data, isLoading, error, refetch } = useYieldPools({
     chain: chainFilter,
@@ -171,6 +183,22 @@ export function EarnPanel() {
   const rewardedPools = data?.rewardedPools || [];
   const topTvlPools = data?.topTvlPools || [];
   const stats = data?.stats;
+
+  const handlePoolClick = (pool: YieldPool) => {
+    setSelectedPool(pool);
+    setDetailOpen(true);
+  };
+
+  // For sidebar pools, create a minimal YieldPool to show in modal
+  const handleSidebarPoolClick = (pool: YieldSidebarPool) => {
+    // Find the full pool data if available, otherwise open protocol link
+    const fullPool = pools.find((p) => p.id === pool.id);
+    if (fullPool) {
+      handlePoolClick(fullPool);
+    } else if (pool.protocolUrl) {
+      window.open(pool.protocolUrl, '_blank');
+    }
+  };
 
   return (
     <div className="w-full max-w-[960px] mx-auto">
@@ -228,7 +256,14 @@ export function EarnPanel() {
 
           {/* Your Positions */}
           <div>
-            <h2 className="text-lg font-bold text-foreground mb-3">Your positions</h2>
+            <h2 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
+              Your positions
+              {isConnected && (
+                <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
+                  {address?.slice(0, 6)}...{address?.slice(-4)}
+                </span>
+              )}
+            </h2>
             <div className="flex items-center gap-2 mb-4 flex-wrap">
               <Button
                 size="sm"
@@ -246,19 +281,31 @@ export function EarnPanel() {
               </Button>
             </div>
 
-            <div className="rounded-2xl border border-border/30 bg-card p-10 flex flex-col items-center justify-center text-center">
-              <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
-                <Layers className="w-6 h-6 text-muted-foreground" />
+            {!isConnected ? (
+              <div className="rounded-2xl border border-border/30 bg-card p-10 flex flex-col items-center justify-center text-center">
+                <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
+                  <Wallet className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <h3 className="text-base font-semibold text-foreground mb-1">Connect wallet</h3>
+                <p className="text-sm text-muted-foreground max-w-xs">
+                  Connect your wallet to view your DeFi positions across all supported chains.
+                </p>
               </div>
-              <h3 className="text-base font-semibold text-foreground mb-1">No positions</h3>
-              <p className="text-sm text-muted-foreground max-w-xs">
-                You don't have any liquidity positions. Create a new position to start earning.
-              </p>
-              <Button className="mt-4 rounded-xl gap-1.5" size="sm">
-                <Plus className="w-4 h-4" />
-                New Position
-              </Button>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-border/30 bg-card p-10 flex flex-col items-center justify-center text-center">
+                <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
+                  <Layers className="w-6 h-6 text-muted-foreground" />
+                </div>
+                <h3 className="text-base font-semibold text-foreground mb-1">No positions found</h3>
+                <p className="text-sm text-muted-foreground max-w-xs">
+                  Browse pools below and deposit into a protocol to start earning yield.
+                </p>
+                <Button className="mt-4 rounded-xl gap-1.5" size="sm">
+                  <Plus className="w-4 h-4" />
+                  Explore Pools
+                </Button>
+              </div>
+            )}
           </div>
 
           {/* All Pools */}
@@ -277,7 +324,7 @@ export function EarnPanel() {
             {/* Filters */}
             <div className="flex items-center gap-2 mb-3 flex-wrap">
               {/* Chain filter */}
-              {[undefined, 'Base', 'Avalanche', 'Arbitrum'].map((c) => (
+              {CHAIN_FILTERS.map((c) => (
                 <button
                   key={c || 'all'}
                   onClick={() => setChainFilter(c)}
@@ -339,7 +386,7 @@ export function EarnPanel() {
             ) : (
               <div className="space-y-1.5">
                 {pools.map((pool) => (
-                  <PoolTableRow key={pool.id} pool={pool} />
+                  <PoolTableRow key={pool.id} pool={pool} onClick={() => handlePoolClick(pool)} />
                 ))}
               </div>
             )}
@@ -361,7 +408,7 @@ export function EarnPanel() {
             ) : (
               <div className="space-y-2">
                 {rewardedPools.map((pool) => (
-                  <SidebarPoolRow key={pool.id} pool={pool} showReward />
+                  <SidebarPoolRow key={pool.id} pool={pool} showReward onClick={() => handleSidebarPoolClick(pool)} />
                 ))}
                 {rewardedPools.length === 0 && (
                   <p className="text-sm text-muted-foreground py-4 text-center">No reward pools found</p>
@@ -386,7 +433,7 @@ export function EarnPanel() {
             ) : (
               <div className="space-y-2">
                 {topTvlPools.map((pool) => (
-                  <SidebarPoolRow key={pool.id} pool={pool} />
+                  <SidebarPoolRow key={pool.id} pool={pool} onClick={() => handleSidebarPoolClick(pool)} />
                 ))}
                 {topTvlPools.length === 0 && (
                   <p className="text-sm text-muted-foreground py-4 text-center">No pools found</p>
@@ -404,6 +451,13 @@ export function EarnPanel() {
           </div>
         </div>
       </div>
+
+      {/* Pool Detail Modal */}
+      <PoolDetailModal
+        pool={selectedPool}
+        open={detailOpen}
+        onOpenChange={setDetailOpen}
+      />
     </div>
   );
 }

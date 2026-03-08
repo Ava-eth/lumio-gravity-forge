@@ -8,14 +8,42 @@ const corsHeaders = {
 
 const DEFILLAMA_POOLS_URL = "https://yields.llama.fi/pools";
 
-// Chains we support
-const SUPPORTED_CHAINS = ["Base", "Avalanche", "Arbitrum"];
+// Chains we support (Gravity = "Gravity" on DeFiLlama if listed)
+const SUPPORTED_CHAINS = ["Base", "Avalanche", "Arbitrum", "Gravity"];
 
-// Top stablecoin + blue-chip symbols we care about
 const PRIORITY_SYMBOLS = [
   "USDC", "USDT", "DAI", "USDC.E", "USDT.E",
-  "WETH", "ETH", "WBTC", "WAVAX", "ARB",
+  "WETH", "ETH", "WBTC", "WAVAX", "ARB", "G",
 ];
+
+// Protocol → base URL for deposit redirect
+const PROTOCOL_URLS: Record<string, string> = {
+  "aave-v3": "https://app.aave.com",
+  "morpho-v1": "https://app.morpho.org",
+  "aerodrome-v1": "https://aerodrome.finance/liquidity",
+  "aerodrome-v2": "https://aerodrome.finance/liquidity",
+  "aerodrome-slipstream": "https://aerodrome.finance/liquidity",
+  "moonwell": "https://moonwell.fi/discover",
+  "compound-v3": "https://app.compound.finance",
+  "benqi-lending": "https://app.benqi.fi/markets",
+  "benqi-staked-avax": "https://app.benqi.fi/stake",
+  "trader-joe-v2.1": "https://traderjoexyz.com/avalanche/pool",
+  "trader-joe-dex": "https://traderjoexyz.com/avalanche/pool",
+  "yield-yak": "https://yieldyak.com/farms",
+  "gmx-v2": "https://app.gmx.io/#/earn",
+  "pendle": "https://app.pendle.finance/trade/pools",
+  "stargate": "https://stargate.finance/pool",
+  "uniswap-v3": "https://app.uniswap.org/pools",
+  "curve-dex": "https://curve.fi/#/pools",
+  "balancer-v2": "https://app.balancer.fi/#/pools",
+  "extra-finance": "https://app.extrafi.io/farm",
+  "sky-lending": "https://app.sky.money",
+  "lido": "https://stake.lido.fi",
+  "rocket-pool": "https://stake.rocketpool.net",
+  "seamless-protocol": "https://app.seamlessprotocol.com",
+  "fluid-lending": "https://fluid.instadapp.io",
+  "silo-v2": "https://app.silo.finance",
+};
 
 interface DefiLlamaPool {
   pool: string;
@@ -26,17 +54,24 @@ interface DefiLlamaPool {
   apy: number | null;
   apyBase: number | null;
   apyReward: number | null;
+  apyBase7d: number | null;
   rewardTokens: string[] | null;
   underlyingTokens: string[] | null;
   stablecoin: boolean;
   ilRisk: string;
   exposure: string;
   poolMeta: string | null;
+  apyMean30d: number | null;
+  volumeUsd1d: number | null;
+  volumeUsd7d: number | null;
 }
 
-// Simple in-memory cache (edge functions are short-lived, but helps with bursts)
 let cachedData: { pools: any[]; fetchedAt: number } | null = null;
-const CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+const CACHE_TTL = 5 * 60 * 1000;
+
+function getProtocolUrl(project: string): string | null {
+  return PROTOCOL_URLS[project] || null;
+}
 
 serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -45,12 +80,11 @@ serve(async (req) => {
 
   try {
     const url = new URL(req.url);
-    const chainFilter = url.searchParams.get("chain"); // optional: "Base", "Avalanche", "Arbitrum"
-    const category = url.searchParams.get("category"); // "stablecoin", "bluechip", "all"
-    const sortBy = url.searchParams.get("sort") || "tvl"; // "tvl", "apy"
+    const chainFilter = url.searchParams.get("chain");
+    const category = url.searchParams.get("category");
+    const sortBy = url.searchParams.get("sort") || "tvl";
     const limit = parseInt(url.searchParams.get("limit") || "30");
 
-    // Fetch from DeFiLlama (with cache)
     let allPools: DefiLlamaPool[];
 
     if (cachedData && Date.now() - cachedData.fetchedAt < CACHE_TTL) {
@@ -69,13 +103,12 @@ serve(async (req) => {
     let pools = allPools.filter((p) => {
       if (!SUPPORTED_CHAINS.includes(p.chain)) return false;
       if (chainFilter && p.chain !== chainFilter) return false;
-      if (p.tvlUsd < 50_000) return false; // Skip tiny pools
+      if (p.tvlUsd < 50_000) return false;
       if (p.apy === null || p.apy === undefined || p.apy <= 0) return false;
-      if (p.apy > 1000) return false; // Filter obvious scams
+      if (p.apy > 1000) return false;
       return true;
     });
 
-    // Category filter
     if (category === "stablecoin") {
       pools = pools.filter((p) => p.stablecoin);
     } else if (category === "bluechip") {
@@ -85,17 +118,14 @@ serve(async (req) => {
       });
     }
 
-    // Sort
     if (sortBy === "apy") {
       pools.sort((a, b) => (b.apy || 0) - (a.apy || 0));
     } else {
       pools.sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0));
     }
 
-    // Limit
     pools = pools.slice(0, limit);
 
-    // Format response
     const formatted = pools.map((p) => {
       const symbols = p.symbol.split("-");
       return {
@@ -107,26 +137,31 @@ serve(async (req) => {
         apy: Math.round((p.apy || 0) * 100) / 100,
         apyBase: Math.round((p.apyBase || 0) * 100) / 100,
         apyReward: Math.round((p.apyReward || 0) * 100) / 100,
+        apyBase7d: p.apyBase7d ? Math.round(p.apyBase7d * 100) / 100 : null,
+        apyMean30d: p.apyMean30d ? Math.round(p.apyMean30d * 100) / 100 : null,
         tvl: Math.round(p.tvlUsd || 0),
         stablecoin: p.stablecoin,
         ilRisk: p.ilRisk,
+        exposure: p.exposure || "single",
         rewardTokens: p.rewardTokens || [],
         poolMeta: p.poolMeta,
+        volumeUsd1d: p.volumeUsd1d ? Math.round(p.volumeUsd1d) : null,
+        volumeUsd7d: p.volumeUsd7d ? Math.round(p.volumeUsd7d) : null,
+        protocolUrl: getProtocolUrl(p.project),
       };
     });
 
-    // Aggregate stats
     const totalTvl = pools.reduce((sum, p) => sum + (p.tvlUsd || 0), 0);
     const avgApy =
       pools.length > 0
         ? pools.reduce((sum, p) => sum + (p.apy || 0), 0) / pools.length
         : 0;
 
-    // Pools with rewards (has apyReward > 0)
     const rewardedPools = [...allPools]
       .filter(
         (p) =>
           SUPPORTED_CHAINS.includes(p.chain) &&
+          (!chainFilter || p.chain === chainFilter) &&
           (p.apyReward || 0) > 0 &&
           p.tvlUsd > 100_000 &&
           (p.apy || 0) < 500
@@ -143,13 +178,14 @@ serve(async (req) => {
         apyReward: Math.round((p.apyReward || 0) * 100) / 100,
         tvl: Math.round(p.tvlUsd || 0),
         poolMeta: p.poolMeta,
+        protocolUrl: getProtocolUrl(p.project),
       }));
 
-    // Top by TVL (across all supported chains)
     const topTvlPools = [...allPools]
       .filter(
         (p) =>
           SUPPORTED_CHAINS.includes(p.chain) &&
+          (!chainFilter || p.chain === chainFilter) &&
           p.tvlUsd > 1_000_000 &&
           (p.apy || 0) > 0 &&
           (p.apy || 0) < 500
@@ -165,6 +201,7 @@ serve(async (req) => {
         apy: Math.round((p.apy || 0) * 100) / 100,
         tvl: Math.round(p.tvlUsd || 0),
         poolMeta: p.poolMeta,
+        protocolUrl: getProtocolUrl(p.project),
       }));
 
     return new Response(
