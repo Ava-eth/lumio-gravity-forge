@@ -46,6 +46,7 @@ import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
 import { LaunchpadChart } from "@/components/launchpad/LaunchpadChart";
 import DegenPoolCreate from "@/components/launchpad/DegenPoolCreate";
+import CreatorCard from "@/components/launchpad/CreatorCard";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useLaunchpadProjects";
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
