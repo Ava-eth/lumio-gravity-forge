@@ -50,6 +50,7 @@ import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useL
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
 import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { useUsdtContribute, type UsdtContributeStep } from "@/hooks/useUsdtContribute";
 import { formatDistanceToNow, format } from "date-fns";
