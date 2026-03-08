@@ -419,12 +419,11 @@ export default function Swap() {
 
   // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // â"€â"€ Active Mode â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-  const [activeMode, setActiveMode] = useState<'swap' | 'bridge' | 'earn'>('bridge');
+  const [activeMode, setActiveMode] = useState<'swap' | 'earn'>('swap');
 
   const navItems = [
-    { id: 'swap' as const, icon: ArrowDownUp, label: 'Swap', tooltip: 'Token Swap' },
-    { id: 'bridge' as const, icon: ArrowDown, label: 'Bridge', tooltip: 'Cross-Chain Bridge' },
-    { id: 'earn' as const, icon: Droplets, label: 'Earn', tooltip: 'Lumio Earn' },
+    { id: 'swap' as const, icon: ArrowDownUp, label: 'Swap / Bridge' },
+    { id: 'earn' as const, icon: Droplets, label: 'Lumio Earn' },
   ];
 
   return (
@@ -456,7 +455,6 @@ export default function Swap() {
 
         {/* Content */}
         {activeMode === 'swap' && <BridgePanel />}
-        {activeMode === 'bridge' && <BridgePanel />}
         {activeMode === 'earn' && <EarnPanel />}
       </main>
     </div>
