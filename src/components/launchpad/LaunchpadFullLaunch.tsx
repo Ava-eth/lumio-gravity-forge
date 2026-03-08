@@ -95,6 +95,29 @@ const LaunchpadFullLaunch = () => {
   const { usdPrice: gPrice } = useGTokenPrice();
   const [step, setStep] = useState(1);
   const [deployedProjectId, setDeployedProjectId] = useState<string | null>(null);
+
+  // Galxe passport check for creator
+  const { data: galxeData } = useGalxePassportCheck(address);
+
+  // Auto-populate creator name from user profile when Galxe verified
+  useEffect(() => {
+    const fetchCreatorProfile = async () => {
+      if (!address) return;
+      const { data } = await supabase
+        .from('users')
+        .select('display_name, avatar_url, galxe_passport_verified')
+        .ilike('wallet_address', address)
+        .single();
+      if (data) {
+        setConfig(prev => ({
+          ...prev,
+          creatorName: prev.creatorName || data.display_name || '',
+          creatorAvatar: prev.creatorAvatar || data.avatar_url || '',
+        }));
+      }
+    };
+    fetchCreatorProfile();
+  }, [address]);
   
   // Contract hooks
   const { 
