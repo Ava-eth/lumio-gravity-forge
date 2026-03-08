@@ -1,12 +1,27 @@
 import { createConfig, http } from 'wagmi'
 import { metaMask, walletConnect, injected } from 'wagmi/connectors'
 import { gravityChain, baseChain } from './chains'
+import { BRIDGE_ONLY_CHAINS } from './bridgeChains'
 
 // Re-export for backward compatibility
 export { gravityChain, baseChain } from './chains'
 
+/**
+ * All chains: app chains (Gravity, Base) + bridge-only chains.
+ * Bridge-only chains are included so wagmi's switchChainAsync works
+ * when users need to sign bridge transactions on other networks.
+ * The rest of the app still uses isSupportedChain() to restrict to Gravity+Base.
+ */
+const allChains = [gravityChain, baseChain, ...BRIDGE_ONLY_CHAINS] as const;
+
+// Build transports map for all chains
+const transports: Record<number, ReturnType<typeof http>> = {};
+for (const chain of allChains) {
+  transports[chain.id] = http();
+}
+
 export const config = createConfig({
-  chains: [gravityChain, baseChain],
+  chains: allChains as any, // wagmi expects readonly tuple
   connectors: [
     metaMask({
       dappMetadata: {
@@ -32,10 +47,7 @@ export const config = createConfig({
     }),
     injected(),
   ],
-  transports: {
-    [gravityChain.id]: http(),
-    [baseChain.id]: http(),
-  },
+  transports: transports as any,
 })
 
 // Marketplace contract details - Use src/config/contracts.ts instead
