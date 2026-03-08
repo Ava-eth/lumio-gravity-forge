@@ -46,10 +46,11 @@ export function NetworkSwitcher() {
     ? bridgeChains.some((c) => c.id === chain?.id)
     : isSupportedChain(chain?.id);
 
-  // Current chain display info
+  // Current chain display info — prefer local logos for known chains
   const currentAppChain = APP_CHAIN_CONFIG.find((c) => c.id === chain?.id);
   const currentBridgeChain = bridgeChains.find((c) => c.id === chain?.id);
 
+  // Always prefer local imported logos (reliable) over remote URLs
   const displayLogo = currentAppChain?.logo || currentBridgeChain?.logoURI;
   const displayLabel = currentAppChain?.label || currentBridgeChain?.name || chain?.name;
 
