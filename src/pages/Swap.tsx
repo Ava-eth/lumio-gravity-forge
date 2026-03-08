@@ -49,6 +49,7 @@ import { TokenSelectorModal } from '@/components/swap/TokenSelectorModal';
 import { useTokenList, useTokenBalance } from '@/hooks/useTokenList';
 import type { DiscoveredToken } from '@/services/tokenDiscovery';
 import { BridgePanel } from '@/components/swap/BridgePanel';
+import { EarnPanel } from '@/components/swap/EarnPanel';
 
 // â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
