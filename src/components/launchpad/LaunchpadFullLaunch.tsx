@@ -39,6 +39,8 @@ import { cn } from "@/lib/utils";
 import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from "@/hooks/useLaunchpadFactory";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
+import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
 
 type LaunchModeType = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
 
