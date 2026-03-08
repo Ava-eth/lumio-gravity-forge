@@ -59,6 +59,7 @@ import { toast } from "sonner";
 import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
+import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
@@ -1297,6 +1298,16 @@ const LaunchpadProjectDetail = () => {
                             <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
                           </div>
                     }
+
+                        {/* Cross-chain contribution from Base */}
+                        {hasChainId && (
+                          <BaseCrossChainContribute
+                            chainProjectId={Number(chainProjectId)}
+                            minContribution={project.min_contribution}
+                            maxContribution={project.max_contribution}
+                            disabled={!isConnected}
+                          />
+                        )}
                       </> :
 
                   <div className="text-center py-6">
