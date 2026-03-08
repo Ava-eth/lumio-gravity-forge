@@ -28,10 +28,10 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  BRIDGE_CHAINS,
   getBridgeChain,
   formatDuration,
   type BridgeToken,
+  type BridgeChainInfo,
 } from '@/services/bridgeApi';
 import {
   useBridgeQuote,
@@ -39,6 +39,7 @@ import {
   useBridgeExecute,
   useBridgeStatus,
 } from '@/hooks/useBridge';
+import { useBridgeChains } from '@/hooks/useBridgeChains';
 
 // ── Constants ─────────────────────────────────────────────────────
 
