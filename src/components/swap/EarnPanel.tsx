@@ -184,12 +184,18 @@ export function EarnPanel() {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,hsl(var(--primary)/0.04),transparent_70%)]" />
             <div className="relative flex items-start justify-between gap-4">
               <div>
-                <div className="flex items-center gap-2.5 mb-1">
-                  <span className="text-2xl font-bold text-foreground">0 LUMI</span>
+                <div className="flex items-center gap-3 mb-1">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-2xl font-bold text-foreground">0 LUMI</span>
+                  </div>
+                  <span className="text-lg text-muted-foreground/40 font-light">|</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-2xl font-bold text-foreground">0 $G</span>
+                  </div>
                   <Sparkles className="w-5 h-5 text-primary" />
                 </div>
                 <p className="text-sm text-muted-foreground flex items-center gap-1">
-                  Rewards earned <Info className="w-3.5 h-3.5 opacity-50" />
+                  Rewards earned in LUMI &amp; $G <Info className="w-3.5 h-3.5 opacity-50" />
                 </p>
               </div>
               <Button
@@ -203,7 +209,7 @@ export function EarnPanel() {
 
             <div className="relative mt-5 pt-4 border-t border-border/20">
               <button className="flex items-center gap-1.5 text-sm text-primary hover:text-primary/80 font-medium transition-colors group">
-                Find pools with LUMI rewards
+                Find pools with LUMI &amp; $G rewards
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
               </button>
               <p className="text-[12px] text-muted-foreground mt-0.5">
