@@ -45,7 +45,30 @@ import { useBridgeChains } from '@/hooks/useBridgeChains';
 
 const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000';
 
-const SLIPPAGE_OPTIONS = [
+/** Image with text fallback */
+function ChainImg({ src, alt, fallback, size = 'w-5 h-5' }: { src?: string; alt: string; fallback: string; size?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return <img src={src} alt={alt} className={`${size} rounded-full`} onError={() => setFailed(true)} />;
+  }
+  return (
+    <div className={`${size} rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-foreground`}>
+      {(fallback || alt).slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
+function TokenImg({ src, alt, fallback, size = 'w-6 h-6' }: { src?: string; alt: string; fallback: string; size?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (src && !failed) {
+    return <img src={src} alt={alt} className={`${size} rounded-full`} onError={() => setFailed(true)} />;
+  }
+  return (
+    <div className={`${size} rounded-full bg-muted flex items-center justify-center text-[10px] font-bold text-foreground`}>
+      {(fallback || alt).slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
   { label: '0.5%', value: 0.005 },
   { label: '1%', value: 0.01 },
   { label: '3%', value: 0.03 },
@@ -86,9 +109,9 @@ function ChainSelector({
         onClick={() => setOpen(!open)}
         className="flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/60 hover:bg-muted border border-border/40 hover:border-border transition-all text-sm font-medium"
       >
-        {chain?.logoURI && (
-          <img src={chain.logoURI} alt={chain.name} className="w-5 h-5 rounded-full" />
-        )}
+        {chain ? (
+          <ChainImg src={chain.logoURI} alt={chain.name} fallback={chain.coin} />
+        ) : null}
         <span>{chain?.name || 'Select Chain'}</span>
         <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
       </button>
@@ -118,9 +141,7 @@ function ChainSelector({
                       : 'hover:bg-muted/80'
                   )}
                 >
-                  {c.logoURI && (
-                    <img src={c.logoURI} alt={c.name} className="w-5 h-5 rounded-full" />
-                  )}
+                  <ChainImg src={c.logoURI} alt={c.name} fallback={c.coin} />
                   <span className="font-medium">{c.name}</span>
                   <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
                 </button>
