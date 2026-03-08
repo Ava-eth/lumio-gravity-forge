@@ -1,10 +1,12 @@
+import { useState, useMemo } from 'react';
 import { useAccount, useSwitchChain } from 'wagmi';
+import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { gravityChain, baseChain } from '@/config/chains';
-import { isSupportedChain } from '@/config/chains';
+import { Input } from '@/components/ui/input';
+import { gravityChain, baseChain, isSupportedChain } from '@/config/chains';
 import gravityLogo from '@/assets/gravity-logo.png';
 import baseLogo from '@/assets/base-logo.png';
-import { AlertCircle, ChevronDown } from 'lucide-react';
+import { AlertCircle, ChevronDown, Search } from 'lucide-react';
 import {
   Tooltip,
   TooltipContent,
@@ -14,26 +16,45 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useBridgeChains } from '@/hooks/useBridgeChains';
+import { cn } from '@/lib/utils';
 
-const CHAIN_CONFIG = [
-  { chain: gravityChain, logo: gravityLogo, label: 'Gravity' },
-  { chain: baseChain, logo: baseLogo, label: 'Base' },
+const APP_CHAIN_CONFIG = [
+  { id: gravityChain.id, logo: gravityLogo, label: 'Gravity' },
+  { id: baseChain.id, logo: baseLogo, label: 'Base' },
 ];
+
+/** Routes where all bridge chains should be available */
+const BRIDGE_ROUTES = ['/swap', '/bridge'];
 
 export function NetworkSwitcher() {
   const { chain, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
+  const location = useLocation();
+  const { chains: bridgeChains } = useBridgeChains();
+  const [search, setSearch] = useState('');
+  const [open, setOpen] = useState(false);
 
   if (!isConnected) return null;
 
-  const isSupported = isSupportedChain(chain?.id);
-  const currentChainConfig = CHAIN_CONFIG.find(c => c.chain.id === chain?.id);
+  const isBridgePage = BRIDGE_ROUTES.some((r) => location.pathname.startsWith(r));
+
+  // On bridge pages: show all LI.FI chains. Otherwise: Gravity + Base only.
+  const isKnown = isBridgePage
+    ? bridgeChains.some((c) => c.id === chain?.id)
+    : isSupportedChain(chain?.id);
+
+  // Current chain display info
+  const currentAppChain = APP_CHAIN_CONFIG.find((c) => c.id === chain?.id);
+  const currentBridgeChain = bridgeChains.find((c) => c.id === chain?.id);
+
+  const displayLogo = currentAppChain?.logo || currentBridgeChain?.logoURI;
+  const displayLabel = currentAppChain?.label || currentBridgeChain?.name || chain?.name;
 
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={(v) => { setOpen(v); if (!v) setSearch(''); }}>
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger asChild>
@@ -41,16 +62,17 @@ export function NetworkSwitcher() {
               <Button
                 variant="ghost"
                 size="sm"
-                className={`h-10 gap-1.5 px-2 rounded-full transition-all duration-300 ${
-                  isSupported
+                className={cn(
+                  'h-10 gap-1.5 px-2 rounded-full transition-all duration-300',
+                  isKnown
                     ? 'ring-2 ring-green-500 hover:ring-green-400'
                     : 'ring-2 ring-yellow-500 hover:ring-yellow-400 animate-pulse'
-                }`}
+                )}
               >
-                {currentChainConfig ? (
+                {displayLogo ? (
                   <img
-                    src={currentChainConfig.logo}
-                    alt={currentChainConfig.label}
+                    src={displayLogo}
+                    alt={displayLabel || ''}
                     className="h-6 w-6 rounded-full"
                   />
                 ) : (
@@ -62,9 +84,9 @@ export function NetworkSwitcher() {
           </TooltipTrigger>
           <TooltipContent side="bottom" className="bg-background border border-border">
             <p className="text-sm">
-              {isSupported ? (
+              {isKnown ? (
                 <span className="text-green-500 font-medium">
-                  Connected to {currentChainConfig?.label}
+                  Connected to {displayLabel}
                 </span>
               ) : (
                 <span className="text-yellow-500 font-medium">
@@ -76,23 +98,103 @@ export function NetworkSwitcher() {
         </Tooltip>
       </TooltipProvider>
 
-      <DropdownMenuContent align="end" className="w-48 bg-background border-border z-[100]">
-        {CHAIN_CONFIG.map(({ chain: c, logo, label }) => (
-          <DropdownMenuItem
-            key={c.id}
-            onClick={() => switchChain?.({ chainId: c.id })}
-            className="flex items-center gap-2 cursor-pointer"
-          >
-            <img src={logo} alt={label} className="h-5 w-5 rounded-full" />
-            <span className={chain?.id === c.id ? 'font-semibold text-foreground' : ''}>
-              {label}
-            </span>
-            {chain?.id === c.id && (
-              <span className="ml-auto text-xs text-green-500">●</span>
-            )}
-          </DropdownMenuItem>
-        ))}
+      <DropdownMenuContent align="end" className="w-56 bg-background border-border z-[100] p-0">
+        {isBridgePage ? (
+          <BridgeChainList
+            bridgeChains={bridgeChains}
+            currentChainId={chain?.id}
+            search={search}
+            onSearchChange={setSearch}
+            onSelect={(id) => { switchChain?.({ chainId: id }); setOpen(false); }}
+          />
+        ) : (
+          <div className="p-1">
+            {APP_CHAIN_CONFIG.map(({ id, logo, label }) => (
+              <button
+                key={id}
+                onClick={() => { switchChain?.({ chainId: id }); setOpen(false); }}
+                className="flex items-center gap-2 cursor-pointer w-full px-2.5 py-2 rounded-lg text-sm hover:bg-muted/80 transition-colors"
+              >
+                <img src={logo} alt={label} className="h-5 w-5 rounded-full" />
+                <span className={chain?.id === id ? 'font-semibold text-foreground' : ''}>
+                  {label}
+                </span>
+                {chain?.id === id && (
+                  <span className="ml-auto text-xs text-green-500">●</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Scrollable chain list with search for bridge pages */
+function BridgeChainList({
+  bridgeChains,
+  currentChainId,
+  search,
+  onSearchChange,
+  onSelect,
+}: {
+  bridgeChains: Array<{ id: number; name: string; coin: string; logoURI: string }>;
+  currentChainId?: number;
+  search: string;
+  onSearchChange: (v: string) => void;
+  onSelect: (chainId: number) => void;
+}) {
+  const filtered = useMemo(() => {
+    if (!search) return bridgeChains;
+    const q = search.toLowerCase();
+    return bridgeChains.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.coin.toLowerCase().includes(q)
+    );
+  }, [bridgeChains, search]);
+
+  return (
+    <div>
+      <div className="p-2 border-b border-border/40">
+        <div className="relative">
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+          <Input
+            placeholder="Search networks..."
+            value={search}
+            onChange={(e) => onSearchChange(e.target.value)}
+            className="h-8 text-xs pl-8"
+            autoFocus
+          />
+        </div>
+      </div>
+      <div className="max-h-72 overflow-y-auto p-1">
+        {filtered.map((c) => (
+          <button
+            key={c.id}
+            onClick={() => onSelect(c.id)}
+            className={cn(
+              'flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm transition-colors',
+              currentChainId === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/80'
+            )}
+          >
+            {c.logoURI ? (
+              <img src={c.logoURI} alt={c.name} className="h-5 w-5 rounded-full" />
+            ) : (
+              <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold">
+                {c.coin.slice(0, 2)}
+              </div>
+            )}
+            <span className="font-medium">{c.name}</span>
+            <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
+            {currentChainId === c.id && (
+              <span className="text-xs text-green-500">●</span>
+            )}
+          </button>
+        ))}
+        {filtered.length === 0 && (
+          <p className="text-xs text-muted-foreground text-center py-4">No networks found</p>
+        )}
+      </div>
+    </div>
   );
 }
