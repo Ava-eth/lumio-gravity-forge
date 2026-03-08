@@ -303,7 +303,7 @@ export function LaunchpadVerificationManager() {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div className="p-4 rounded-lg bg-muted/50">
             <p className="text-sm text-muted-foreground">Total Projects</p>
             <p className="text-2xl font-bold">{projects.length}</p>
@@ -324,6 +324,12 @@ export function LaunchpadVerificationManager() {
             <p className="text-sm text-muted-foreground">Featured</p>
             <p className="text-2xl font-bold text-primary">
               {projects.filter(p => p.is_featured).length}
+            </p>
+          </div>
+          <div className="p-4 rounded-lg bg-muted/50">
+            <p className="text-sm text-muted-foreground">Hidden</p>
+            <p className="text-2xl font-bold text-red-500">
+              {projects.filter(p => p.is_hidden).length}
             </p>
           </div>
         </div>
