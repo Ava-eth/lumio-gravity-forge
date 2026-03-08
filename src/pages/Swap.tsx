@@ -430,7 +430,7 @@ export default function Swap() {
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="container max-w-[560px] mx-auto px-4 pt-6 pb-20">
+      <main className={cn("container mx-auto px-4 pt-6 pb-20", activeMode === 'earn' ? 'max-w-[960px]' : 'max-w-[560px]')}>
         {/* Icon nav rail */}
         <div className="flex items-center justify-center gap-1 mb-5">
           {navItems.map((item) => (
