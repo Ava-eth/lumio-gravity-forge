@@ -31,7 +31,8 @@ import {
   Globe,
   Image,
   FileText,
-  ExternalLink
+  ExternalLink,
+  CircleCheckBig
 } from "lucide-react";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
@@ -41,6 +42,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
+import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 
 type LaunchModeType = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
 
@@ -81,6 +83,8 @@ interface PresaleConfig {
   github: string;
   tokenLogo: string;
   tokenBanner: string;
+  creatorName: string;
+  creatorAvatar: string;
 }
 
 const LaunchpadFullLaunch = () => {
