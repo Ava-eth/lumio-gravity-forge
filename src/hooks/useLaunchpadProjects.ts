@@ -222,7 +222,7 @@ export function useLaunchpadSpotlight() {
         return null;
       }
 
-      if (!data) return null;
+      if (!data || (data as any).is_hidden) return null;
 
       return {
         ...data,
