@@ -357,6 +357,8 @@ const LaunchpadFullLaunch = () => {
           telegram_url: config.telegram || null,
           discord_url: config.discord || null,
           creator_wallet: address.toLowerCase(),
+          creator_name: config.creatorName || null,
+          creator_avatar_url: config.creatorAvatar || null,
           factory_address: LAUNCHPAD_FACTORY_ADDRESS,
           escrow_address: escrowAddress || null,
           chain_project_id: chainProjectId ?? null,
