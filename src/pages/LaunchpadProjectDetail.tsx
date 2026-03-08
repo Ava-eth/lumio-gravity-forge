@@ -59,6 +59,7 @@ import { toast } from "sonner";
 import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
+import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
