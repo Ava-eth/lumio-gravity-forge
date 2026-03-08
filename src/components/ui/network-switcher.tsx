@@ -69,20 +69,10 @@ export function NetworkSwitcher() {
                     : 'ring-2 ring-yellow-500 hover:ring-yellow-400 animate-pulse'
                 )}
               >
-                {displayLogo ? (
-                  <img
-                    src={displayLogo}
-                    alt={displayLabel || ''}
-                    className="h-6 w-6 rounded-full"
-                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden'); }}
-                  />
-                ) : null}
-                {!displayLogo ? (
-                  <AlertCircle className="h-6 w-6 text-yellow-500" />
+                {isKnown ? (
+                  <ChainIcon logoURI={displayLogo} name={displayLabel || ''} coin={displayLabel || '??'} size="h-6 w-6" />
                 ) : (
-                  <div className="hidden h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-foreground">
-                    {(displayLabel || '??').slice(0, 2).toUpperCase()}
-                  </div>
+                  <AlertCircle className="h-6 w-6 text-yellow-500" />
                 )}
                 <ChevronDown className="h-3 w-3 text-muted-foreground" />
               </Button>
