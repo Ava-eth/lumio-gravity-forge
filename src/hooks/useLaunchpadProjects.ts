@@ -287,7 +287,7 @@ export function useLaunchpadStats() {
         throw error;
       }
 
-      const projects = data || [];
+      const projects = (data || []).filter(p => !(p as any).is_hidden);
       
       // Normalize statuses for counting
       const normalized = projects.map(p => normalizeProjectStatus(p));
