@@ -39,7 +39,7 @@ import {
   Loader2,
   Gift,
   RefreshCw,
-  Star, CircleCheckBig } from
+  Star, CircleCheckBig, Pencil } from
 "lucide-react";
 import VerifiedBadge from "@/components/ui/verified-badge";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
