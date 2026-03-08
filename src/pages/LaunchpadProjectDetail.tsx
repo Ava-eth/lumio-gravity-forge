@@ -138,6 +138,29 @@ const LaunchpadProjectDetail = () => {
   Math.min(effectiveRaised / project.hard_cap * 100, 100) :
   0;
 
+  // Auto-sync on-chain data to DB when values differ
+  useEffect(() => {
+    if (!project?.id || !onChainProject) return;
+    const onChainRaised = Number(onChainProject.totalRaised);
+    const onChainParts = onChainProject.participants;
+    const dbRaised = project.raised_amount || 0;
+    const dbParts = project.participants_count || 0;
+    
+    if (Math.abs(onChainRaised - dbRaised) > 0.001 || onChainParts !== dbParts) {
+      supabase
+        .from('launchpad_projects')
+        .update({
+          raised_amount: onChainRaised,
+          participants_count: onChainParts,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', project.id)
+        .then(() => {
+          // Silently synced — no toast needed
+        });
+    }
+  }, [project?.id, onChainProject, project?.raised_amount, project?.participants_count]);
+
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
   const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
