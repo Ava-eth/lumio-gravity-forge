@@ -9,11 +9,17 @@ export interface YieldPool {
   apy: number;
   apyBase: number;
   apyReward: number;
+  apyBase7d: number | null;
+  apyMean30d: number | null;
   tvl: number;
   stablecoin: boolean;
   ilRisk: string;
+  exposure: string;
   rewardTokens: string[];
   poolMeta: string | null;
+  volumeUsd1d: number | null;
+  volumeUsd7d: number | null;
+  protocolUrl: string | null;
 }
 
 export interface YieldSidebarPool {
@@ -26,6 +32,7 @@ export interface YieldSidebarPool {
   apyReward?: number;
   tvl: number;
   poolMeta: string | null;
+  protocolUrl: string | null;
 }
 
 export interface YieldStats {
