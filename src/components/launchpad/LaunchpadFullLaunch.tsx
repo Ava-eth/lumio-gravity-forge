@@ -31,7 +31,8 @@ import {
   Globe,
   Image,
   FileText,
-  ExternalLink
+  ExternalLink,
+  CircleCheckBig
 } from "lucide-react";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
@@ -41,6 +42,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
+import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 
 type LaunchModeType = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
 
@@ -81,6 +83,8 @@ interface PresaleConfig {
   github: string;
   tokenLogo: string;
   tokenBanner: string;
+  creatorName: string;
+  creatorAvatar: string;
 }
 
 const LaunchpadFullLaunch = () => {
@@ -91,6 +95,29 @@ const LaunchpadFullLaunch = () => {
   const { usdPrice: gPrice } = useGTokenPrice();
   const [step, setStep] = useState(1);
   const [deployedProjectId, setDeployedProjectId] = useState<string | null>(null);
+
+  // Galxe passport check for creator
+  const { data: galxeData } = useGalxePassportCheck(address);
+
+  // Auto-populate creator name from user profile when Galxe verified
+  useEffect(() => {
+    const fetchCreatorProfile = async () => {
+      if (!address) return;
+      const { data } = await supabase
+        .from('users')
+        .select('display_name, avatar_url, galxe_passport_verified')
+        .ilike('wallet_address', address)
+        .single();
+      if (data) {
+        setConfig(prev => ({
+          ...prev,
+          creatorName: prev.creatorName || data.display_name || '',
+          creatorAvatar: prev.creatorAvatar || data.avatar_url || '',
+        }));
+      }
+    };
+    fetchCreatorProfile();
+  }, [address]);
   
   // Contract hooks
   const { 
@@ -140,6 +167,8 @@ const LaunchpadFullLaunch = () => {
     github: "",
     tokenLogo: "",
     tokenBanner: "",
+    creatorName: "",
+    creatorAvatar: "",
   });
 
   const queryClient = useQueryClient();
@@ -328,6 +357,8 @@ const LaunchpadFullLaunch = () => {
           telegram_url: config.telegram || null,
           discord_url: config.discord || null,
           creator_wallet: address.toLowerCase(),
+          creator_name: config.creatorName || null,
+          creator_avatar_url: config.creatorAvatar || null,
           factory_address: LAUNCHPAD_FACTORY_ADDRESS,
           escrow_address: escrowAddress || null,
           chain_project_id: chainProjectId ?? null,
@@ -629,6 +660,47 @@ const LaunchpadFullLaunch = () => {
                 <p className="text-xs text-muted-foreground">
                   {config.description.length}/500 characters
                 </p>
+              </div>
+
+              {/* Creator / Project Name */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  Creator / Project Name
+                  {galxeData?.verified && (
+                    <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-[10px] py-0">
+                      <CircleCheckBig className="h-2.5 w-2.5 mr-0.5" />
+                      Galxe Verified
+                    </Badge>
+                  )}
+                </Label>
+                <Input
+                  placeholder={galxeData?.verified ? "Your project or team name" : "Requires Galxe Passport verification"}
+                  value={config.creatorName}
+                  onChange={(e) => updateConfig("creatorName", e.target.value)}
+                  disabled={!galxeData?.verified}
+                  maxLength={50}
+                />
+                {!galxeData?.verified ? (
+                  <p className="text-xs text-destructive">
+                    Verify your Galxe Passport in Profile → Verification to set a creator name.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Displayed publicly as the project creator. You can edit this later.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  Creator Avatar URL
+                </Label>
+                <Input
+                  placeholder="https://example.com/avatar.png"
+                  value={config.creatorAvatar}
+                  onChange={(e) => updateConfig("creatorAvatar", e.target.value)}
+                  disabled={!galxeData?.verified}
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">

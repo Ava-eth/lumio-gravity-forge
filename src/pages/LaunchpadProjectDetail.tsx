@@ -39,13 +39,14 @@ import {
   Loader2,
   Gift,
   RefreshCw,
-  Star, CircleCheckBig } from
+  Star, CircleCheckBig, Pencil } from
 "lucide-react";
 import VerifiedBadge from "@/components/ui/verified-badge";
 import { FaDiscord, FaTelegram, FaMedium, FaGithub } from "react-icons/fa";
 import { Navbar } from "@/components/layout/navbar";
 import { LaunchpadChart } from "@/components/launchpad/LaunchpadChart";
 import DegenPoolCreate from "@/components/launchpad/DegenPoolCreate";
+import CreatorCard from "@/components/launchpad/CreatorCard";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useLaunchpadProjects";
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
@@ -778,57 +779,13 @@ const LaunchpadProjectDetail = () => {
                 </Card>
                 
                 {/* Creator Info */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-lg">Creator</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="flex items-center gap-4">
-                      <Avatar className="h-12 w-12">
-                        <AvatarImage src={project.creator_avatar_url || undefined} />
-                        <AvatarFallback>
-                          {project.creator_name?.slice(0, 2) || project.creator_wallet.slice(2, 4)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="flex-1">
-                        <p className="font-semibold">{project.creator_name || "Anonymous"}</p>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <code className="bg-muted px-2 py-0.5 rounded text-xs">
-                            {project.creator_wallet.slice(0, 6)}...{project.creator_wallet.slice(-4)}
-                          </code>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="h-6 w-6 p-0"
-                            onClick={() => copyToClipboard(project.creator_wallet)}>
-
-                            <Copy className="h-3 w-3" />
-                          </Button>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-muted-foreground flex items-center gap-1">
-                            Rep Score
-                            <InfoTip>Reputation score based on past project success, liquidity management, and community trust.</InfoTip>
-                          </span>
-                          <Badge variant="outline" className={cn(
-                            project.reputation_score >= 80 ? "text-green-500" :
-                            project.reputation_score >= 50 ? "text-yellow-500" : "text-red-500"
-                          )}>
-                            {project.reputation_score}/100
-                          </Badge>
-                        </div>
-                        {galxeCheck?.verified &&
-                        <Badge className="mt-1 bg-purple-500/20 text-purple-500 border-purple-500/30">
-                            <CircleCheckBig className="h-3 w-3 mr-1" />
-                            Galxe KYC Verified
-                          </Badge>
-                        }
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                <CreatorCard
+                  project={project}
+                  galxeVerified={galxeCheck?.verified || false}
+                  isOwner={address?.toLowerCase() === project.creator_wallet.toLowerCase()}
+                  copyToClipboard={copyToClipboard}
+                  onUpdate={refetchProject}
+                />
               </TabsContent>
               
               <TabsContent value="tokenomics" className="mt-6">
