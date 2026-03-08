@@ -338,7 +338,7 @@ export function LaunchpadVerificationManager() {
           <div className="p-4 rounded-lg bg-muted/50">
             <p className="text-sm text-muted-foreground">Hidden</p>
             <p className="text-2xl font-bold text-red-500">
-              {projects.filter(p => p.is_hidden).length}
+              {projects.filter(p => p.status === 'hidden').length}
             </p>
           </div>
         </div>
@@ -439,18 +439,11 @@ export function LaunchpadVerificationManager() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {project.is_hidden ? (
-                        <div>
-                          <Badge className="bg-red-500/20 text-red-400">
-                            <EyeOff className="h-3 w-3 mr-1" />
-                            Hidden
-                          </Badge>
-                          {project.hide_reason && (
-                            <p className="text-xs text-muted-foreground mt-1 max-w-[120px] truncate" title={project.hide_reason}>
-                              {project.hide_reason}
-                            </p>
-                          )}
-                        </div>
+                      {project.status === 'hidden' ? (
+                        <Badge className="bg-red-500/20 text-red-400">
+                          <EyeOff className="h-3 w-3 mr-1" />
+                          Hidden
+                        </Badge>
                       ) : (
                         <Badge className="bg-green-500/20 text-green-400">
                           <Eye className="h-3 w-3 mr-1" />
@@ -486,9 +479,9 @@ export function LaunchpadVerificationManager() {
                         </Button>
                         <Button
                           size="sm"
-                          variant={project.is_hidden ? "default" : "destructive"}
+                          variant={project.status === 'hidden' ? "default" : "destructive"}
                           onClick={() => {
-                            if (project.is_hidden) {
+                            if (project.status === 'hidden') {
                               toggleHideProject(project);
                             } else {
                               setHideDialogProject(project);
@@ -496,7 +489,7 @@ export function LaunchpadVerificationManager() {
                             }
                           }}
                         >
-                          {project.is_hidden ? (
+                          {project.status === 'hidden' ? (
                             <>
                               <Eye className="h-4 w-4 mr-1" />
                               Unhide
