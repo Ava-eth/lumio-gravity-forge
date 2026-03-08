@@ -60,6 +60,8 @@ export function LaunchpadVerificationManager() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'live' | 'ended'>('all');
   const [verificationFilter, setVerificationFilter] = useState<'all' | 'verified' | 'unverified'>('all');
   const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [hideDialogProject, setHideDialogProject] = useState<LaunchpadProject | null>(null);
+  const [hideReason, setHideReason] = useState('');
 
   // Fetch launchpad projects
   const { data: projects = [], isLoading, refetch } = useQuery({
