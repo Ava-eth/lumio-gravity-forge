@@ -1168,9 +1168,12 @@ const LaunchpadProjectDetail = () => {
                             disabled={isContributing || usdtContribute.isActive} />
 
                           {contributionAmount && (
-                            <p className="text-sm text-muted-foreground">
-                              You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
-                            </p>
+                            <div className="space-y-0.5">
+                              <p className="text-sm text-muted-foreground">
+                                You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
+                              </p>
+                              <UsdEquivalent amount={contributionAmount} tokenPriceUsd={gPrice} size="xs" />
+                            </div>
                           )}
 
                           {/* USDT Quote Preview */}
