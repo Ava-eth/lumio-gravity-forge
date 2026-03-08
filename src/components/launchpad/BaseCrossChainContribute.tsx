@@ -1,6 +1,6 @@
 /**
  * BaseCrossChainContribute — Contribute to presale from Base network
- * Supports ETH, USDC, and G token on Base → bridges to Gravity G → contributes
+ * User enters token amount to spend → gets a direct quote showing estimated G received
  */
 
 import { useState } from 'react';
@@ -69,7 +69,6 @@ export default function BaseCrossChainContribute({
     chainId: baseChain.id,
   });
 
-  const isOnBase = chainId === baseChain.id;
   const hasQuote = !!crossChain.quote;
   const isQuoting = crossChain.step === 'quoting';
 
@@ -121,6 +120,7 @@ export default function BaseCrossChainContribute({
               className="flex-1"
               onClick={() => {
                 setSelectedToken(token);
+                setAmount('');
                 crossChain.reset();
               }}
               disabled={crossChain.isActive}
@@ -134,19 +134,36 @@ export default function BaseCrossChainContribute({
         {/* Balance */}
         {tokenBalance && (
           <p className="text-xs text-muted-foreground">
-            Balance: {parseFloat(formatUnits(tokenBalance.value, tokenBalance.decimals)).toFixed(4)} {selectedToken.symbol}
+            Balance: {parseFloat(formatUnits(tokenBalance.value, tokenBalance.decimals)).toFixed(
+              selectedToken.decimals > 6 ? 6 : selectedToken.decimals
+            )} {selectedToken.symbol}
           </p>
         )}
 
-        {/* Amount Input */}
+        {/* Amount Input — user enters token amount to spend */}
         <div className="space-y-1">
           <div className="flex justify-between text-xs text-muted-foreground">
-            <span>Amount (G equivalent)</span>
-            <span>Min: {minContribution} / Max: {maxContribution || '∞'}</span>
+            <span>Amount of {selectedToken.symbol} to spend</span>
+            {tokenBalance && (
+              <button
+                className="text-primary hover:underline"
+                onClick={() => {
+                  const bal = formatUnits(tokenBalance.value, tokenBalance.decimals);
+                  // For native ETH, leave some for gas
+                  const max = selectedToken.address === '0x0000000000000000000000000000000000000000'
+                    ? Math.max(0, parseFloat(bal) - 0.001).toString()
+                    : bal;
+                  setAmount(max);
+                  crossChain.reset();
+                }}
+              >
+                Max
+              </button>
+            )}
           </div>
           <Input
             type="number"
-            placeholder="Enter G amount to contribute"
+            placeholder={`Enter ${selectedToken.symbol} amount`}
             value={amount}
             onChange={(e) => {
               setAmount(e.target.value);
@@ -162,15 +179,19 @@ export default function BaseCrossChainContribute({
             <div className="flex justify-between">
               <span className="text-muted-foreground">You pay</span>
               <span className="font-mono">
-                ~{crossChain.quote!.fromAmount} {crossChain.quote!.fromSymbol}
+                {crossChain.quote!.fromAmount} {crossChain.quote!.fromSymbol}
               </span>
             </div>
             <div className="flex items-center justify-center text-muted-foreground">
               <ArrowRight className="w-3 h-3" />
             </div>
             <div className="flex justify-between">
-              <span className="text-muted-foreground">You contribute</span>
+              <span className="text-muted-foreground">Estimated G contributed</span>
               <span className="font-mono text-green-400">~{crossChain.quote!.estimatedG} G</span>
+            </div>
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>Min. received (after slippage)</span>
+              <span>{crossChain.quote!.minG} G</span>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Est. time</span>
@@ -179,6 +200,10 @@ export default function BaseCrossChainContribute({
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Gas</span>
               <span>${crossChain.quote!.gasCostUSD}</span>
+            </div>
+            {/* Contribution range reminder */}
+            <div className="text-[10px] text-muted-foreground border-t border-muted pt-1.5">
+              Presale range: {minContribution} G min / {maxContribution || '∞'} G max
             </div>
           </div>
         )}
@@ -246,7 +271,7 @@ export default function BaseCrossChainContribute({
               ) : (
                 <img src={baseLogo} alt="Base" className="w-4 h-4 rounded-full mr-1" />
               )}
-              {isQuoting ? 'Getting quote...' : 'Get Quote from Base'}
+              {isQuoting ? 'Getting quote...' : `Get Quote for ${selectedToken.symbol}`}
             </Button>
           ) : hasQuote && !crossChain.isActive && crossChain.step !== 'done' ? (
             <>

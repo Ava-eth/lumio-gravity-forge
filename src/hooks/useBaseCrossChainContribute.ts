@@ -2,8 +2,8 @@
  * useBaseCrossChainContribute — Cross-chain presale contribution from Base
  *
  * Flow:
- *   1. User is on Base, picks token (ETH / USDC / G)
- *   2. Fetch LI.FI quote: Base token → native G on Gravity (cross-chain)
+ *   1. User is on Base, picks token (ETH / USDC / G) and enters token amount
+ *   2. Fetch LI.FI quote: Base token → native G on Gravity (single direct quote)
  *   3. Approve ERC20 spend to LI.FI router (if not native ETH)
  *   4. Execute bridge+swap via LI.FI (user signs on Base)
  *   5. Poll LI.FI status until bridge is DONE → G arrives on Gravity
@@ -73,11 +73,13 @@ export type BaseCrossChainStep =
   | 'error';
 
 export interface BaseCrossChainQuote {
-  /** Selected token amount user will spend (formatted) */
+  /** Token amount user will spend (formatted) */
   fromAmount: string;
   fromSymbol: string;
   /** Estimated G received on Gravity (formatted) */
   estimatedG: string;
+  /** Minimum G received (after slippage) */
+  minG: string;
   /** Estimated execution time in seconds */
   executionDuration: number;
   /** Gas cost in USD */
@@ -105,70 +107,45 @@ export function useBaseCrossChainContribute() {
 
   /**
    * Fetch a LI.FI cross-chain quote: Base token → native G on Gravity
+   * @param tokenAmount Amount of source token to spend (e.g. "0.01" ETH or "50" USDC)
+   * @param token The selected Base token
    */
   const fetchQuote = useCallback(
-    async (gAmount: string, token: BaseToken): Promise<BaseCrossChainQuote | null> => {
-      if (!address || !gAmount || parseFloat(gAmount) <= 0) return null;
+    async (tokenAmount: string, token: BaseToken): Promise<BaseCrossChainQuote | null> => {
+      if (!address || !tokenAmount || parseFloat(tokenAmount) <= 0) return null;
 
       setStep('quoting');
       setError(null);
 
       try {
-        // First, get rate with a test quote to determine how much Base token is needed
-        const isNative = token.address === NATIVE_ADDRESS;
-        const testAmount = parseUnits(isNative ? '0.01' : '100', token.decimals).toString();
+        const fromAmountRaw = parseUnits(tokenAmount, token.decimals).toString();
 
-        const testQuote = await getBridgeQuote({
+        const quoteResponse = await getBridgeQuote({
           fromChainId: baseChain.id,
           toChainId: gravityChain.id,
           fromToken: token.address,
           toToken: NATIVE_G_GRAVITY,
-          fromAmount: testAmount,
+          fromAmount: fromAmountRaw,
           fromAddress: address,
           slippage: 0.01,
         });
 
-        const testGOutput = parseFloat(formatUnits(BigInt(testQuote.estimate.toAmount), 18));
-        const testInput = parseFloat(formatUnits(BigInt(testAmount), token.decimals));
-        const gPerToken = testGOutput / testInput;
-
-        if (gPerToken <= 0) {
-          throw new Error(`Could not determine ${token.symbol}/G exchange rate`);
-        }
-
-        // Calculate token amount needed (with 2% buffer)
-        const desiredG = parseFloat(gAmount);
-        const tokenNeeded = (desiredG / gPerToken) * 1.02;
-        const tokenAmountRaw = parseUnits(
-          tokenNeeded.toFixed(token.decimals),
-          token.decimals
-        );
-
-        // Get actual quote
-        const actualQuote = await getBridgeQuote({
-          fromChainId: baseChain.id,
-          toChainId: gravityChain.id,
-          fromToken: token.address,
-          toToken: NATIVE_G_GRAVITY,
-          fromAmount: tokenAmountRaw.toString(),
-          fromAddress: address,
-          slippage: 0.01,
-        });
-
-        const estimatedG = formatUnits(BigInt(actualQuote.estimate.toAmount), 18);
-        const gasCosts = actualQuote.estimate.gasCosts || [];
+        const estimatedG = formatUnits(BigInt(quoteResponse.estimate.toAmount), 18);
+        const minG = formatUnits(BigInt(quoteResponse.estimate.toAmountMin || quoteResponse.estimate.toAmount), 18);
+        const gasCosts = quoteResponse.estimate.gasCosts || [];
         const totalGasCostUSD = gasCosts.reduce(
           (sum, g) => sum + parseFloat(g.amountUSD || '0'),
           0
         );
 
         const quoteInfo: BaseCrossChainQuote = {
-          fromAmount: tokenNeeded.toFixed(token.decimals > 6 ? 6 : token.decimals),
+          fromAmount: tokenAmount,
           fromSymbol: token.symbol,
           estimatedG: parseFloat(estimatedG).toFixed(4),
-          executionDuration: actualQuote.estimate.executionDuration,
+          minG: parseFloat(minG).toFixed(4),
+          executionDuration: quoteResponse.estimate.executionDuration,
           gasCostUSD: totalGasCostUSD.toFixed(2),
-          raw: actualQuote,
+          raw: quoteResponse,
         };
 
         setQuote(quoteInfo);
@@ -208,7 +185,6 @@ export function useBaseCrossChainContribute() {
             throw new Error(status.substatusMessage || 'Bridge transaction failed');
           }
         } catch (err: any) {
-          // Status endpoint may return NOT_FOUND initially, keep polling
           if (!err?.message?.includes('failed')) {
             setBridgeStatus('Waiting for bridge confirmation...');
           } else {
@@ -251,8 +227,6 @@ export function useBaseCrossChainContribute() {
           if (approvalAddress && writeContractAsync) {
             const tokenAmountRaw = parseUnits(q.fromAmount, token.decimals);
 
-            // We need a public client on Base to check allowance
-            // For now, just approve — wagmi handles chain context
             const approveTx = await (writeContractAsync as any)({
               address: token.address as `0x${string}`,
               abi: erc20Abi,
@@ -261,9 +235,6 @@ export function useBaseCrossChainContribute() {
               chainId: baseChain.id,
             });
 
-            // Wait for approval confirmation on Base
-            // We can't use publicClient here as it might be on wrong chain
-            // Just wait a bit for the tx to propagate
             await new Promise((r) => setTimeout(r, 5000));
           }
         }
@@ -295,7 +266,6 @@ export function useBaseCrossChainContribute() {
         setStep('switching_chain');
         if (switchChainAsync) {
           await switchChainAsync({ chainId: gravityChain.id });
-          // Small delay for chain switch to settle
           await new Promise((r) => setTimeout(r, 2000));
         }
 
