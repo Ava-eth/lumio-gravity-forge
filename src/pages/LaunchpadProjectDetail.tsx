@@ -50,6 +50,7 @@ import { useLaunchpadProject, useUserLaunchpadContributions } from "@/hooks/useL
 import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
 import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { useUsdtContribute, type UsdtContributeStep } from "@/hooks/useUsdtContribute";
 import { formatDistanceToNow, format } from "date-fns";
@@ -586,17 +587,23 @@ const LaunchpadProjectDetail = () => {
                   <CardContent>
                     <div className="mb-4">
                       <div className="flex justify-between mb-2">
-                        <span className="text-2xl font-bold">
-                          {formatValue(effectiveRaised)} G
-                        </span>
-                        <span className="text-muted-foreground">
-                          / {formatValue(project.hard_cap)} G
-                        </span>
+                        <div>
+                          <span className="text-2xl font-bold">
+                            {formatValue(effectiveRaised)} G
+                          </span>
+                          <UsdEquivalent amount={effectiveRaised} tokenPriceUsd={gPrice} size="xs" className="ml-2" />
+                        </div>
+                        <div className="text-right">
+                          <span className="text-muted-foreground">
+                            / {formatValue(project.hard_cap)} G
+                          </span>
+                          <UsdEquivalent amount={project.hard_cap} tokenPriceUsd={gPrice} size="xs" className="ml-1" />
+                        </div>
                       </div>
                       <Progress value={effectiveProgress} className="h-3" />
                       <div className="flex justify-between mt-2 text-sm text-muted-foreground">
                         <span>{effectiveProgress.toFixed(1)}% raised</span>
-                        <span>Soft: {formatValue(project.soft_cap)} G</span>
+                        <span>Soft: {formatValue(project.soft_cap)} G <UsdEquivalent amount={project.soft_cap} tokenPriceUsd={gPrice} size="xs" /></span>
                       </div>
                     </div>
                     
@@ -614,6 +621,7 @@ const LaunchpadProjectDetail = () => {
                           <InfoTip>Price per token during this presale phase. May differ from the listing price.</InfoTip>
                         </p>
                         <p className="text-lg font-semibold">{project.token_price} G</p>
+                        <UsdEquivalent amount={project.token_price} tokenPriceUsd={gPrice} size="xs" />
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
@@ -1168,9 +1176,12 @@ const LaunchpadProjectDetail = () => {
                             disabled={isContributing || usdtContribute.isActive} />
 
                           {contributionAmount && (
-                            <p className="text-sm text-muted-foreground">
-                              You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
-                            </p>
+                            <div className="space-y-0.5">
+                              <p className="text-sm text-muted-foreground">
+                                You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
+                              </p>
+                              <UsdEquivalent amount={contributionAmount} tokenPriceUsd={gPrice} size="xs" />
+                            </div>
                           )}
 
                           {/* USDT Quote Preview */}
