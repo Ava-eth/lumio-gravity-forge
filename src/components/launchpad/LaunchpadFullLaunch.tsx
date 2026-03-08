@@ -144,6 +144,8 @@ const LaunchpadFullLaunch = () => {
     github: "",
     tokenLogo: "",
     tokenBanner: "",
+    creatorName: "",
+    creatorAvatar: "",
   });
 
   const queryClient = useQueryClient();
