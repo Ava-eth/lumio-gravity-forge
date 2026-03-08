@@ -69,6 +69,7 @@ function TokenImg({ src, alt, fallback, size = 'w-6 h-6' }: { src?: string; alt:
     </div>
   );
 }
+const SLIPPAGE_OPTIONS = [
   { label: '0.5%', value: 0.005 },
   { label: '1%', value: 0.01 },
   { label: '3%', value: 0.03 },
