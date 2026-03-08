@@ -74,9 +74,15 @@ export function NetworkSwitcher() {
                     src={displayLogo}
                     alt={displayLabel || ''}
                     className="h-6 w-6 rounded-full"
+                    onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden'); }}
                   />
-                ) : (
+                ) : null}
+                {!displayLogo ? (
                   <AlertCircle className="h-6 w-6 text-yellow-500" />
+                ) : (
+                  <div className="hidden h-6 w-6 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-foreground">
+                    {(displayLabel || '??').slice(0, 2).toUpperCase()}
+                  </div>
                 )}
                 <ChevronDown className="h-3 w-3 text-muted-foreground" />
               </Button>
@@ -115,7 +121,7 @@ export function NetworkSwitcher() {
                 onClick={() => { switchChain?.({ chainId: id }); setOpen(false); }}
                 className="flex items-center gap-2 cursor-pointer w-full px-2.5 py-2 rounded-lg text-sm hover:bg-muted/80 transition-colors"
               >
-                <img src={logo} alt={label} className="h-5 w-5 rounded-full" />
+                <img src={logo} alt={label} className="h-5 w-5 rounded-full" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                 <span className={chain?.id === id ? 'font-semibold text-foreground' : ''}>
                   {label}
                 </span>
@@ -177,13 +183,7 @@ function BridgeChainList({
               currentChainId === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/80'
             )}
           >
-            {c.logoURI ? (
-              <img src={c.logoURI} alt={c.name} className="h-5 w-5 rounded-full" />
-            ) : (
-              <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold">
-                {c.coin.slice(0, 2)}
-              </div>
-            )}
+            <ChainIcon logoURI={c.logoURI} name={c.name} coin={c.coin} size="h-5 w-5" />
             <span className="font-medium">{c.name}</span>
             <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
             {currentChainId === c.id && (
