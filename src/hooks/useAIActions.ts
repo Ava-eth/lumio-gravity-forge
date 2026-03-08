@@ -55,6 +55,8 @@ export type AIActionType =
   | 'create_token'
   | 'create_presale'
   | 'contribute_presale'
+  | 'claim_tokens'
+  | 'request_refund'
   // DegenSwap (write — wallet popup required)
   | 'swap_tokens'
   | 'add_liquidity'
