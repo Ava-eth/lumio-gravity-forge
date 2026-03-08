@@ -142,14 +142,16 @@ export function useLaunchpadProjects(options: UseLaunchpadProjectsOptions = {}) 
         throw error;
       }
 
-      // Add computed progress percentage and normalize status
-      return (data || []).map(project => ({
-        ...project,
-        status: normalizeProjectStatus(project),
-        progress_percent: project.hard_cap > 0 
-          ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
-          : 0
-      })) as LaunchpadProject[];
+      // Filter out hidden projects and add computed fields
+      return (data || [])
+        .filter(project => !(project as any).is_hidden)
+        .map(project => ({
+          ...project,
+          status: normalizeProjectStatus(project),
+          progress_percent: project.hard_cap > 0 
+            ? Math.min((project.raised_amount / project.hard_cap) * 100, 100)
+            : 0
+        })) as LaunchpadProject[];
     },
     enabled,
     staleTime: 30000, // Cache for 30 seconds
