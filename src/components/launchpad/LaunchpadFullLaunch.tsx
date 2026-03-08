@@ -780,10 +780,11 @@ const LaunchpadFullLaunch = () => {
                   value={config.tokenPrice}
                   onChange={(e) => updateConfig("tokenPrice", e.target.value)}
                 />
+                <UsdEquivalent amount={config.tokenPrice} tokenPriceUsd={gPrice} size="xs" />
               </div>
               {config.autoListEnabled && (
                 <div className="space-y-2">
-                  <Label>Listing Price (G)</Label>
+                <Label>Listing Price (G)</Label>
                   <Input
                     type="number"
                     step="0.0001"
@@ -791,6 +792,7 @@ const LaunchpadFullLaunch = () => {
                     value={config.listingPrice}
                     onChange={(e) => updateConfig("listingPrice", e.target.value)}
                   />
+                  <UsdEquivalent amount={config.listingPrice} tokenPriceUsd={gPrice} size="xs" />
                   <p className="text-xs text-muted-foreground">
                     {((Number(config.listingPrice) / Number(config.tokenPrice) - 1) * 100).toFixed(0)}% above presale
                   </p>
@@ -807,6 +809,7 @@ const LaunchpadFullLaunch = () => {
                   value={config.softCap}
                   onChange={(e) => updateConfig("softCap", e.target.value)}
                 />
+                <UsdEquivalent amount={config.softCap} tokenPriceUsd={gPrice} size="xs" />
               </div>
               <div className="space-y-2">
                 <Label>Hard Cap (G) *</Label>
@@ -816,6 +819,7 @@ const LaunchpadFullLaunch = () => {
                   value={config.hardCap}
                   onChange={(e) => updateConfig("hardCap", e.target.value)}
                 />
+                <UsdEquivalent amount={config.hardCap} tokenPriceUsd={gPrice} size="xs" />
               </div>
             </div>
 
@@ -829,6 +833,7 @@ const LaunchpadFullLaunch = () => {
                   value={config.minContribution}
                   onChange={(e) => updateConfig("minContribution", e.target.value)}
                 />
+                <UsdEquivalent amount={config.minContribution} tokenPriceUsd={gPrice} size="xs" />
               </div>
               <div className="space-y-2">
                 <Label>Max Contribution (G)</Label>
@@ -839,6 +844,7 @@ const LaunchpadFullLaunch = () => {
                   value={config.maxContribution}
                   onChange={(e) => updateConfig("maxContribution", e.target.value)}
                 />
+                <UsdEquivalent amount={config.maxContribution} tokenPriceUsd={gPrice} size="xs" />
               </div>
             </div>
 
@@ -862,6 +868,7 @@ const LaunchpadFullLaunch = () => {
                       value={config.listingPrice}
                       onChange={(e) => updateConfig("listingPrice", e.target.value)}
                     />
+                    <UsdEquivalent amount={config.listingPrice} tokenPriceUsd={gPrice} size="xs" />
                     <p className="text-xs text-muted-foreground">Starting price in the swap engine</p>
                   </div>
                   <div className="space-y-2">
