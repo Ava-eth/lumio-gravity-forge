@@ -264,6 +264,8 @@ export function LaunchpadVerificationManager() {
         return <Badge className="bg-gray-500/20 text-gray-400">Ended</Badge>;
       case 'cancelled':
         return <Badge className="bg-red-500/20 text-red-400">Cancelled</Badge>;
+      case 'hidden':
+        return <Badge className="bg-red-500/20 text-red-400">🚫 Hidden</Badge>;
       default:
         return <Badge className="bg-yellow-500/20 text-yellow-400">{status}</Badge>;
     }
