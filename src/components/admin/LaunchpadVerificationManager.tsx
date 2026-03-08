@@ -345,6 +345,7 @@ export function LaunchpadVerificationManager() {
                   <TableHead>Creator</TableHead>
                   <TableHead>Mode</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Visibility</TableHead>
                   <TableHead>Raised</TableHead>
                   <TableHead>Chain ID</TableHead>
                   <TableHead>Verification</TableHead>
@@ -422,6 +423,26 @@ export function LaunchpadVerificationManager() {
                       )}
                     </TableCell>
                     <TableCell>
+                      {project.is_hidden ? (
+                        <div>
+                          <Badge className="bg-red-500/20 text-red-400">
+                            <EyeOff className="h-3 w-3 mr-1" />
+                            Hidden
+                          </Badge>
+                          {project.hide_reason && (
+                            <p className="text-xs text-muted-foreground mt-1 max-w-[120px] truncate" title={project.hide_reason}>
+                              {project.hide_reason}
+                            </p>
+                          )}
+                        </div>
+                      ) : (
+                        <Badge className="bg-green-500/20 text-green-400">
+                          <Eye className="h-3 w-3 mr-1" />
+                          Visible
+                        </Badge>
+                      )}
+                    </TableCell>
+                    <TableCell>
                       <div className="flex items-center gap-2">
                         <Button
                           size="sm"
@@ -446,6 +467,30 @@ export function LaunchpadVerificationManager() {
                           onClick={() => toggleFeatured(project)}
                         >
                           {project.is_featured ? 'Unfeature' : 'Feature'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant={project.is_hidden ? "default" : "destructive"}
+                          onClick={() => {
+                            if (project.is_hidden) {
+                              toggleHideProject(project);
+                            } else {
+                              setHideDialogProject(project);
+                              setHideReason('');
+                            }
+                          }}
+                        >
+                          {project.is_hidden ? (
+                            <>
+                              <Eye className="h-4 w-4 mr-1" />
+                              Unhide
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff className="h-4 w-4 mr-1" />
+                              Hide
+                            </>
+                          )}
                         </Button>
                         <Button
                           size="sm"
