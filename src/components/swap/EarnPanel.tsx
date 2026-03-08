@@ -1,157 +1,153 @@
 /**
- * EarnPanel — Lumio Earn (Uniswap-style)
+ * EarnPanel — Lumio Earn (Live DeFiLlama Data)
  *
- * - Rewards earned banner with collect button
- * - Your positions section with filters
- * - Pools with rewards sidebar
- * - Top pools by TVL sidebar
+ * Uniswap-style layout:
+ * - Rewards earned banner with collect
+ * - Your positions with filters
+ * - Sidebar: Pools with rewards + Top pools by TVL
+ * - All data from DeFiLlama yields API via edge function
  */
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useAccount } from 'wagmi';
-import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import {
   ArrowRight,
   ChevronDown,
+  ExternalLink,
   Info,
   Layers,
+  Loader2,
   Plus,
-  Search,
+  RefreshCw,
   Sparkles,
   TrendingUp,
-  Wallet,
 } from 'lucide-react';
+import { useYieldPools, type YieldPool, type YieldSidebarPool } from '@/hooks/useYieldPools';
 
-// ── Types ─────────────────────────────────────────────────────────
+// ── Chain metadata ────────────────────────────────────────────────
 
-interface Pool {
-  id: string;
-  token0: { symbol: string; logo: string };
-  token1: { symbol: string; logo: string };
-  version: string;
-  fee: string;
-  apr: number;
-  aprChange?: number;
-  tvl: number;
-  hasRewards?: boolean;
-}
-
-// ── Mock Data ─────────────────────────────────────────────────────
-
-const REWARDED_POOLS: Pool[] = [
-  {
-    id: 'usdc-usdt-v4',
-    token0: { symbol: 'USDC', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png' },
-    token1: { symbol: 'USDT', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png' },
-    version: 'v4',
-    fee: '0.0008%',
-    apr: 0.42,
-    aprChange: 3.32,
-    tvl: 12_400_000,
-    hasRewards: true,
-  },
-  {
-    id: 'usde-usdt-v4',
-    token0: { symbol: 'G', logo: 'https://assets.gravity.xyz/token_logo.png' },
-    token1: { symbol: 'USDT', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xdAC17F958D2ee523a2206206994597C13D831ec7/logo.png' },
-    version: 'v4',
-    fee: '0.0045%',
-    apr: 0.79,
-    aprChange: 2.82,
-    tvl: 8_200_000,
-    hasRewards: true,
-  },
-];
-
-const TOP_TVL_POOLS: Pool[] = [
-  {
-    id: 'lumi-eth-v2',
-    token0: { symbol: 'LUMI', logo: '/lumio-logo.png' },
-    token1: { symbol: 'ETH', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png' },
-    version: 'v2',
-    fee: '0.3%',
-    apr: 0.01,
-    tvl: 45_600_000,
-  },
-  {
-    id: 'usdc-eth-v3',
-    token0: { symbol: 'USDC', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png' },
-    token1: { symbol: 'ETH', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png' },
-    version: 'v3',
-    fee: '0.05%',
-    apr: 29.01,
-    tvl: 38_900_000,
-  },
-  {
-    id: 'g-usdc-v3',
-    token0: { symbol: 'G', logo: 'https://assets.gravity.xyz/token_logo.png' },
-    token1: { symbol: 'USDC', logo: 'https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png' },
-    version: 'v4',
-    fee: '0.01%',
-    apr: 14.56,
-    tvl: 22_100_000,
-  },
-];
+const CHAIN_META: Record<string, { color: string; abbr: string }> = {
+  Base: { color: 'bg-blue-500', abbr: 'BA' },
+  Avalanche: { color: 'bg-red-500', abbr: 'AV' },
+  Arbitrum: { color: 'bg-sky-500', abbr: 'AR' },
+};
 
 // ── Helpers ───────────────────────────────────────────────────────
 
-function TokenIcon({ src, alt, size = 'w-8 h-8' }: { src: string; alt: string; size?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (src && !failed) {
-    return <img src={src} alt={alt} className={cn(size, 'rounded-full object-cover')} onError={() => setFailed(true)} />;
-  }
-  return (
-    <div className={cn(size, 'rounded-full bg-muted flex items-center justify-center text-[10px] font-bold text-foreground border border-border/30')}>
-      {alt.slice(0, 2).toUpperCase()}
-    </div>
-  );
-}
-
-function PairLogos({ token0, token1, size = 'w-8 h-8' }: { token0: { symbol: string; logo: string }; token1: { symbol: string; logo: string }; size?: string }) {
-  return (
-    <div className="relative flex items-center">
-      <TokenIcon src={token0.logo} alt={token0.symbol} size={size} />
-      <div className="-ml-2.5">
-        <TokenIcon src={token1.logo} alt={token1.symbol} size={size} />
-      </div>
-    </div>
-  );
-}
-
 function formatTvl(v: number) {
-  if (v >= 1e9) return `$${(v / 1e9).toFixed(1)}B`;
-  if (v >= 1e6) return `$${(v / 1e6).toFixed(1)}M`;
+  if (v >= 1e9) return `$${(v / 1e9).toFixed(2)}B`;
+  if (v >= 1e6) return `$${(v / 1e6).toFixed(2)}M`;
   if (v >= 1e3) return `$${(v / 1e3).toFixed(0)}K`;
   return `$${v.toFixed(0)}`;
 }
 
-// ── PoolRow (compact for sidebar lists) ───────────────────────────
-
-function PoolRow({ pool }: { pool: Pool }) {
+function ChainDot({ chain }: { chain: string }) {
+  const meta = CHAIN_META[chain];
   return (
-    <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border border-border/30 bg-card hover:bg-muted/30 transition-colors cursor-pointer group">
+    <span
+      className={cn('inline-block w-2 h-2 rounded-full shrink-0', meta?.color || 'bg-muted-foreground')}
+      title={chain}
+    />
+  );
+}
+
+function TokenPairDisplay({ tokens, pair }: { tokens: string[]; pair: string }) {
+  if (tokens.length >= 2) {
+    return (
+      <div className="flex items-center gap-1">
+        <div className="flex -space-x-1.5">
+          {tokens.slice(0, 2).map((t, i) => (
+            <div
+              key={i}
+              className="w-6 h-6 rounded-full bg-muted border-2 border-card flex items-center justify-center text-[8px] font-bold text-foreground"
+            >
+              {t.slice(0, 2).toUpperCase()}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-foreground">
+      {pair.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
+// ── Pool Table Row ────────────────────────────────────────────────
+
+function PoolTableRow({ pool }: { pool: YieldPool }) {
+  return (
+    <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl border border-border/20 bg-card hover:bg-muted/20 transition-colors cursor-pointer group">
+      <TokenPairDisplay tokens={pool.tokens} pair={pool.pair} />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-1.5">
+          <span className="text-sm font-semibold text-foreground truncate">{pool.pair}</span>
+          <ChainDot chain={pool.chain} />
+        </div>
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">{pool.protocol}</span>
+          {pool.poolMeta && (
+            <span className="text-[10px] text-muted-foreground">{pool.poolMeta}</span>
+          )}
+          {pool.stablecoin && (
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">Stable</span>
+          )}
+        </div>
+      </div>
+      <div className="text-right shrink-0">
+        <p className="text-sm font-bold text-foreground">{pool.apy.toFixed(2)}%</p>
+        <p className="text-[10px] text-muted-foreground">APY</p>
+      </div>
+      <div className="text-right shrink-0 hidden sm:block">
+        <p className="text-xs font-medium text-foreground">{formatTvl(pool.tvl)}</p>
+        <p className="text-[10px] text-muted-foreground">TVL</p>
+      </div>
+    </div>
+  );
+}
+
+// ── Sidebar Pool Row ──────────────────────────────────────────────
+
+function SidebarPoolRow({ pool, showReward }: { pool: YieldSidebarPool; showReward?: boolean }) {
+  return (
+    <div className="flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl border border-border/30 bg-card hover:bg-muted/30 transition-colors cursor-pointer">
       <div className="flex items-center gap-3 min-w-0">
-        <PairLogos token0={pool.token0} token1={pool.token1} size="w-7 h-7" />
+        <TokenPairDisplay tokens={pool.tokens} pair={pool.pair} />
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-foreground truncate">
-            {pool.token0.symbol} / {pool.token1.symbol}
-          </p>
+          <p className="text-sm font-semibold text-foreground truncate">{pool.pair}</p>
           <div className="flex items-center gap-1.5 mt-0.5">
-            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">{pool.version}</span>
-            <span className="text-[10px] text-muted-foreground">{pool.fee}</span>
+            <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">{pool.protocol}</span>
+            <ChainDot chain={pool.chain} />
+            <span className="text-[10px] text-muted-foreground">{pool.chain}</span>
           </div>
         </div>
       </div>
       <div className="text-right shrink-0">
-        <p className="text-sm font-semibold text-foreground">{pool.apr.toFixed(2)}% <span className="text-[10px] font-normal text-muted-foreground">APR</span></p>
-        {pool.aprChange !== undefined && (
-          <p className={cn('text-[11px] font-medium', pool.aprChange >= 0 ? 'text-primary' : 'text-destructive')}>
-            {pool.aprChange >= 0 ? '+' : ''}{pool.aprChange.toFixed(2)}%
+        <p className="text-sm font-semibold text-foreground">
+          {pool.apy.toFixed(2)}% <span className="text-[10px] font-normal text-muted-foreground">APR</span>
+        </p>
+        {showReward && pool.apyReward && pool.apyReward > 0 && (
+          <p className="text-[11px] font-medium text-primary">
+            +{pool.apyReward.toFixed(2)}% rewards
           </p>
         )}
       </div>
+    </div>
+  );
+}
+
+// ── Stats Card ────────────────────────────────────────────────────
+
+function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
+  return (
+    <div>
+      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{label}</p>
+      <p className="text-lg font-bold text-foreground leading-tight">{value}</p>
+      {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
     </div>
   );
 }
@@ -160,9 +156,24 @@ function PoolRow({ pool }: { pool: Pool }) {
 
 export function EarnPanel() {
   const { isConnected } = useAccount();
+  const [chainFilter, setChainFilter] = useState<string | undefined>();
+  const [category, setCategory] = useState<string>('all');
+  const [sortBy, setSortBy] = useState<'tvl' | 'apy'>('tvl');
+
+  const { data, isLoading, error, refetch } = useYieldPools({
+    chain: chainFilter,
+    category: category === 'all' ? undefined : category,
+    sort: sortBy,
+    limit: 30,
+  });
+
+  const pools = data?.pools || [];
+  const rewardedPools = data?.rewardedPools || [];
+  const topTvlPools = data?.topTvlPools || [];
+  const stats = data?.stats;
 
   return (
-    <div className="w-full max-w-[900px] mx-auto">
+    <div className="w-full max-w-[960px] mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
 
         {/* ── LEFT COLUMN ── */}
@@ -201,11 +212,18 @@ export function EarnPanel() {
             </div>
           </div>
 
+          {/* Live Stats */}
+          {stats && (
+            <div className="grid grid-cols-3 gap-3 px-1">
+              <StatCard label="Total TVL" value={formatTvl(stats.totalTvl)} sub={`${stats.chains.length} chains`} />
+              <StatCard label="Avg APY" value={`${stats.avgApy.toFixed(1)}%`} sub="across pools" />
+              <StatCard label="Pools" value={stats.poolCount.toString()} sub="tracked live" />
+            </div>
+          )}
+
           {/* Your Positions */}
           <div>
             <h2 className="text-lg font-bold text-foreground mb-3">Your positions</h2>
-
-            {/* Position Filters */}
             <div className="flex items-center gap-2 mb-4 flex-wrap">
               <Button
                 size="sm"
@@ -223,7 +241,6 @@ export function EarnPanel() {
               </Button>
             </div>
 
-            {/* Empty State */}
             <div className="rounded-2xl border border-border/30 bg-card p-10 flex flex-col items-center justify-center text-center">
               <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
                 <Layers className="w-6 h-6 text-muted-foreground" />
@@ -238,6 +255,90 @@ export function EarnPanel() {
               </Button>
             </div>
           </div>
+
+          {/* All Pools */}
+          <div>
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-lg font-bold text-foreground">All Pools</h2>
+              <button
+                onClick={() => refetch()}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                title="Refresh"
+              >
+                <RefreshCw className={cn('w-4 h-4', isLoading && 'animate-spin')} />
+              </button>
+            </div>
+
+            {/* Filters */}
+            <div className="flex items-center gap-2 mb-3 flex-wrap">
+              {/* Chain filter */}
+              {[undefined, 'Base', 'Avalanche', 'Arbitrum'].map((c) => (
+                <button
+                  key={c || 'all'}
+                  onClick={() => setChainFilter(c)}
+                  className={cn(
+                    'px-3 py-1.5 rounded-lg text-[11px] font-medium transition-all flex items-center gap-1.5',
+                    chainFilter === c
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted/40 text-muted-foreground hover:bg-muted/60'
+                  )}
+                >
+                  {c && <ChainDot chain={c} />}
+                  {c || 'All Chains'}
+                </button>
+              ))}
+              <div className="flex-1" />
+              {/* Category */}
+              {['all', 'stablecoin', 'bluechip'].map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => setCategory(cat)}
+                  className={cn(
+                    'px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all',
+                    category === cat
+                      ? 'bg-primary/10 text-primary border border-primary/20'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  {cat === 'all' ? 'All' : cat === 'stablecoin' ? 'Stables' : 'Blue Chip'}
+                </button>
+              ))}
+              {/* Sort toggle */}
+              <button
+                onClick={() => setSortBy(sortBy === 'apy' ? 'tvl' : 'apy')}
+                className="px-2.5 py-1.5 rounded-lg text-[11px] text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+              >
+                <TrendingUp className="w-3 h-3" />
+                {sortBy === 'apy' ? 'APY ↓' : 'TVL ↓'}
+              </button>
+            </div>
+
+            {/* Pool list */}
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                <span className="ml-2 text-sm text-muted-foreground">Loading live pool data...</span>
+              </div>
+            ) : error ? (
+              <div className="rounded-2xl border border-destructive/20 bg-destructive/5 p-6 text-center">
+                <p className="text-sm text-destructive font-medium">Failed to load pool data</p>
+                <p className="text-xs text-muted-foreground mt-1">Please try again later</p>
+                <Button variant="outline" size="sm" className="mt-3" onClick={() => refetch()}>
+                  Retry
+                </Button>
+              </div>
+            ) : pools.length === 0 ? (
+              <div className="rounded-2xl border border-border/30 bg-card p-8 text-center">
+                <p className="text-sm text-muted-foreground">No pools found matching your filters</p>
+              </div>
+            ) : (
+              <div className="space-y-1.5">
+                {pools.map((pool) => (
+                  <PoolTableRow key={pool.id} pool={pool} />
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* ── RIGHT COLUMN (Sidebar) ── */}
@@ -246,13 +347,24 @@ export function EarnPanel() {
           {/* Pools with rewards */}
           <div>
             <h3 className="text-base font-bold text-foreground mb-3">Pools with rewards</h3>
-            <div className="space-y-2">
-              {REWARDED_POOLS.map((pool) => (
-                <PoolRow key={pool.id} pool={pool} />
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="space-y-2">
+                {[1, 2].map((i) => (
+                  <div key={i} className="h-16 rounded-xl bg-muted/30 animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {rewardedPools.map((pool) => (
+                  <SidebarPoolRow key={pool.id} pool={pool} showReward />
+                ))}
+                {rewardedPools.length === 0 && (
+                  <p className="text-sm text-muted-foreground py-4 text-center">No reward pools found</p>
+                )}
+              </div>
+            )}
             <button className="mt-3 flex items-center gap-1 text-sm text-primary hover:text-primary/80 font-medium transition-colors group">
-              Explore Gravity pools
+              Explore all reward pools
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </button>
           </div>
@@ -260,11 +372,30 @@ export function EarnPanel() {
           {/* Top pools by TVL */}
           <div>
             <h3 className="text-base font-bold text-foreground mb-3">Top pools by TVL</h3>
-            <div className="space-y-2">
-              {TOP_TVL_POOLS.map((pool) => (
-                <PoolRow key={pool.id} pool={pool} />
-              ))}
-            </div>
+            {isLoading ? (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="h-16 rounded-xl bg-muted/30 animate-pulse" />
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {topTvlPools.map((pool) => (
+                  <SidebarPoolRow key={pool.id} pool={pool} />
+                ))}
+                {topTvlPools.length === 0 && (
+                  <p className="text-sm text-muted-foreground py-4 text-center">No pools found</p>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Powered by */}
+          <div className="flex items-center justify-center gap-1.5 text-[10px] text-muted-foreground pt-2">
+            <span>Data from</span>
+            <span className="font-semibold text-foreground">DeFiLlama</span>
+            <ExternalLink className="w-2.5 h-2.5" />
+            <span>• Updates every 5m</span>
           </div>
         </div>
       </div>
