@@ -88,6 +88,7 @@ const LaunchpadFullLaunch = () => {
   const publicClient = usePublicClient();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { usdPrice: gPrice } = useGTokenPrice();
   const [step, setStep] = useState(1);
   const [deployedProjectId, setDeployedProjectId] = useState<string | null>(null);
   
