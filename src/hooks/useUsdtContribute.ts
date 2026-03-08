@@ -2,11 +2,12 @@
  * useUsdtContribute — One-click USDT→G swap + presale contribution
  *
  * Flow:
- *   1. Get LI.FI quote for USDT → native G on Gravity Chain
- *   2. Approve USDT spend to LI.FI router (if needed)
- *   3. Execute swap via LI.FI
- *   4. Wait for swap tx confirmation
- *   5. Auto-contribute received G to presale
+ *   1. User enters USDT amount to spend
+ *   2. Get LI.FI quote for USDT → native G on Gravity Chain (single direct quote)
+ *   3. Approve USDT spend to LI.FI router (if needed)
+ *   4. Execute swap via LI.FI
+ *   5. Wait for swap tx confirmation
+ *   6. Auto-contribute received G to presale
  */
 
 import { useState, useCallback, useRef } from 'react';
@@ -28,6 +29,8 @@ export interface UsdtQuoteInfo {
   usdtAmount: string;
   /** G amount user will receive from swap (formatted) */
   estimatedG: string;
+  /** Minimum G after slippage */
+  minG: string;
   /** Estimated G contribution after platform fee (formatted) */
   netG: string;
   /** Estimated execution time in seconds */
@@ -52,70 +55,40 @@ export function useUsdtContribute() {
 
   /**
    * Fetch a LI.FI quote for swapping USDT → native G on Gravity
-   * @param gAmount The desired G contribution amount (in ether units, e.g. "100")
+   * @param usdtAmount The USDT amount to spend (e.g. "50")
    */
-  const fetchQuote = useCallback(async (gAmount: string): Promise<UsdtQuoteInfo | null> => {
-    if (!address || !gAmount || parseFloat(gAmount) <= 0) return null;
+  const fetchQuote = useCallback(async (usdtAmount: string): Promise<UsdtQuoteInfo | null> => {
+    if (!address || !usdtAmount || parseFloat(usdtAmount) <= 0) return null;
 
     setStep('quoting');
     setError(null);
 
     try {
-      // We want to receive `gAmount` of native G. Use LI.FI same-chain swap.
-      // LI.FI quote: USDT → native G on Gravity (1625 → 1625)
-      // We need to estimate USDT needed. First get a reverse quote or use a price-based estimate.
-      // LI.FI only supports EXACT_INPUT, so we'll quote a reasonable USDT amount
-      // and let the user see the output.
+      const fromAmountRaw = parseUnits(usdtAmount, USDT_DECIMALS).toString();
 
-      // For same-chain swap, get the G price in USDT terms
-      // Strategy: quote a fixed USDT amount to get the rate, then scale
-      const testAmount = parseUnits('100', USDT_DECIMALS).toString(); // 100 USDT test
-
-      const testQuote = await getBridgeQuote({
+      const quoteResponse = await getBridgeQuote({
         fromChainId: gravityChain.id,
         toChainId: gravityChain.id,
         fromToken: USDT_ADDRESS_GRAVITY,
         toToken: NATIVE_G,
-        fromAmount: testAmount,
+        fromAmount: fromAmountRaw,
         fromAddress: address,
         slippage: 0.01,
       });
 
-      // Calculate rate: how much G per USDT
-      const testGOutput = parseFloat(formatUnits(BigInt(testQuote.estimate.toAmount), 18));
-      const gPerUsdt = testGOutput / 100; // G per 1 USDT
-
-      if (gPerUsdt <= 0) {
-        throw new Error('Could not determine USDT/G exchange rate');
-      }
-
-      // Calculate USDT needed for desired G amount (with 3% buffer for slippage)
-      const desiredG = parseFloat(gAmount);
-      const usdtNeeded = (desiredG / gPerUsdt) * 1.01; // 1% buffer
-      const usdtAmountRaw = parseUnits(usdtNeeded.toFixed(USDT_DECIMALS), USDT_DECIMALS);
-
-      // Now get the actual quote for that USDT amount
-      const actualQuote = await getBridgeQuote({
-        fromChainId: gravityChain.id,
-        toChainId: gravityChain.id,
-        fromToken: USDT_ADDRESS_GRAVITY,
-        toToken: NATIVE_G,
-        fromAmount: usdtAmountRaw.toString(),
-        fromAddress: address,
-        slippage: 0.01,
-      });
-
-      const estimatedG = formatUnits(BigInt(actualQuote.estimate.toAmount), 18);
-      const gasCosts = actualQuote.estimate.gasCosts || [];
+      const estimatedG = formatUnits(BigInt(quoteResponse.estimate.toAmount), 18);
+      const minG = formatUnits(BigInt(quoteResponse.estimate.toAmountMin || quoteResponse.estimate.toAmount), 18);
+      const gasCosts = quoteResponse.estimate.gasCosts || [];
       const totalGasCostUSD = gasCosts.reduce((sum, g) => sum + parseFloat(g.amountUSD || '0'), 0);
 
       const quoteInfo: UsdtQuoteInfo = {
-        usdtAmount: usdtNeeded.toFixed(2),
+        usdtAmount,
         estimatedG: parseFloat(estimatedG).toFixed(4),
+        minG: parseFloat(minG).toFixed(4),
         netG: (parseFloat(estimatedG) * 0.9).toFixed(4), // 10% platform fee
-        executionDuration: actualQuote.estimate.executionDuration,
+        executionDuration: quoteResponse.estimate.executionDuration,
         gasCostUSD: totalGasCostUSD.toFixed(2),
-        raw: actualQuote,
+        raw: quoteResponse,
       };
 
       setQuote(quoteInfo);
@@ -198,16 +171,14 @@ export function useUsdtContribute() {
 
       // Step 3: Contribute to presale with received G
       setStep('contributing');
-      // Use the estimated G amount (minimum to account for slippage)
-      const gToContribute = parseFloat(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount);
-      const gFormatted = formatUnits(BigInt(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount), 18);
+      const gToContribute = BigInt(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount);
 
       const contributeHash = await (writeContractAsync as any)({
         address: LAUNCHPAD_FACTORY_ADDRESS,
         abi: LAUNCHPAD_FACTORY_ABI,
         functionName: 'contribute',
         args: [BigInt(projectId)],
-        value: BigInt(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount),
+        value: gToContribute,
       });
 
       setTxHash(contributeHash);

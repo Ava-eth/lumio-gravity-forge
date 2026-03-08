@@ -1184,31 +1184,36 @@ const LaunchpadProjectDetail = () => {
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">
-                              Amount (G equivalent)
+                              {paymentMethod === 'USDT' ? 'USDT amount to spend' : 'Amount (G)'}
                             </span>
                             <span className="text-muted-foreground">
-                              Min: {project.min_contribution} / Max: {project.max_contribution || "∞"}
+                              {paymentMethod === 'G' ? `Min: ${project.min_contribution} / Max: ${project.max_contribution || "∞"}` : ''}
                             </span>
                           </div>
                           <Input
                             type="number"
-                            placeholder={paymentMethod === 'USDT' ? "G amount (we'll swap USDT→G)" : "Enter amount in G"}
+                            placeholder={paymentMethod === 'USDT' ? "Enter USDT amount" : "Enter amount in G"}
                             value={contributionAmount}
                             onChange={(e) => {
                               setContributionAmount(e.target.value);
                               if (paymentMethod === 'USDT') usdtContribute.reset();
                             }}
-                            min={project.min_contribution}
-                            max={project.max_contribution || undefined}
+                            min={paymentMethod === 'G' ? project.min_contribution : undefined}
+                            max={paymentMethod === 'G' ? (project.max_contribution || undefined) : undefined}
                             disabled={isContributing || usdtContribute.isActive} />
 
-                          {contributionAmount && (
+                          {contributionAmount && paymentMethod === 'G' && (
                             <div className="space-y-0.5">
                               <p className="text-sm text-muted-foreground">
                                 You'll receive ~{formatValue(Number(contributionAmount) / project.token_price)} {project.token_symbol}
                               </p>
                               <UsdEquivalent amount={contributionAmount} tokenPriceUsd={gPrice} size="xs" />
                             </div>
+                          )}
+                          {contributionAmount && paymentMethod === 'USDT' && !usdtContribute.quote && !usdtContribute.isActive && (
+                            <p className="text-xs text-muted-foreground">
+                              Click contribute to get a swap quote and see estimated G received.
+                            </p>
                           )}
 
                           {/* USDT Quote Preview */}
@@ -1217,11 +1222,15 @@ const LaunchpadProjectDetail = () => {
                               <p className="text-sm font-medium">USDT Swap Quote</p>
                               <div className="flex justify-between text-xs text-muted-foreground">
                                 <span>You pay:</span>
-                                <span className="font-semibold text-foreground">~{usdtContribute.quote.usdtAmount} USDT</span>
+                                <span className="font-semibold text-foreground">{usdtContribute.quote.usdtAmount} USDT</span>
                               </div>
                               <div className="flex justify-between text-xs text-muted-foreground">
-                                <span>You receive:</span>
+                                <span>Estimated G received:</span>
                                 <span>~{usdtContribute.quote.estimatedG} G</span>
+                              </div>
+                              <div className="flex justify-between text-xs text-muted-foreground">
+                                <span>Min. G (after slippage):</span>
+                                <span>{usdtContribute.quote.minG} G</span>
                               </div>
                               <div className="flex justify-between text-xs text-muted-foreground">
                                 <span>Gas cost:</span>
