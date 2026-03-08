@@ -69,12 +69,8 @@ export function NetworkSwitcher() {
                     : 'ring-2 ring-yellow-500 hover:ring-yellow-400 animate-pulse'
                 )}
               >
-                {displayLogo ? (
-                  <img
-                    src={displayLogo}
-                    alt={displayLabel || ''}
-                    className="h-6 w-6 rounded-full"
-                  />
+                {isKnown ? (
+                  <ChainIcon logoURI={displayLogo} name={displayLabel || ''} coin={displayLabel || '??'} size="h-6 w-6" />
                 ) : (
                   <AlertCircle className="h-6 w-6 text-yellow-500" />
                 )}
@@ -115,7 +111,7 @@ export function NetworkSwitcher() {
                 onClick={() => { switchChain?.({ chainId: id }); setOpen(false); }}
                 className="flex items-center gap-2 cursor-pointer w-full px-2.5 py-2 rounded-lg text-sm hover:bg-muted/80 transition-colors"
               >
-                <img src={logo} alt={label} className="h-5 w-5 rounded-full" />
+                <img src={logo} alt={label} className="h-5 w-5 rounded-full" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
                 <span className={chain?.id === id ? 'font-semibold text-foreground' : ''}>
                   {label}
                 </span>
@@ -128,6 +124,19 @@ export function NetworkSwitcher() {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Image with text fallback for chain logos */
+function ChainIcon({ logoURI, name, coin, size = 'h-5 w-5' }: { logoURI?: string; name: string; coin: string; size?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (logoURI && !failed) {
+    return <img src={logoURI} alt={name} className={`${size} rounded-full`} onError={() => setFailed(true)} />;
+  }
+  return (
+    <div className={`${size} rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-foreground`}>
+      {(coin || name).slice(0, 2).toUpperCase()}
+    </div>
   );
 }
 
@@ -177,13 +186,7 @@ function BridgeChainList({
               currentChainId === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/80'
             )}
           >
-            {c.logoURI ? (
-              <img src={c.logoURI} alt={c.name} className="h-5 w-5 rounded-full" />
-            ) : (
-              <div className="h-5 w-5 rounded-full bg-muted flex items-center justify-center text-[9px] font-bold">
-                {c.coin.slice(0, 2)}
-              </div>
-            )}
+            <ChainIcon logoURI={c.logoURI} name={c.name} coin={c.coin} size="h-5 w-5" />
             <span className="font-medium">{c.name}</span>
             <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
             {currentChainId === c.id && (
