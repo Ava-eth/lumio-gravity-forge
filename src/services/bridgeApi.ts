@@ -199,50 +199,97 @@ export interface BridgeStatusResponse {
 
 // ── Supported Bridge Chains ───────────────────────────────────────
 
-export const BRIDGE_CHAINS: { id: number; name: string; key: string; coin: string; logoURI: string }[] = [
-  {
-    id: 1625,
-    name: 'Gravity',
-    key: 'gra',
-    coin: 'G',
-    logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/gravity.svg',
-  },
-  {
-    id: 8453,
-    name: 'Base',
-    key: 'bas',
-    coin: 'ETH',
-    logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/base.svg',
-  },
-  {
-    id: 1,
-    name: 'Ethereum',
-    key: 'eth',
-    coin: 'ETH',
-    logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/ethereum.svg',
-  },
-  {
-    id: 42161,
-    name: 'Arbitrum',
-    key: 'arb',
-    coin: 'ETH',
-    logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/arbitrum.svg',
-  },
-  {
-    id: 10,
-    name: 'OP Mainnet',
-    key: 'opt',
-    coin: 'ETH',
-    logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/optimism.svg',
-  },
-  {
-    id: 56,
-    name: 'BSC',
-    key: 'bsc',
-    coin: 'BNB',
-    logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/bsc.svg',
-  },
+/**
+ * Static fallback chains — used while LI.FI /chains API is loading.
+ * Gravity is pinned first so it always appears at the top.
+ */
+export const BRIDGE_CHAINS_FALLBACK: BridgeChainInfo[] = [
+  { id: 1625, name: 'Gravity', coin: 'G', key: 'gra', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/gravity.svg' },
+  { id: 8453, name: 'Base', coin: 'ETH', key: 'bas', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/base.svg' },
+  { id: 1, name: 'Ethereum', coin: 'ETH', key: 'eth', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/ethereum.svg' },
+  { id: 42161, name: 'Arbitrum', coin: 'ETH', key: 'arb', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/arbitrum.svg' },
+  { id: 10, name: 'OP Mainnet', coin: 'ETH', key: 'opt', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/optimism.svg' },
+  { id: 56, name: 'BSC', coin: 'BNB', key: 'bsc', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/bsc.svg' },
+  { id: 137, name: 'Polygon', coin: 'POL', key: 'pol', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/polygon.svg' },
+  { id: 43114, name: 'Avalanche', coin: 'AVAX', key: 'ava', logoURI: 'https://raw.githubusercontent.com/lifinance/types/main/src/assets/icons/chains/avalanche.svg' },
 ];
+
+/** @deprecated Use BRIDGE_CHAINS_FALLBACK or useBridgeChains() hook instead */
+export const BRIDGE_CHAINS = BRIDGE_CHAINS_FALLBACK;
+
+export interface BridgeChainInfo {
+  id: number;
+  name: string;
+  coin: string;
+  key: string;
+  logoURI: string;
+}
+
+// ── Cache for dynamic chains ──────────────────────────────────────
+let _cachedChains: BridgeChainInfo[] | null = null;
+let _chainsFetchPromise: Promise<BridgeChainInfo[]> | null = null;
+
+/**
+ * Fetch all supported chains from LI.FI API.
+ * Results are cached for the session lifetime.
+ * Gravity is always pinned to the top of the list.
+ */
+export async function fetchBridgeChains(): Promise<BridgeChainInfo[]> {
+  if (_cachedChains) return _cachedChains;
+  if (_chainsFetchPromise) return _chainsFetchPromise;
+
+  _chainsFetchPromise = (async () => {
+    try {
+      const data = await lifiGet<{ chains: Array<{
+        id: number;
+        name: string;
+        key: string;
+        coin: string;
+        logoURI?: string;
+        chainType?: string;
+        nativeToken?: { symbol: string };
+      }> }>('/chains', { chainTypes: 'EVM' });
+
+      const chains: BridgeChainInfo[] = data.chains
+        .filter((c) => c.chainType === 'EVM' || !c.chainType) // EVM only
+        .map((c) => ({
+          id: c.id,
+          name: c.name,
+          coin: c.nativeToken?.symbol || c.coin,
+          key: c.key,
+          logoURI: c.logoURI || '',
+        }));
+
+      // Pin Gravity to the top
+      const gravityIdx = chains.findIndex((c) => c.id === 1625);
+      if (gravityIdx > 0) {
+        const [gravity] = chains.splice(gravityIdx, 1);
+        chains.unshift(gravity);
+      } else if (gravityIdx === -1) {
+        // Gravity not in LI.FI response — add manually
+        chains.unshift(BRIDGE_CHAINS_FALLBACK[0]);
+      }
+
+      // Pin Base second
+      const baseIdx = chains.findIndex((c) => c.id === 8453);
+      if (baseIdx > 1) {
+        const [base] = chains.splice(baseIdx, 1);
+        chains.splice(1, 0, base);
+      }
+
+      _cachedChains = chains;
+      return chains;
+    } catch (err) {
+      console.warn('Failed to fetch LI.FI chains, using fallback:', err);
+      _cachedChains = BRIDGE_CHAINS_FALLBACK;
+      return BRIDGE_CHAINS_FALLBACK;
+    } finally {
+      _chainsFetchPromise = null;
+    }
+  })();
+
+  return _chainsFetchPromise;
+}
 
 // ── API Helpers ───────────────────────────────────────────────────
 
@@ -374,17 +421,20 @@ export async function getTokenPrice(chainId: number, tokenAddress: string): Prom
 
 /**
  * Check if a bridge is possible between two chains.
+ * Uses cached chains if available, otherwise falls back to the static list.
  */
 export function isBridgeSupported(fromChainId: number, toChainId: number): boolean {
-  const supportedIds = BRIDGE_CHAINS.map((c) => c.id);
+  const chains = _cachedChains || BRIDGE_CHAINS_FALLBACK;
+  const supportedIds = chains.map((c) => c.id);
   return supportedIds.includes(fromChainId) && supportedIds.includes(toChainId);
 }
 
 /**
  * Get the chain info from our supported list.
  */
-export function getBridgeChain(chainId: number) {
-  return BRIDGE_CHAINS.find((c) => c.id === chainId);
+export function getBridgeChain(chainId: number): BridgeChainInfo | undefined {
+  const chains = _cachedChains || BRIDGE_CHAINS_FALLBACK;
+  return chains.find((c) => c.id === chainId);
 }
 
 /**

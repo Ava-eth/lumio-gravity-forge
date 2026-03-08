@@ -28,10 +28,10 @@ import {
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import {
-  BRIDGE_CHAINS,
   getBridgeChain,
   formatDuration,
   type BridgeToken,
+  type BridgeChainInfo,
 } from '@/services/bridgeApi';
 import {
   useBridgeQuote,
@@ -39,6 +39,7 @@ import {
   useBridgeExecute,
   useBridgeStatus,
 } from '@/hooks/useBridge';
+import { useBridgeChains } from '@/hooks/useBridgeChains';
 
 // ── Constants ─────────────────────────────────────────────────────
 
@@ -58,14 +59,26 @@ function ChainSelector({
   onSelect,
   label,
   excludeChainId,
+  chains,
 }: {
   selectedChainId: number;
   onSelect: (chainId: number) => void;
   label: string;
   excludeChainId?: number;
+  chains: BridgeChainInfo[];
 }) {
   const [open, setOpen] = useState(false);
-  const chain = getBridgeChain(selectedChainId);
+  const [search, setSearch] = useState('');
+  const chain = chains.find((c) => c.id === selectedChainId);
+
+  const filteredChains = useMemo(() => {
+    const available = chains.filter((c) => c.id !== excludeChainId);
+    if (!search) return available;
+    const q = search.toLowerCase();
+    return available.filter(
+      (c) => c.name.toLowerCase().includes(q) || c.coin.toLowerCase().includes(q)
+    );
+  }, [chains, excludeChainId, search]);
 
   return (
     <div className="relative">
@@ -83,26 +96,39 @@ function ChainSelector({
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute top-full mt-1 left-0 z-50 w-52 bg-background border border-border rounded-xl shadow-xl p-1.5">
-            <p className="text-xs text-muted-foreground px-2 py-1">{label}</p>
-            {BRIDGE_CHAINS.filter((c) => c.id !== excludeChainId).map((c) => (
-              <button
-                key={c.id}
-                onClick={() => { onSelect(c.id); setOpen(false); }}
-                className={cn(
-                  'flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm transition-all',
-                  c.id === selectedChainId
-                    ? 'bg-lumio-primary/10 text-lumio-primary'
-                    : 'hover:bg-muted/80'
-                )}
-              >
-                {c.logoURI && (
-                  <img src={c.logoURI} alt={c.name} className="w-5 h-5 rounded-full" />
-                )}
-                <span className="font-medium">{c.name}</span>
-                <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
-              </button>
-            ))}
+          <div className="absolute top-full mt-1 left-0 z-50 w-60 bg-background border border-border rounded-xl shadow-xl overflow-hidden">
+            <div className="p-2">
+              <Input
+                placeholder="Search chains..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-8 text-xs"
+                autoFocus
+              />
+            </div>
+            <div className="max-h-64 overflow-y-auto px-1 pb-1">
+              {filteredChains.map((c) => (
+                <button
+                  key={c.id}
+                  onClick={() => { onSelect(c.id); setOpen(false); setSearch(''); }}
+                  className={cn(
+                    'flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm transition-all',
+                    c.id === selectedChainId
+                      ? 'bg-lumio-primary/10 text-lumio-primary'
+                      : 'hover:bg-muted/80'
+                  )}
+                >
+                  {c.logoURI && (
+                    <img src={c.logoURI} alt={c.name} className="w-5 h-5 rounded-full" />
+                  )}
+                  <span className="font-medium">{c.name}</span>
+                  <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
+                </button>
+              ))}
+              {filteredChains.length === 0 && (
+                <p className="text-xs text-muted-foreground text-center py-3">No chains found</p>
+              )}
+            </div>
           </div>
         </>
       )}
@@ -235,6 +261,7 @@ export function BridgePanel() {
   const { address, chainId: connectedChainId } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { toast } = useToast();
+  const { chains: bridgeChains } = useBridgeChains();
 
   // ── State ───────────────────────────────────────────────────────
   const [fromChainId, setFromChainId] = useState(1625);
@@ -501,6 +528,7 @@ export function BridgePanel() {
             onSelect={handleFromChainChange}
             label="Source chain"
             excludeChainId={toChainId}
+            chains={bridgeChains}
           />
         </div>
         <div className="flex items-center gap-3">
@@ -558,6 +586,7 @@ export function BridgePanel() {
             onSelect={handleToChainChange}
             label="Destination chain"
             excludeChainId={fromChainId}
+            chains={bridgeChains}
           />
         </div>
         <div className="flex items-center gap-3">
