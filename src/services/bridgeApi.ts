@@ -421,17 +421,20 @@ export async function getTokenPrice(chainId: number, tokenAddress: string): Prom
 
 /**
  * Check if a bridge is possible between two chains.
+ * Uses cached chains if available, otherwise falls back to the static list.
  */
 export function isBridgeSupported(fromChainId: number, toChainId: number): boolean {
-  const supportedIds = BRIDGE_CHAINS.map((c) => c.id);
+  const chains = _cachedChains || BRIDGE_CHAINS_FALLBACK;
+  const supportedIds = chains.map((c) => c.id);
   return supportedIds.includes(fromChainId) && supportedIds.includes(toChainId);
 }
 
 /**
  * Get the chain info from our supported list.
  */
-export function getBridgeChain(chainId: number) {
-  return BRIDGE_CHAINS.find((c) => c.id === chainId);
+export function getBridgeChain(chainId: number): BridgeChainInfo | undefined {
+  const chains = _cachedChains || BRIDGE_CHAINS_FALLBACK;
+  return chains.find((c) => c.id === chainId);
 }
 
 /**
