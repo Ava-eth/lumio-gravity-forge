@@ -485,53 +485,60 @@ export function BridgePanel() {
 
   // ── Normal Form View ────────────────────────────────────────────
   return (
-    <div className="space-y-1">
-      {/* Mode indicator + Slippage */}
-      <div className="flex items-center justify-between mb-2">
+    <div className="space-y-3">
+      {/* ── Settings Bar ───────────────────────────────────────── */}
+      <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <Badge variant={isSameChain ? 'secondary' : 'default'} className="text-[10px] px-2 py-0.5">
+          <Badge variant={isSameChain ? 'secondary' : 'default'} className="text-[10px] px-2.5 py-0.5 font-semibold">
             {actionLabel}
           </Badge>
-          <span className="text-xs font-medium text-muted-foreground">
-            Slippage: {(slippage * 100).toFixed(slippage < 0.01 ? 1 : 0)}%
-          </span>
         </div>
         <button
           onClick={() => setShowSlippage(!showSlippage)}
-          className="p-1 rounded-lg hover:bg-muted/80 transition-colors"
+          className={cn(
+            'flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-medium transition-all',
+            showSlippage
+              ? 'bg-primary/10 text-primary border border-primary/20'
+              : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+          )}
         >
-          <Zap className="w-3.5 h-3.5 text-muted-foreground" />
+          <Zap className="w-3 h-3" />
+          {(slippage * 100).toFixed(slippage < 0.01 ? 1 : 0)}%
         </button>
       </div>
 
+      {/* Slippage settings panel */}
       {showSlippage && (
-        <div className="flex gap-2 mb-3">
-          {SLIPPAGE_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setSlippage(opt.value)}
-              className={cn(
-                'px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
-                slippage === opt.value
-                  ? 'bg-lumio-primary text-white'
-                  : 'bg-muted/60 hover:bg-muted text-foreground'
-              )}
-            >
-              {opt.label}
-            </button>
-          ))}
+        <div className="rounded-xl bg-muted/20 border border-border/30 p-3 space-y-2">
+          <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider">Slippage Tolerance</p>
+          <div className="flex gap-1.5">
+            {SLIPPAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => { setSlippage(opt.value); setShowSlippage(false); }}
+                className={cn(
+                  'flex-1 px-2 py-2 rounded-lg text-xs font-semibold transition-all',
+                  slippage === opt.value
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'bg-muted/50 hover:bg-muted text-foreground border border-border/30'
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
       {/* ── FROM ───────────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-muted/25 p-4 border border-border/20 hover:border-border/40 transition-colors space-y-2">
+      <div className="rounded-2xl bg-muted/20 p-4 border border-border/20 hover:border-border/40 transition-colors space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">From</span>
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">From</span>
           <ChainSelector
             selectedChainId={fromChainId}
             onSelect={handleFromChainChange}
             label="Source chain"
-            excludeChainId={toChainId}
+            excludeChainId={isSameChain ? undefined : toChainId}
             chains={bridgeChains}
           />
         </div>
@@ -539,133 +546,131 @@ export function BridgePanel() {
           <Input
             type="text"
             inputMode="decimal"
-            placeholder="0"
+            placeholder="0.00"
             value={fromAmount}
             onChange={(e) => {
               const v = e.target.value.replace(/[^0-9.]/g, '');
               if (v.split('.').length <= 2) setFromAmount(v);
             }}
-            className="border-0 bg-transparent text-3xl font-semibold p-0 h-auto focus-visible:ring-0 placeholder:text-muted-foreground/30 flex-1 min-w-0"
+            className="border-0 bg-transparent text-2xl font-bold p-0 h-auto focus-visible:ring-0 placeholder:text-muted-foreground/20 flex-1 min-w-0"
           />
           <BridgeTokenSelector chainId={fromChainId} selectedToken={fromToken} onSelect={setFromToken} />
         </div>
-        {fromToken?.address === NATIVE_ADDRESS && nativeBalance && (
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>
-              Balance: {parseFloat(formatUnits(nativeBalance.value, nativeBalance.decimals)).toFixed(4)} {nativeBalance.symbol}
-            </span>
-            <button
-              className="text-lumio-primary hover:underline font-medium"
-              onClick={() => {
-                const bal = formatUnits(nativeBalance.value, nativeBalance.decimals);
-                const maxVal = Math.max(0, parseFloat(bal) - 0.01);
-                setFromAmount(maxVal > 0 ? maxVal.toFixed(6) : '');
-              }}
-            >
-              MAX
-            </button>
-          </div>
-        )}
-        {quote?.estimate?.fromAmountUSD && fromAmount && (
-          <p className="text-xs text-muted-foreground">~${parseFloat(quote.estimate.fromAmountUSD).toFixed(2)}</p>
-        )}
+        <div className="flex items-center justify-between">
+          {quote?.estimate?.fromAmountUSD && fromAmount ? (
+            <p className="text-[11px] text-muted-foreground">≈ ${parseFloat(quote.estimate.fromAmountUSD).toFixed(2)}</p>
+          ) : <span />}
+          {fromToken?.address === NATIVE_ADDRESS && nativeBalance ? (
+            <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
+              <span>{parseFloat(formatUnits(nativeBalance.value, nativeBalance.decimals)).toFixed(4)} {nativeBalance.symbol}</span>
+              <button
+                className="text-primary hover:text-primary/80 font-semibold transition-colors"
+                onClick={() => {
+                  const bal = formatUnits(nativeBalance.value, nativeBalance.decimals);
+                  const maxVal = Math.max(0, parseFloat(bal) - 0.01);
+                  setFromAmount(maxVal > 0 ? maxVal.toFixed(6) : '');
+                }}
+              >
+                MAX
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
 
-      {/* ── Swap Chains ────────────────────────────────────────── */}
-      <div className="flex justify-center -my-3 relative z-10">
+      {/* ── Swap Chains Button ─────────────────────────────────── */}
+      <div className="flex justify-center -my-5 relative z-10">
         <button
           onClick={handleSwapChains}
-          className="h-9 w-9 rounded-xl bg-card border-[3px] border-background hover:border-lumio-primary/30 transition-all duration-200 flex items-center justify-center shadow-sm"
+          className="h-10 w-10 rounded-xl bg-card border-2 border-border/40 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200 flex items-center justify-center shadow-sm group"
         >
-          <ArrowDown className="h-4 w-4 text-muted-foreground" />
+          <ArrowDown className="h-4 w-4 text-muted-foreground group-hover:text-primary transition-colors" />
         </button>
       </div>
 
       {/* ── TO ─────────────────────────────────────────────────── */}
-      <div className="rounded-2xl bg-muted/25 p-4 border border-border/20 hover:border-border/40 transition-colors space-y-2">
+      <div className="rounded-2xl bg-muted/20 p-4 border border-border/20 hover:border-border/40 transition-colors space-y-3">
         <div className="flex items-center justify-between">
-          <span className="text-xs font-medium text-muted-foreground">To</span>
+          <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">To</span>
           <ChainSelector
             selectedChainId={toChainId}
             onSelect={handleToChainChange}
             label="Destination chain"
-            excludeChainId={fromChainId}
+            excludeChainId={isSameChain ? undefined : fromChainId}
             chains={bridgeChains}
           />
         </div>
         <div className="flex items-center gap-3">
-          <div className="text-3xl font-semibold flex-1 min-w-0 truncate">
+          <div className="text-2xl font-bold flex-1 min-w-0 truncate">
             {isQuoting ? (
-              <span className="flex items-center gap-2 text-muted-foreground/50 text-2xl">
-                <Loader2 className="h-5 w-5 animate-spin" />
-              </span>
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground/40" />
             ) : toAmountDisplay ? (
               <span className="text-foreground">{parseFloat(toAmountDisplay).toFixed(6)}</span>
             ) : (
-              <span className="text-muted-foreground/30">0</span>
+              <span className="text-muted-foreground/20">0.00</span>
             )}
           </div>
           <BridgeTokenSelector chainId={toChainId} selectedToken={toToken} onSelect={setToToken} />
         </div>
         {quote?.estimate?.toAmountUSD && toAmountDisplay && (
-          <p className="text-xs text-muted-foreground">~${parseFloat(quote.estimate.toAmountUSD).toFixed(2)}</p>
+          <p className="text-[11px] text-muted-foreground">≈ ${parseFloat(quote.estimate.toAmountUSD).toFixed(2)}</p>
         )}
       </div>
 
       {/* ── Route Details ──────────────────────────────────────── */}
       {quote && (
-        <div className="rounded-xl bg-muted/15 p-3 space-y-1.5 text-xs mt-2">
-          <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">Route</span>
-            <div className="flex items-center gap-1.5">
-              {quote.toolDetails.logoURI && (
-                <img src={quote.toolDetails.logoURI} alt={quote.toolDetails.name} className="w-4 h-4 rounded-full" />
-              )}
-              <span className="font-medium">{quote.toolDetails.name}</span>
+        <div className="rounded-xl bg-muted/10 border border-border/20 overflow-hidden">
+          <div className="p-3 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Route</span>
+              <div className="flex items-center gap-1.5">
+                {quote.toolDetails.logoURI && (
+                  <img src={quote.toolDetails.logoURI} alt={quote.toolDetails.name} className="w-4 h-4 rounded-full" />
+                )}
+                <span className="font-semibold text-foreground">{quote.toolDetails.name}</span>
+              </div>
             </div>
+
+            {estimatedDuration && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground flex items-center gap-1"><Clock className="w-3 h-3" /> Est. Time</span>
+                <span className="text-foreground">{estimatedDuration}</span>
+              </div>
+            )}
+
+            {totalGasCostUSD && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Gas Cost</span>
+                <span className="text-foreground">{totalGasCostUSD}</span>
+              </div>
+            )}
+
+            {totalFeeCostUSD && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Bridge Fee</span>
+                <span className="text-foreground">{totalFeeCostUSD}</span>
+              </div>
+            )}
+
+            {toAmountMinDisplay && (
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">Min. Received</span>
+                <span className="text-foreground font-medium">{parseFloat(toAmountMinDisplay).toFixed(6)} {toToken?.symbol}</span>
+              </div>
+            )}
           </div>
 
-          {estimatedDuration && (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground flex items-center gap-1">
-                <Clock className="w-3 h-3" /> Est. Time
-              </span>
-              <span>{estimatedDuration}</span>
-            </div>
-          )}
-
-          {totalGasCostUSD && (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Gas Cost</span>
-              <span>{totalGasCostUSD}</span>
-            </div>
-          )}
-
-          {totalFeeCostUSD && (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Bridge Fee</span>
-              <span>{totalFeeCostUSD}</span>
-            </div>
-          )}
-
-          {toAmountMinDisplay && (
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">Min. Received</span>
-              <span>{parseFloat(toAmountMinDisplay).toFixed(6)} {toToken?.symbol}</span>
-            </div>
-          )}
-
           {quote.includedSteps && quote.includedSteps.length > 1 && (
-            <div className="pt-1.5 border-t border-border/30">
-              <p className="text-[10px] text-muted-foreground mb-1">Steps:</p>
+            <div className="px-3 pb-3 pt-1 border-t border-border/20">
+              <p className="text-[10px] text-muted-foreground mb-1.5">Route Steps</p>
               <div className="flex items-center gap-1 flex-wrap">
                 {quote.includedSteps.map((step, i) => (
                   <div key={step.id} className="flex items-center gap-1">
-                    <Badge variant="secondary" className="text-[10px] py-0 px-1.5">
+                    <Badge variant="secondary" className="text-[10px] py-0 px-1.5 font-medium">
                       {step.toolDetails.name}
                     </Badge>
                     {i < quote.includedSteps.length - 1 && (
-                      <ArrowDown className="w-3 h-3 text-muted-foreground rotate-[-90deg]" />
+                      <ArrowDown className="w-2.5 h-2.5 text-muted-foreground rotate-[-90deg]" />
                     )}
                   </div>
                 ))}
@@ -677,13 +682,13 @@ export function BridgePanel() {
 
       {/* ── Errors ─────────────────────────────────────────────── */}
       {quoteError && (
-        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 text-xs mt-1">
+        <div className="flex items-start gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
           <span>{quoteError}</span>
         </div>
       )}
       {txError && (
-        <div className="flex items-start gap-2 p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-600 text-xs mt-1">
+        <div className="flex items-start gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs">
           <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
           <span>{txError.length > 120 ? txError.slice(0, 120) + '...' : txError}</span>
         </div>
@@ -691,12 +696,12 @@ export function BridgePanel() {
 
       {/* ── Action Button ──────────────────────────────────────── */}
       {!address ? (
-        <Button disabled className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button disabled className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           Connect Wallet
         </Button>
       ) : needsChainSwitch ? (
         <Button
-          className="w-full h-14 text-base font-semibold rounded-2xl mt-1 bg-yellow-500 hover:bg-yellow-600 text-white"
+          className="w-full h-12 text-sm font-semibold rounded-xl bg-amber-500 hover:bg-amber-600 text-white"
           size="lg"
           onClick={async () => {
             try { await switchChainAsync({ chainId: fromChainId }); }
@@ -706,27 +711,27 @@ export function BridgePanel() {
           Switch to {getBridgeChain(fromChainId)?.name}
         </Button>
       ) : !fromToken || !toToken ? (
-        <Button disabled className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button disabled className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           Select Tokens
         </Button>
       ) : !fromAmount || parseFloat(fromAmount || '0') <= 0 ? (
-        <Button disabled className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button disabled className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           Enter Amount
         </Button>
       ) : isQuoting ? (
-        <Button disabled className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button disabled className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           <Loader2 className="h-4 w-4 animate-spin mr-2" /> Getting Quote...
         </Button>
       ) : !quote ? (
-        <Button disabled className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button disabled className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           No Route Available
         </Button>
       ) : isSending || isConfirming ? (
-        <Button disabled className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button disabled className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           <Loader2 className="h-4 w-4 animate-spin mr-2" /> {isSending ? 'Confirm in Wallet...' : 'Confirming...'}
         </Button>
       ) : (
-        <Button onClick={handleBridge} className="w-full h-14 text-base font-semibold rounded-2xl mt-1" size="lg">
+        <Button onClick={handleBridge} className="w-full h-12 text-sm font-semibold rounded-xl" size="lg">
           <ArrowRightLeft className="h-4 w-4 mr-2" />
           {isSameChain
             ? `Swap ${fromToken.symbol} → ${toToken.symbol}`
@@ -734,10 +739,15 @@ export function BridgePanel() {
         </Button>
       )}
 
-      {/* LI.FI Attribution */}
-      <p className="text-[10px] text-muted-foreground text-center mt-2 flex items-center justify-center gap-1">
-        <Shield className="w-3 h-3" /> Powered by LI.FI — best rates across {isSameChain ? 'DEXs' : 'bridges & DEXs'}
-      </p>
+      {/* ── Attribution ────────────────────────────────────────── */}
+      <div className="flex items-center justify-center gap-2 pt-1">
+        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted/20 border border-border/20">
+          <Shield className="w-3 h-3 text-primary" />
+          <span className="text-[10px] text-muted-foreground font-medium">
+            Powered by <span className="text-foreground font-semibold">Lumio</span> × <span className="text-foreground font-semibold">LI.FI</span>
+          </span>
+        </div>
+      </div>
     </div>
   );
 }

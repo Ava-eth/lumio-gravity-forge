@@ -418,44 +418,46 @@ export default function Swap() {
   }, [quoteOut, parsedAmountIn, tokenIn, tokenOut]);
 
   // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-  // â"€â"€ Active Tab â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-  const [activeTab, setActiveTab] = useState<'bridge' | 'earn'>('bridge');
+  // â"€â"€ Active Mode â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
+  const [activeMode, setActiveMode] = useState<'swap' | 'bridge' | 'earn'>('bridge');
+
+  const navItems = [
+    { id: 'swap' as const, icon: ArrowDownUp, label: 'Swap', tooltip: 'Token Swap' },
+    { id: 'bridge' as const, icon: ArrowDown, label: 'Bridge', tooltip: 'Cross-Chain Bridge' },
+    { id: 'earn' as const, icon: Droplets, label: 'Earn', tooltip: 'Lumio Earn' },
+  ];
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className="container max-w-[520px] mx-auto px-4 pt-6 pb-20">
-        {/* Tab switcher */}
-        <div className="flex items-center gap-1 p-1 rounded-2xl bg-muted/40 border border-border/30 mb-5">
-          <button
-            onClick={() => setActiveTab('bridge')}
-            className={cn(
-              'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all',
-              activeTab === 'bridge'
-                ? 'bg-primary text-primary-foreground shadow-md'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <Globe className="w-4 h-4" />
-            Bridge
-          </button>
-          <button
-            onClick={() => setActiveTab('earn')}
-            className={cn(
-              'flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-semibold transition-all',
-              activeTab === 'earn'
-                ? 'bg-primary text-primary-foreground shadow-md'
-                : 'text-muted-foreground hover:text-foreground'
-            )}
-          >
-            <Zap className="w-4 h-4" />
-            Lumio Earn
-          </button>
+      <main className="container max-w-[560px] mx-auto px-4 pt-6 pb-20">
+        {/* Icon nav rail */}
+        <div className="flex items-center justify-center gap-1 mb-5">
+          {navItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveMode(item.id)}
+              className={cn(
+                'group relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
+                activeMode === item.id
+                  ? 'bg-primary/10 text-primary border border-primary/20'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
+              )}
+            >
+              <item.icon className={cn(
+                'w-4 h-4 transition-colors',
+                activeMode === item.id ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
+              )} />
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
 
         {/* Content */}
-        {activeTab === 'bridge' ? <BridgePanel /> : <EarnPanel />}
+        {activeMode === 'swap' && <BridgePanel />}
+        {activeMode === 'bridge' && <BridgePanel />}
+        {activeMode === 'earn' && <EarnPanel />}
       </main>
     </div>
   );
