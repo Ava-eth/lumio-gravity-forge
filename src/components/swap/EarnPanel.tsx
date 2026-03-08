@@ -192,7 +192,6 @@ export function EarnPanel() {
                   <div className="flex items-center gap-1.5">
                     <span className="text-2xl font-bold text-foreground">0 $G</span>
                   </div>
-                  <Sparkles className="w-5 h-5 text-primary" />
                 </div>
                 <p className="text-sm text-muted-foreground flex items-center gap-1">
                   Rewards earned in LUMI &amp; $G <Info className="w-3.5 h-3.5 opacity-50" />
