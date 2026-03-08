@@ -528,6 +528,7 @@ export function BridgePanel() {
             onSelect={handleFromChainChange}
             label="Source chain"
             excludeChainId={toChainId}
+            chains={bridgeChains}
           />
         </div>
         <div className="flex items-center gap-3">
@@ -585,6 +586,7 @@ export function BridgePanel() {
             onSelect={handleToChainChange}
             label="Destination chain"
             excludeChainId={fromChainId}
+            chains={bridgeChains}
           />
         </div>
         <div className="flex items-center gap-3">
