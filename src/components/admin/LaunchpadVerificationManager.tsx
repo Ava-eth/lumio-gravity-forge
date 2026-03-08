@@ -157,7 +157,42 @@ export function LaunchpadVerificationManager() {
     }
   };
 
-  // Sync raised amount from on-chain
+  // Hide/unhide project
+  const toggleHideProject = async (project: LaunchpadProject, reason?: string) => {
+    try {
+      const isCurrentlyHidden = !!project.is_hidden;
+      const updateData: any = {
+        is_hidden: !isCurrentlyHidden,
+        hide_reason: !isCurrentlyHidden ? (reason || 'Community violation') : null,
+        hidden_at: !isCurrentlyHidden ? new Date().toISOString() : null,
+        updated_at: new Date().toISOString(),
+      };
+
+      const { error } = await supabase
+        .from('launchpad_projects')
+        .update(updateData)
+        .eq('id', project.id);
+
+      if (error) throw error;
+
+      toast({
+        title: isCurrentlyHidden ? "Project Unhidden" : "Project Hidden",
+        description: `${project.token_name} is ${isCurrentlyHidden ? 'now visible' : 'hidden from public view'}.`,
+      });
+
+      queryClient.invalidateQueries({ queryKey: ['admin-launchpad-projects'] });
+      queryClient.invalidateQueries({ queryKey: ['launchpad'] });
+      setHideDialogProject(null);
+      setHideReason('');
+    } catch (err: any) {
+      toast({
+        title: "Error",
+        description: err.message || "Failed to update hidden status",
+        variant: "destructive",
+      });
+    }
+  };
+
   const syncRaisedAmount = async (project: LaunchpadProject) => {
     if (!publicClient || !project.chain_project_id) {
       toast({
