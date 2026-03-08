@@ -261,6 +261,7 @@ export function BridgePanel() {
   const { address, chainId: connectedChainId } = useAccount();
   const { switchChainAsync } = useSwitchChain();
   const { toast } = useToast();
+  const { chains: bridgeChains } = useBridgeChains();
 
   // ── State ───────────────────────────────────────────────────────
   const [fromChainId, setFromChainId] = useState(1625);
