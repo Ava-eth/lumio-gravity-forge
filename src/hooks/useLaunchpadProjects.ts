@@ -62,6 +62,9 @@ export interface LaunchpadProject {
   is_featured: boolean;
   created_at: string;
   updated_at: string;
+  is_hidden?: boolean;
+  hide_reason?: string | null;
+  hidden_at?: string | null;
   // Computed fields
   progress_percent?: number;
 }
