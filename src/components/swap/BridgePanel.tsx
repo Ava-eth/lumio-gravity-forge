@@ -199,14 +199,7 @@ function BridgeTokenSelector({
       >
         {selectedToken ? (
           <>
-            {selectedToken.logoURI && (
-              <img
-                src={selectedToken.logoURI}
-                alt={selectedToken.symbol}
-                className="w-5 h-5 rounded-full"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-              />
-            )}
+            <TokenImg src={selectedToken.logoURI} alt={selectedToken.symbol} fallback={selectedToken.symbol} size="w-5 h-5" />
             <span>{selectedToken.symbol}</span>
           </>
         ) : (
@@ -245,18 +238,7 @@ function BridgeTokenSelector({
                       selectedToken?.address === token.address ? 'bg-lumio-primary/10' : 'hover:bg-muted/80'
                     )}
                   >
-                    {token.logoURI ? (
-                      <img
-                        src={token.logoURI}
-                        alt={token.symbol}
-                        className="w-6 h-6 rounded-full"
-                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
-                      />
-                    ) : (
-                      <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">
-                        {token.symbol.slice(0, 2)}
-                      </div>
-                    )}
+                    <TokenImg src={token.logoURI} alt={token.symbol} fallback={token.symbol} />
                     <div className="text-left flex-1 min-w-0">
                       <div className="font-medium truncate">{token.symbol}</div>
                       <div className="text-xs text-muted-foreground truncate">{token.name}</div>
