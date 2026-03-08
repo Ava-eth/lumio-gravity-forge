@@ -56,6 +56,8 @@ import { useUsdtContribute, type UsdtContributeStep } from "@/hooks/useUsdtContr
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
 import { parseEther } from "viem";
+import gravityLogo from "@/assets/gravity-logo.png";
+import usdtLogo from "@/assets/usdt-logo.png";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
@@ -1143,14 +1145,14 @@ const LaunchpadProjectDetail = () => {
                             size="sm"
                             className="flex-1"
                             onClick={() => { setPaymentMethod('G'); usdtContribute.reset(); }}>
-                            <Coins className="h-3 w-3 mr-1" /> Pay with G
+                            <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full mr-1" /> Pay with G
                           </Button>
                           <Button
                             variant={paymentMethod === 'USDT' ? 'default' : 'outline'}
                             size="sm"
                             className="flex-1"
                             onClick={() => setPaymentMethod('USDT')}>
-                            💵 Pay with USDT
+                            <img src={usdtLogo} alt="USDT" className="h-4 w-4 rounded-full mr-1" /> Pay with USDT
                           </Button>
                         </div>
 
