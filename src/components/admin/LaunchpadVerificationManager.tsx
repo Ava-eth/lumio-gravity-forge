@@ -8,6 +8,8 @@ import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { 
   CheckCircle, 
   XCircle, 
@@ -19,14 +21,15 @@ import {
   Rocket,
   Users,
   Calendar,
-  RefreshCw
+  RefreshCw,
+  EyeOff,
+  Eye
 } from 'lucide-react';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { usePublicClient } from 'wagmi';
 import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
 import { formatEther } from 'viem';
-
 interface LaunchpadProject {
   id: string;
   token_name: string;
@@ -37,6 +40,9 @@ interface LaunchpadProject {
   mode: string;
   is_verified: boolean;
   is_featured: boolean;
+  is_hidden?: boolean;
+  hide_reason?: string | null;
+  hidden_at?: string | null;
   raised_amount: number;
   hard_cap: number;
   participants_count: number;
