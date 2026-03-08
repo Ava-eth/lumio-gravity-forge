@@ -660,6 +660,47 @@ const LaunchpadFullLaunch = () => {
                 </p>
               </div>
 
+              {/* Creator / Project Name */}
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  Creator / Project Name
+                  {galxeData?.verified && (
+                    <Badge className="bg-purple-500/20 text-purple-400 border-purple-500/30 text-[10px] py-0">
+                      <CircleCheckBig className="h-2.5 w-2.5 mr-0.5" />
+                      Galxe Verified
+                    </Badge>
+                  )}
+                </Label>
+                <Input
+                  placeholder={galxeData?.verified ? "Your project or team name" : "Requires Galxe Passport verification"}
+                  value={config.creatorName}
+                  onChange={(e) => updateConfig("creatorName", e.target.value)}
+                  disabled={!galxeData?.verified}
+                  maxLength={50}
+                />
+                {!galxeData?.verified ? (
+                  <p className="text-xs text-destructive">
+                    Verify your Galxe Passport in Profile → Verification to set a creator name.
+                  </p>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    Displayed publicly as the project creator. You can edit this later.
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label className="flex items-center gap-2">
+                  Creator Avatar URL
+                </Label>
+                <Input
+                  placeholder="https://example.com/avatar.png"
+                  value={config.creatorAvatar}
+                  onChange={(e) => updateConfig("creatorAvatar", e.target.value)}
+                  disabled={!galxeData?.verified}
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label className="flex items-center gap-2">
