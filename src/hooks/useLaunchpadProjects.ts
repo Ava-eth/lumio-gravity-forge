@@ -147,7 +147,7 @@ export function useLaunchpadProjects(options: UseLaunchpadProjectsOptions = {}) 
 
       // Filter out hidden projects and add computed fields
       return (data || [])
-        .filter(project => !(project as any).is_hidden)
+        .filter(project => project.status !== 'hidden')
         .map(project => ({
           ...project,
           status: normalizeProjectStatus(project),
@@ -225,7 +225,7 @@ export function useLaunchpadSpotlight() {
         return null;
       }
 
-      if (!data || (data as any).is_hidden) return null;
+      if (!data || data.status === 'hidden') return null;
 
       return {
         ...data,
@@ -290,7 +290,7 @@ export function useLaunchpadStats() {
         throw error;
       }
 
-      const projects = (data || []).filter(p => !(p as any).is_hidden);
+      const projects = (data || []).filter(p => p.status !== 'hidden');
       
       // Normalize statuses for counting
       const normalized = projects.map(p => normalizeProjectStatus(p));
