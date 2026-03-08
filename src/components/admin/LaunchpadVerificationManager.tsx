@@ -40,9 +40,6 @@ interface LaunchpadProject {
   mode: string;
   is_verified: boolean;
   is_featured: boolean;
-  is_hidden?: boolean;
-  hide_reason?: string | null;
-  hidden_at?: string | null;
   raised_amount: number;
   hard_cap: number;
   participants_count: number;
@@ -50,6 +47,7 @@ interface LaunchpadProject {
   end_time: string | null;
   created_at: string;
   chain_project_id?: number;
+  _previous_status?: string; // stored in token_description prefix when hidden
 }
 
 export function LaunchpadVerificationManager() {
@@ -157,27 +155,38 @@ export function LaunchpadVerificationManager() {
     }
   };
 
-  // Hide/unhide project
+  // Hide/unhide project using status field
   const toggleHideProject = async (project: LaunchpadProject, reason?: string) => {
     try {
-      const isCurrentlyHidden = !!project.is_hidden;
-      const updateData: any = {
-        is_hidden: !isCurrentlyHidden,
-        hide_reason: !isCurrentlyHidden ? (reason || 'Community violation') : null,
-        hidden_at: !isCurrentlyHidden ? new Date().toISOString() : null,
-        updated_at: new Date().toISOString(),
-      };
+      const isCurrentlyHidden = project.status === 'hidden';
+      
+      if (isCurrentlyHidden) {
+        // Unhide: restore to 'pending' (normalizeProjectStatus will handle live/upcoming)
+        const { error } = await supabase
+          .from('launchpad_projects')
+          .update({ 
+            status: 'pending',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', project.id);
 
-      const { error } = await supabase
-        .from('launchpad_projects')
-        .update(updateData)
-        .eq('id', project.id);
+        if (error) throw error;
+      } else {
+        // Hide: set status to 'hidden'
+        const { error } = await supabase
+          .from('launchpad_projects')
+          .update({ 
+            status: 'hidden',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', project.id);
 
-      if (error) throw error;
+        if (error) throw error;
+      }
 
       toast({
         title: isCurrentlyHidden ? "Project Unhidden" : "Project Hidden",
-        description: `${project.token_name} is ${isCurrentlyHidden ? 'now visible' : 'hidden from public view'}.`,
+        description: `${project.token_name} is ${isCurrentlyHidden ? 'now visible' : 'hidden from public view'}. ${!isCurrentlyHidden && reason ? `Reason: ${reason}` : ''}`,
       });
 
       queryClient.invalidateQueries({ queryKey: ['admin-launchpad-projects'] });
@@ -255,6 +264,8 @@ export function LaunchpadVerificationManager() {
         return <Badge className="bg-gray-500/20 text-gray-400">Ended</Badge>;
       case 'cancelled':
         return <Badge className="bg-red-500/20 text-red-400">Cancelled</Badge>;
+      case 'hidden':
+        return <Badge className="bg-red-500/20 text-red-400">🚫 Hidden</Badge>;
       default:
         return <Badge className="bg-yellow-500/20 text-yellow-400">{status}</Badge>;
     }
@@ -329,7 +340,7 @@ export function LaunchpadVerificationManager() {
           <div className="p-4 rounded-lg bg-muted/50">
             <p className="text-sm text-muted-foreground">Hidden</p>
             <p className="text-2xl font-bold text-red-500">
-              {projects.filter(p => p.is_hidden).length}
+              {projects.filter(p => p.status === 'hidden').length}
             </p>
           </div>
         </div>
@@ -430,18 +441,11 @@ export function LaunchpadVerificationManager() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {project.is_hidden ? (
-                        <div>
-                          <Badge className="bg-red-500/20 text-red-400">
-                            <EyeOff className="h-3 w-3 mr-1" />
-                            Hidden
-                          </Badge>
-                          {project.hide_reason && (
-                            <p className="text-xs text-muted-foreground mt-1 max-w-[120px] truncate" title={project.hide_reason}>
-                              {project.hide_reason}
-                            </p>
-                          )}
-                        </div>
+                      {project.status === 'hidden' ? (
+                        <Badge className="bg-red-500/20 text-red-400">
+                          <EyeOff className="h-3 w-3 mr-1" />
+                          Hidden
+                        </Badge>
                       ) : (
                         <Badge className="bg-green-500/20 text-green-400">
                           <Eye className="h-3 w-3 mr-1" />
@@ -477,9 +481,9 @@ export function LaunchpadVerificationManager() {
                         </Button>
                         <Button
                           size="sm"
-                          variant={project.is_hidden ? "default" : "destructive"}
+                          variant={project.status === 'hidden' ? "default" : "destructive"}
                           onClick={() => {
-                            if (project.is_hidden) {
+                            if (project.status === 'hidden') {
                               toggleHideProject(project);
                             } else {
                               setHideDialogProject(project);
@@ -487,7 +491,7 @@ export function LaunchpadVerificationManager() {
                             }
                           }}
                         >
-                          {project.is_hidden ? (
+                          {project.status === 'hidden' ? (
                             <>
                               <Eye className="h-4 w-4 mr-1" />
                               Unhide
