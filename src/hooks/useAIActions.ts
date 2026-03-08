@@ -135,6 +135,8 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   create_token:           { requiresWallet: true, label: 'Create Token', safetyThreshold: 2000 },
   create_presale:         { requiresWallet: true, label: 'Create Presale', safetyThreshold: 4000 },
   contribute_presale:     { requiresWallet: true, label: 'Contribute to Presale', safetyThreshold: 100 },
+  claim_tokens:           { requiresWallet: true, label: 'Claim Presale Tokens' },
+  request_refund:         { requiresWallet: true, label: 'Request Presale Refund' },
   // DegenSwap (write)
   swap_tokens:            { requiresWallet: true, label: 'Swap Tokens', safetyThreshold: 50 },
   add_liquidity:          { requiresWallet: true, label: 'Add Liquidity', safetyThreshold: 100 },
@@ -608,6 +610,24 @@ export function useAIActions() {
             amount: params.amount,
           },
           confirmMessage,
+        };
+
+      case 'claim_tokens':
+        return {
+          hookName: 'launchpad.claimTokens',
+          hookParams: {
+            projectId: params.project_id,
+          },
+          confirmMessage: `Claim your tokens from presale #${params.project_id}`,
+        };
+
+      case 'request_refund':
+        return {
+          hookName: 'launchpad.requestRefund',
+          hookParams: {
+            projectId: params.project_id,
+          },
+          confirmMessage: `Request refund from presale #${params.project_id}`,
         };
 
       // DegenSwap write actions

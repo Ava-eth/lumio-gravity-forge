@@ -1038,6 +1038,18 @@ export default function LumioAI() {
           )) || undefined;
           break;
 
+        case 'launchpad.claimTokens':
+          txHash = (await launchpad.claimTokens(
+            Number(hookParams.projectId),
+          )) || undefined;
+          break;
+
+        case 'launchpad.requestRefund':
+          txHash = (await launchpad.requestRefund(
+            Number(hookParams.projectId),
+          )) || undefined;
+          break;
+
         // DegenSwap
         case 'degenSwap.swap': {
           const direction = hookParams.direction as string || 'buy';
