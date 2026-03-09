@@ -124,7 +124,7 @@ function ChainSelector({
         className="flex items-center gap-2 px-3 py-2 rounded-xl bg-muted/60 hover:bg-muted border border-border/40 hover:border-border transition-all text-sm font-medium"
       >
         {chain ? (
-          <ChainImg src={chain.logoURI} alt={chain.name} fallback={chain.coin} />
+          <ChainImg src={chain.logoURI} alt={chain.name} fallback={chain.coin} chainId={chain.id} />
         ) : null}
         <span>{chain?.name || 'Select Chain'}</span>
         <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
@@ -155,7 +155,7 @@ function ChainSelector({
                       : 'hover:bg-muted/80'
                   )}
                 >
-                  <ChainImg src={c.logoURI} alt={c.name} fallback={c.coin} />
+                  <ChainImg src={c.logoURI} alt={c.name} fallback={c.coin} chainId={c.id} />
                   <span className="font-medium">{c.name}</span>
                   <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
                 </button>
