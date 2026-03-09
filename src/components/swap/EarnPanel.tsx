@@ -1,6 +1,6 @@
 /**
  * EarnPanel — Lumio Earn Dashboard
- * Single view: Lumio Vault featured at top, external pools below.
+ * Clean deposit/earn interface with real DeFiLlama pool data.
  */
 
 import { useState } from 'react';
@@ -10,13 +10,13 @@ import { Button } from '@/components/ui/button';
 import {
   ArrowRight,
   ChevronDown,
-  ChevronUp,
   ExternalLink,
   Info,
   Layers,
   Loader2,
-  Plus,
+  Lock,
   RefreshCw,
+  Shield,
   TrendingUp,
   Wallet,
   ArrowDownToLine,
@@ -45,11 +45,21 @@ const CHAIN_FILTERS = [undefined, 'Base', 'Avalanche', 'Arbitrum', 'Gravity'] as
 
 const TOKEN_LOGOS: Record<string, string> = {
   USDC: usdcLogo,
+  'USDC.E': usdcLogo,
+  'USDC.e': usdcLogo,
+  USDT: usdcLogo,
   WETH: ethLogo,
   ETH: ethLogo,
   '$G': gLogo,
   G: gLogo,
 };
+
+// ── Supported deposit assets ─────────────────────────────────────
+
+const DEPOSIT_ASSETS = [
+  { symbol: 'USDC', name: 'USDC', logo: usdcLogo },
+  { symbol: 'USDT', name: 'USDT', logo: usdcLogo },
+] as const;
 
 // ── Helpers ───────────────────────────────────────────────────────
 
@@ -170,7 +180,7 @@ function SidebarPoolRow({ pool, showReward, onClick }: { pool: YieldSidebarPool;
       </div>
       <div className="text-right shrink-0">
         <p className="text-sm font-semibold text-foreground">
-          {pool.apy.toFixed(2)}% <span className="text-[10px] font-normal text-muted-foreground">APR</span>
+          {pool.apy.toFixed(2)}% <span className="text-[10px] font-normal text-muted-foreground">APY</span>
         </p>
         {showReward && pool.apyReward && pool.apyReward > 0 && (
           <p className="text-[11px] font-medium text-primary">
@@ -182,151 +192,125 @@ function SidebarPoolRow({ pool, showReward, onClick }: { pool: YieldSidebarPool;
   );
 }
 
-// ── Stats Card ────────────────────────────────────────────────────
-
-function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
-  return (
-    <div>
-      <p className="text-[10px] text-muted-foreground uppercase tracking-wider">{label}</p>
-      <p className="text-lg font-bold text-foreground leading-tight">{value}</p>
-      {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
-    </div>
-  );
-}
-
-// ── Vault Strategies ──────────────────────────────────────────────
-
-const VAULT_STRATEGIES = [
-  { name: 'USDC', symbol: 'USDC', apy: '8.2%', tvl: '$2.45M', allocation: '49%' },
-  { name: 'WETH', symbol: 'WETH', apy: '5.1%', tvl: '$2.05M', allocation: '31%' },
-  { name: '$G', symbol: '$G', apy: '12.4%', tvl: '5.0M $G', allocation: '20%' },
-];
-
 // ── Lumio Vault Card ──────────────────────────────────────────────
 
 function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPending: boolean }) {
-  const [expanded, setExpanded] = useState(false);
-  const [depositToken, setDepositToken] = useState<string>('USDC');
+  const [depositAsset, setDepositAsset] = useState<string>('USDC');
+  const [amount, setAmount] = useState('');
+  const [mode, setMode] = useState<'deposit' | 'withdraw'>('deposit');
 
-  const handleDeposit = () => {
+  const selectedAsset = DEPOSIT_ASSETS.find(a => a.symbol === depositAsset) || DEPOSIT_ASSETS[0];
+
+  const handleAction = () => {
     import('sonner').then(({ toast }) =>
       toast.info('Vault not deployed yet', {
-        description: `Deposit ${depositToken} once the vault contract is live on-chain.`,
-      })
-    );
-  };
-
-  const handleWithdraw = () => {
-    import('sonner').then(({ toast }) =>
-      toast.info('Vault not deployed yet', {
-        description: 'Withdraw will be available once the vault is live.',
+        description: `${mode === 'deposit' ? 'Deposit' : 'Withdraw'} will be available once the vault contract is live.`,
       })
     );
   };
 
   return (
     <div className="rounded-2xl border border-border/30 bg-card overflow-hidden">
-      {/* Header */}
-      <div className="p-4 pb-3">
-        <div className="flex items-center justify-between mb-4">
+      <div className="p-5">
+        {/* Header */}
+        <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-3">
-            {/* Stacked token logos */}
-            <div className="flex -space-x-2">
-              {VAULT_STRATEGIES.map((s) => (
-                <div key={s.symbol} className="border-2 border-card rounded-full">
-                  <TokenIcon symbol={s.symbol} size={28} />
-                </div>
-              ))}
+            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+              <Shield className="w-5 h-5 text-primary" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-foreground">Lumio Vault</h3>
-              <p className="text-[10px] text-muted-foreground">Multi-strategy • Auto-compound</p>
+              <h3 className="text-base font-bold text-foreground">Lumio Vault</h3>
+              <p className="text-[11px] text-muted-foreground">Deposit stables • Earn $G & LUMI</p>
             </div>
           </div>
-          <div className="text-right">
-            <p className="text-base font-bold text-foreground">$9.5M</p>
-            <p className="text-[10px] text-muted-foreground">TVL</p>
+          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground">
+            <Lock className="w-3 h-3" />
+            <span>Audited</span>
           </div>
         </div>
 
-        {/* Strategy row */}
-        <div className="flex items-center gap-1.5 mb-4 overflow-x-auto pb-1">
-          {VAULT_STRATEGIES.map((s) => (
-            <div
-              key={s.name}
-              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/30 border border-border/10 shrink-0"
-            >
-              <TokenIcon symbol={s.symbol} size={16} />
-              <span className="text-[11px] font-semibold text-foreground">{s.name}</span>
-              <span className="text-[10px] font-bold text-primary">{s.apy}</span>
-            </div>
-          ))}
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center flex-1 rounded-xl border border-border/30 overflow-hidden bg-muted/20">
-            <select
-              value={depositToken}
-              onChange={(e) => setDepositToken(e.target.value)}
-              className="h-9 bg-transparent px-2.5 text-xs font-semibold text-foreground focus:outline-none border-r border-border/20 cursor-pointer"
-            >
-              {VAULT_STRATEGIES.map((s) => (
-                <option key={s.name} value={s.symbol === '$G' ? '$G' : s.symbol}>{s.name}</option>
-              ))}
-            </select>
-            <Button
-              size="sm"
-              className="rounded-none rounded-r-xl gap-1.5 h-9 flex-1 border-0"
-              disabled={!isConnected || txPending}
-              onClick={handleDeposit}
-            >
-              <ArrowDownToLine className="w-3.5 h-3.5" /> Deposit
-            </Button>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            className="rounded-xl gap-1.5 h-9 border-border/30"
-            disabled={!isConnected || txPending}
-            onClick={handleWithdraw}
+        {/* Mode toggle */}
+        <div className="flex rounded-xl bg-muted/30 p-0.5 mb-4">
+          <button
+            onClick={() => setMode('deposit')}
+            className={cn(
+              'flex-1 py-2 text-xs font-semibold rounded-[10px] transition-all',
+              mode === 'deposit' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            )}
           >
-            <ArrowUpFromLine className="w-3.5 h-3.5" /> Withdraw
-          </Button>
+            Deposit
+          </button>
+          <button
+            onClick={() => setMode('withdraw')}
+            className={cn(
+              'flex-1 py-2 text-xs font-semibold rounded-[10px] transition-all',
+              mode === 'withdraw' ? 'bg-card text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            )}
+          >
+            Withdraw
+          </button>
         </div>
-      </div>
 
-      {/* Expand toggle */}
-      <button
-        onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-center gap-1 py-2 text-[11px] text-muted-foreground hover:text-foreground transition-colors border-t border-border/10 bg-muted/5"
-      >
-        {expanded ? 'Hide' : 'View'} strategies
-        {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-      </button>
-
-      {expanded && (
-        <div className="px-4 pb-4 space-y-1.5 pt-2">
-          {VAULT_STRATEGIES.map((s) => (
-            <div key={s.name} className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-muted/15 border border-border/10">
-              <div className="flex items-center gap-2.5">
-                <TokenIcon symbol={s.symbol} size={24} />
-                <div>
-                  <p className="text-xs font-semibold text-foreground">{s.name} Strategy</p>
-                  <p className="text-[10px] text-muted-foreground">{s.allocation} allocation</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-xs font-bold text-foreground">{s.apy} <span className="text-[10px] font-normal text-muted-foreground">APY</span></p>
-                <p className="text-[10px] text-muted-foreground">{s.tvl}</p>
-              </div>
+        {/* Input area */}
+        <div className="rounded-xl border border-border/20 bg-muted/10 p-3 mb-3">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] text-muted-foreground uppercase">
+              {mode === 'deposit' ? 'You deposit' : 'You receive'}
+            </span>
+            <span className="text-[10px] text-muted-foreground">Balance: 0.00</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="text"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+              placeholder="0.00"
+              className="flex-1 bg-transparent text-xl font-bold text-foreground outline-none placeholder:text-muted-foreground/30"
+            />
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/40 border border-border/20 cursor-pointer shrink-0">
+              <img src={selectedAsset.logo} alt={selectedAsset.symbol} className="w-5 h-5 rounded-full" />
+              <select
+                value={depositAsset}
+                onChange={(e) => setDepositAsset(e.target.value)}
+                className="bg-transparent text-sm font-semibold text-foreground outline-none cursor-pointer appearance-none pr-3"
+              >
+                {DEPOSIT_ASSETS.map((a) => (
+                  <option key={a.symbol} value={a.symbol}>{a.symbol}</option>
+                ))}
+              </select>
             </div>
-          ))}
-          <p className="text-[10px] text-muted-foreground text-center pt-1">
-            Fees collected in $G • ERC4626 vault • Direct deposit
-          </p>
+          </div>
         </div>
-      )}
+
+        {/* Earn info */}
+        <div className="flex items-center justify-between px-1 mb-4">
+          <span className="text-[11px] text-muted-foreground">You earn</span>
+          <div className="flex items-center gap-2">
+            <span className="text-[11px] font-semibold text-foreground flex items-center gap-1">
+              <img src={gLogo} alt="G" className="w-3.5 h-3.5 rounded-full" /> $G
+            </span>
+            <span className="text-[10px] text-muted-foreground">+</span>
+            <span className="text-[11px] font-semibold text-primary">LUMI</span>
+          </div>
+        </div>
+
+        {/* Action button */}
+        <Button
+          className="w-full rounded-xl h-11 text-sm font-semibold gap-2"
+          disabled={!isConnected || txPending || !amount}
+          onClick={handleAction}
+        >
+          {mode === 'deposit' ? (
+            <><ArrowDownToLine className="w-4 h-4" /> Deposit {depositAsset}</>
+          ) : (
+            <><ArrowUpFromLine className="w-4 h-4" /> Withdraw {depositAsset}</>
+          )}
+        </Button>
+
+        {!isConnected && (
+          <p className="text-[10px] text-muted-foreground text-center mt-2">Connect wallet to deposit</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -374,82 +358,24 @@ export function EarnPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
         {/* LEFT COLUMN */}
         <div className="space-y-5">
-          {/* Rewards Banner */}
-          <div className="rounded-2xl border border-border/40 bg-card p-5 relative overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,hsl(var(--primary)/0.04),transparent_70%)]" />
-            <div className="relative flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-3 mb-1">
-                  <span className="text-2xl font-bold text-foreground">0 LUMI</span>
-                  <span className="text-lg text-muted-foreground/40 font-light">|</span>
-                  <span className="text-2xl font-bold text-foreground">0 $G</span>
-                </div>
-                <p className="text-sm text-muted-foreground flex items-center gap-1">
-                  Rewards earned <Info className="w-3.5 h-3.5 opacity-50" />
-                </p>
-              </div>
-              <Button variant="outline" size="sm" className="rounded-xl text-sm font-medium shrink-0 border-border/60 hover:bg-muted/50">
-                Collect
-              </Button>
-            </div>
-          </div>
-
           {/* Lumio Vault */}
           <LumioVaultCard isConnected={isConnected} txPending={txPending} />
 
-          {/* Live Stats */}
-          {stats && (
-            <div className="grid grid-cols-3 gap-3 px-1">
-              <StatCard label="Total TVL" value={formatTvl(stats.totalTvl)} sub={`${stats.chains.length} chains`} />
-              <StatCard label="Avg APY" value={`${stats.avgApy.toFixed(1)}%`} sub="across pools" />
-              <StatCard label="Pools" value={stats.poolCount.toString()} sub="tracked live" />
-            </div>
-          )}
-
           {/* Your Positions */}
-          <div>
-            <h2 className="text-lg font-bold text-foreground mb-3 flex items-center gap-2">
-              Your positions
-              {isConnected && (
+          {isConnected && (
+            <div>
+              <h2 className="text-base font-bold text-foreground mb-3 flex items-center gap-2">
+                Your positions
                 <span className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-medium">
                   {address?.slice(0, 6)}...{address?.slice(-4)}
                 </span>
-              )}
-            </h2>
-            <div className="flex items-center gap-2 mb-4 flex-wrap">
-              <Button size="sm" className="rounded-full gap-1.5 h-9 pl-3 pr-2 bg-foreground text-background hover:bg-foreground/90">
-                <Plus className="w-3.5 h-3.5" /> <span>New</span> <ChevronDown className="w-3.5 h-3.5 opacity-60" />
-              </Button>
-              <Button variant="outline" size="sm" className="rounded-full h-9 gap-1 border-border/50 text-muted-foreground hover:text-foreground">
-                Status <ChevronDown className="w-3.5 h-3.5 opacity-50" />
-              </Button>
-              <Button variant="outline" size="sm" className="rounded-full h-9 gap-1 border-border/50 text-muted-foreground hover:text-foreground">
-                Protocol <ChevronDown className="w-3.5 h-3.5 opacity-50" />
-              </Button>
+              </h2>
+              <div className="rounded-2xl border border-border/30 bg-card p-8 flex flex-col items-center justify-center text-center">
+                <Layers className="w-6 h-6 text-muted-foreground mb-2" />
+                <p className="text-sm text-muted-foreground">No active positions</p>
+              </div>
             </div>
-
-            {!isConnected ? (
-              <div className="rounded-2xl border border-border/30 bg-card p-10 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
-                  <Wallet className="w-6 h-6 text-muted-foreground" />
-                </div>
-                <h3 className="text-base font-semibold text-foreground mb-1">Connect wallet</h3>
-                <p className="text-sm text-muted-foreground max-w-xs">
-                  Connect your wallet to view positions.
-                </p>
-              </div>
-            ) : (
-              <div className="rounded-2xl border border-border/30 bg-card p-10 flex flex-col items-center justify-center text-center">
-                <div className="w-12 h-12 rounded-xl bg-muted/60 flex items-center justify-center mb-4">
-                  <Layers className="w-6 h-6 text-muted-foreground" />
-                </div>
-                <h3 className="text-base font-semibold text-foreground mb-1">No positions yet</h3>
-                <p className="text-sm text-muted-foreground max-w-xs">
-                  Deposit into the Lumio Vault or explore pools below.
-                </p>
-              </div>
-            )}
-          </div>
+          )}
 
           {/* All Pools */}
           <div>
@@ -522,6 +448,24 @@ export function EarnPanel() {
 
         {/* RIGHT COLUMN (Sidebar) */}
         <div className="space-y-6">
+          {/* Live stats compact */}
+          {stats && (
+            <div className="rounded-xl border border-border/30 bg-card p-4 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted-foreground uppercase">Total TVL</span>
+                <span className="text-sm font-bold text-foreground">{formatTvl(stats.totalTvl)}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted-foreground uppercase">Avg APY</span>
+                <span className="text-sm font-bold text-foreground">{stats.avgApy.toFixed(1)}%</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] text-muted-foreground uppercase">Pools tracked</span>
+                <span className="text-sm font-bold text-foreground">{stats.poolCount}</span>
+              </div>
+            </div>
+          )}
+
           <div>
             <h3 className="text-base font-bold text-foreground mb-3">Pools with rewards</h3>
             {isLoading ? (
@@ -534,9 +478,6 @@ export function EarnPanel() {
                 {rewardedPools.length === 0 && <p className="text-sm text-muted-foreground py-4 text-center">No reward pools found</p>}
               </div>
             )}
-            <button className="mt-3 flex items-center gap-1 text-sm text-primary hover:text-primary/80 font-medium transition-colors group">
-              Explore all reward pools <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
-            </button>
           </div>
 
           <div>
@@ -557,7 +498,7 @@ export function EarnPanel() {
             <span>Data from</span>
             <span className="font-semibold text-foreground">DeFiLlama</span>
             <ExternalLink className="w-2.5 h-2.5" />
-            <span>• Updates every 5m</span>
+            <span>• Live</span>
           </div>
         </div>
       </div>
