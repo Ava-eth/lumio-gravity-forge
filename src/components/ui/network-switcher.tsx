@@ -193,7 +193,7 @@ function BridgeChainList({
               currentChainId === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/80'
             )}
           >
-            <ChainIcon logoURI={c.logoURI} name={c.name} coin={c.coin} size="h-5 w-5" />
+            <ChainIcon logoURI={c.logoURI} name={c.name} coin={c.coin} size="h-5 w-5" chainId={c.id} />
             <span className="font-medium">{c.name}</span>
             <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
             {currentChainId === c.id && (
