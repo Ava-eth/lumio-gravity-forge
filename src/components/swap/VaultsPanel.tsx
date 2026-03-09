@@ -192,21 +192,19 @@ function VaultCard({
             <Button
               size="sm"
               className="rounded-xl gap-1.5 flex-1"
-              disabled={!isConnected || txPending || vault.isPaused}
-              onClick={() => onDeposit(vault)}
+              disabled
             >
-              <ArrowDownToLine className="w-3.5 h-3.5" />
-              Deposit
+              <Lock className="w-3.5 h-3.5" />
+              Coming Soon
             </Button>
             <Button
               size="sm"
               variant="outline"
               className="rounded-xl gap-1.5 flex-1 border-border/50"
-              disabled={!isConnected || txPending}
-              onClick={() => onWithdraw(vault)}
+              disabled
             >
-              <ArrowUpFromLine className="w-3.5 h-3.5" />
-              Withdraw
+              <Lock className="w-3.5 h-3.5" />
+              Locked
             </Button>
             <Button
               size="sm"
