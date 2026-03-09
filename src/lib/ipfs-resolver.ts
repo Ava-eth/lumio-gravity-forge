@@ -85,9 +85,7 @@ export function proxyImageUrl(
   const urlWithProtocol = url.startsWith('http') ? url : `https://${url}`;
   
   if (isCorsBlockedUrl(urlWithProtocol)) {
-    // Use simple CORS proxy for problematic domains like ipfs.fuglys.art
-    // This avoids HTTP/2 protocol errors by proxying through a stable server
-    return `${CORS_PROXY_URL}${encodeURIComponent(urlWithProtocol)}`;
+    return `${IMAGE_PROXY_URL}${encodeURIComponent(urlWithProtocol)}`;
   }
   return urlWithProtocol;
 }
