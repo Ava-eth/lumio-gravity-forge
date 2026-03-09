@@ -419,43 +419,13 @@ export default function Swap() {
 
   // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // â"€â"€ Active Mode â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-  const [activeMode, setActiveMode] = useState<'swap' | 'earn'>('swap');
-
-  const navItems = [
-    { id: 'swap' as const, icon: ArrowDownUp, label: 'Swap / Bridge' },
-    { id: 'earn' as const, icon: HandCoins, label: 'Lumio Earn' },
-  ];
-
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className={cn("container mx-auto px-4 pt-6 pb-20", activeMode === 'earn' ? 'max-w-[960px]' : 'max-w-[560px]')}>
-        {/* Icon nav rail */}
-        <div className="flex items-center justify-center gap-1 mb-5">
-          {navItems.map((item) => (
-            <button
-              key={item.id}
-              onClick={() => setActiveMode(item.id)}
-              className={cn(
-                'group relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200',
-                activeMode === item.id
-                  ? 'bg-primary/10 text-primary border border-primary/20'
-                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/40'
-              )}
-            >
-              <item.icon className={cn(
-                'w-4 h-4 transition-colors',
-                activeMode === item.id ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground'
-              )} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </div>
-
+      <main className="container mx-auto px-4 pt-6 pb-20 max-w-[560px]">
         {/* Content */}
-        {activeMode === 'swap' && <BridgePanel />}
-        {activeMode === 'earn' && <EarnPanel />}
+        <BridgePanel />
       </main>
     </div>
   );
