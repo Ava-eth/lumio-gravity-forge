@@ -313,6 +313,14 @@ export function BridgePanel() {
 
   // ── Balance + Tokens ────────────────────────────────────────────
   const { data: nativeBalance } = useBalance({ address, chainId: fromChainId });
+  const isFromNative = fromToken?.address === NATIVE_ADDRESS;
+  const { data: erc20Balance } = useBalance({
+    address,
+    chainId: fromChainId,
+    token: (!isFromNative && fromToken?.address ? fromToken.address : undefined) as `0x${string}` | undefined,
+    query: { enabled: !!address && !!fromToken?.address && !isFromNative },
+  });
+  const fromTokenBalance = isFromNative ? nativeBalance : erc20Balance;
   const { tokens: fromTokens } = useBridgeTokens(fromChainId);
   const { tokens: toTokens } = useBridgeTokens(toChainId);
 
