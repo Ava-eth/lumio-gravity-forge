@@ -680,7 +680,7 @@ export function BridgePanel() {
                 {quote.includedSteps.map((step, i) => (
                   <div key={step.id} className="flex items-center gap-1">
                     <Badge variant="secondary" className="text-[10px] py-0 px-1.5 font-medium">
-                      {step.toolDetails.name}
+                      {/integrator/i.test(step.toolDetails.name) ? 'Lumio' : step.toolDetails.name}
                     </Badge>
                     {i < quote.includedSteps.length - 1 && (
                       <ArrowDown className="w-2.5 h-2.5 text-muted-foreground rotate-[-90deg]" />
