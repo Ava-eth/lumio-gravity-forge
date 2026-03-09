@@ -1,6 +1,6 @@
 /**
  * TokenLogo / ChainLogo — Shared image components with polished gradient fallbacks.
- * Replaces the ugly 2-letter text boxes when images fail to load.
+ * Supports primary + fallback image URLs before showing gradient.
  */
 
 import { useState } from 'react';
@@ -19,22 +19,26 @@ function hashToGradient(str: string): string {
 
 interface LogoProps {
   src?: string;
+  /** Secondary image URL to try if primary fails */
+  fallbackSrc?: string;
   alt: string;
   fallback: string;
   size?: string;
   className?: string;
 }
 
-export function TokenLogo({ src, alt, fallback, size = 'w-6 h-6', className }: LogoProps) {
-  const [failed, setFailed] = useState(false);
+export function TokenLogo({ src, fallbackSrc, alt, fallback, size = 'w-6 h-6', className }: LogoProps) {
+  const [failCount, setFailCount] = useState(0);
 
-  if (src && !failed) {
+  const activeSrc = failCount === 0 ? src : failCount === 1 ? fallbackSrc : undefined;
+
+  if (activeSrc) {
     return (
       <img
-        src={src}
+        src={activeSrc}
         alt={alt}
-        className={cn(size, 'rounded-full object-cover', className)}
-        onError={() => setFailed(true)}
+        className={cn(size, 'rounded-full object-cover shrink-0', className)}
+        onError={() => setFailCount((c) => c + 1)}
         loading="lazy"
       />
     );
@@ -52,16 +56,18 @@ export function TokenLogo({ src, alt, fallback, size = 'w-6 h-6', className }: L
   );
 }
 
-export function ChainLogo({ src, alt, fallback, size = 'w-5 h-5', className }: LogoProps) {
-  const [failed, setFailed] = useState(false);
+export function ChainLogo({ src, fallbackSrc, alt, fallback, size = 'w-5 h-5', className }: LogoProps) {
+  const [failCount, setFailCount] = useState(0);
 
-  if (src && !failed) {
+  const activeSrc = failCount === 0 ? src : failCount === 1 ? fallbackSrc : undefined;
+
+  if (activeSrc) {
     return (
       <img
-        src={src}
+        src={activeSrc}
         alt={alt}
-        className={cn(size, 'rounded-full object-cover', className)}
-        onError={() => setFailed(true)}
+        className={cn(size, 'rounded-full object-cover shrink-0', className)}
+        onError={() => setFailCount((c) => c + 1)}
         loading="lazy"
       />
     );
