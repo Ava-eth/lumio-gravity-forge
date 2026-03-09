@@ -26,39 +26,74 @@ import { useYieldPools, type YieldPool, type YieldSidebarPool } from '@/hooks/us
 import { PoolDetailModal } from './PoolDetailModal';
 import { useVaults } from '@/hooks/useVaults';
 
-import usdcLogo from '@/assets/usdc-logo.png';
-import ethLogo from '@/assets/eth-logo.png';
-import gLogo from '@/assets/gravity-logo.png';
+// Logos now use hardcoded CDN URLs in TOKEN_LOGOS / CHAIN_META for instant loading
+const gLogo = 'https://assets.gravity.xyz/token_logo.png';
 
 // ── Chain metadata ────────────────────────────────────────────────
 
-const CHAIN_META: Record<string, { color: string; abbr: string }> = {
-  Base: { color: 'bg-blue-500', abbr: 'BA' },
-  Avalanche: { color: 'bg-red-500', abbr: 'AV' },
-  Arbitrum: { color: 'bg-sky-500', abbr: 'AR' },
-  Gravity: { color: 'bg-purple-500', abbr: 'GR' },
+const CHAIN_META: Record<string, { color: string; abbr: string; logo: string }> = {
+  Base: { color: 'bg-blue-500', abbr: 'BA', logo: 'https://assets.coingecko.com/asset_platforms/images/131/small/base.jpeg' },
+  Avalanche: { color: 'bg-red-500', abbr: 'AV', logo: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png' },
+  Arbitrum: { color: 'bg-sky-500', abbr: 'AR', logo: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg' },
+  Gravity: { color: 'bg-purple-500', abbr: 'GR', logo: 'https://assets.gravity.xyz/token_logo.png' },
+  Ethereum: { color: 'bg-slate-500', abbr: 'ET', logo: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png' },
+  Optimism: { color: 'bg-red-400', abbr: 'OP', logo: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png' },
+  Polygon: { color: 'bg-violet-500', abbr: 'PO', logo: 'https://assets.coingecko.com/coins/images/4713/small/polygon.png' },
+  BSC: { color: 'bg-yellow-500', abbr: 'BS', logo: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png' },
 };
 
 const CHAIN_FILTERS = [undefined, 'Base', 'Avalanche', 'Arbitrum', 'Gravity'] as const;
 
-// ── Token logos registry ──────────────────────────────────────────
+// ── Token logos registry (hardcoded CDN — instant load) ───────────
 
 const TOKEN_LOGOS: Record<string, string> = {
-  USDC: usdcLogo,
-  'USDC.E': usdcLogo,
-  'USDC.e': usdcLogo,
-  USDT: usdcLogo,
-  WETH: ethLogo,
-  ETH: ethLogo,
-  '$G': gLogo,
-  G: gLogo,
+  USDC: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  'USDC.E': 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  'USDC.e': 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  USDbC: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  USDT: 'https://assets.coingecko.com/coins/images/325/small/Tether.png',
+  'USDT.e': 'https://assets.coingecko.com/coins/images/325/small/Tether.png',
+  WETH: 'https://assets.coingecko.com/coins/images/2518/small/weth.png',
+  ETH: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  WBTC: 'https://assets.coingecko.com/coins/images/7598/small/wrapped_bitcoin_wbtc.png',
+  BTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  cbBTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  DAI: 'https://assets.coingecko.com/coins/images/9956/small/Badge_Dai.png',
+  AAVE: 'https://assets.coingecko.com/coins/images/12645/small/AAVE.png',
+  AVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  WAVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  BNB: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
+  ARB: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
+  OP: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png',
+  LINK: 'https://assets.coingecko.com/coins/images/877/small/chainlink-new-logo.png',
+  UNI: 'https://assets.coingecko.com/coins/images/12504/small/uni.jpg',
+  GHO: 'https://assets.coingecko.com/coins/images/30663/small/gho.png',
+  sAVAX: 'https://assets.coingecko.com/coins/images/20737/small/savax.png',
+  wstETH: 'https://assets.coingecko.com/coins/images/18834/small/wstETH.png',
+  stETH: 'https://assets.coingecko.com/coins/images/13442/small/steth_logo.png',
+  rETH: 'https://assets.coingecko.com/coins/images/20764/small/reth.png',
+  cbETH: 'https://assets.coingecko.com/coins/images/27008/small/cbeth.png',
+  FRAX: 'https://assets.coingecko.com/coins/images/13422/small/FRAX_icon.png',
+  '$G': 'https://assets.gravity.xyz/token_logo.png',
+  G: 'https://assets.gravity.xyz/token_logo.png',
+  WG: 'https://assets.gravity.xyz/token_logo.png',
+  AERO: 'https://assets.coingecko.com/coins/images/31745/small/token.png',
+  CRV: 'https://assets.coingecko.com/coins/images/12124/small/Curve.png',
+  COMP: 'https://assets.coingecko.com/coins/images/10775/small/COMP.png',
+  MKR: 'https://assets.coingecko.com/coins/images/1364/small/Mark_Maker.png',
+  SNX: 'https://assets.coingecko.com/coins/images/3406/small/SNX.png',
+  sUSD: 'https://assets.coingecko.com/coins/images/5013/small/sUSD.png',
+  JOE: 'https://assets.coingecko.com/coins/images/17569/small/traderjoe.png',
+  QI: 'https://assets.coingecko.com/coins/images/18025/small/qi.png',
+  GMX: 'https://assets.coingecko.com/coins/images/18323/small/arbit.png',
+  PENDLE: 'https://assets.coingecko.com/coins/images/15069/small/Pendle_Logo_Normal-03.png',
 };
 
 // ── Supported deposit assets ─────────────────────────────────────
 
 const DEPOSIT_ASSETS = [
-  { symbol: 'USDC', name: 'USDC', logo: usdcLogo },
-  { symbol: 'USDT', name: 'USDT', logo: usdcLogo },
+  { symbol: 'USDC', name: 'USDC', logo: TOKEN_LOGOS['USDC'] },
+  { symbol: 'USDT', name: 'USDT', logo: TOKEN_LOGOS['USDT'] },
 ] as const;
 
 // ── Helpers ───────────────────────────────────────────────────────
@@ -72,6 +107,19 @@ function formatTvl(v: number) {
 
 function ChainDot({ chain }: { chain: string }) {
   const meta = CHAIN_META[chain];
+  if (meta?.logo) {
+    return (
+      <img
+        src={meta.logo}
+        alt={chain}
+        className="inline-block w-3.5 h-3.5 rounded-full object-cover shrink-0"
+        onError={(e) => {
+          (e.target as HTMLImageElement).style.display = 'none';
+        }}
+        title={chain}
+      />
+    );
+  }
   return (
     <span
       className={cn('inline-block w-2 h-2 rounded-full shrink-0', meta?.color || 'bg-muted-foreground')}
@@ -81,7 +129,8 @@ function ChainDot({ chain }: { chain: string }) {
 }
 
 function TokenIcon({ symbol, size = 24 }: { symbol: string; size?: number }) {
-  const src = TOKEN_LOGOS[symbol];
+  // Try exact match, then uppercase, then common variations
+  const src = TOKEN_LOGOS[symbol] || TOKEN_LOGOS[symbol.toUpperCase()] || TOKEN_LOGOS[symbol.replace('.e', '.E')];
   if (src) {
     return (
       <img
