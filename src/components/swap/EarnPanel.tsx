@@ -174,8 +174,8 @@ function ChainDot({ chain }: { chain: string }) {
 }
 
 function TokenIcon({ symbol, size = 24 }: { symbol: string; size?: number }) {
-  // Try exact match, then uppercase, then common variations
-  const src = TOKEN_LOGOS[symbol] || TOKEN_LOGOS[symbol.toUpperCase()] || TOKEN_LOGOS[symbol.replace('.e', '.E')];
+  // Try exact, uppercase, variations, and stripped versions
+  const src = TOKEN_LOGOS[symbol] || TOKEN_LOGOS[symbol.toUpperCase()] || TOKEN_LOGOS[symbol.replace('.e', '.E')] || TOKEN_LOGOS[symbol.replace('.b', '.B')];
   if (src) {
     return (
       <img
