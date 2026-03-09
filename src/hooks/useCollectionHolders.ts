@@ -7,9 +7,15 @@ import { useState, useEffect } from 'react';
 
 const NFT_API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
+export interface TokenInfo {
+  tokenId: string;
+  tokenUri: string;
+}
+
 export interface CollectionHolder {
   address: string;
   tokenIds: string[];
+  tokens: TokenInfo[];
   value: number; // number of tokens held
 }
 
@@ -34,7 +40,7 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
 
     // Fetch all pages from the NFT API to get every token's owner
     async function fetchAllHolders() {
-      const holderMap = new Map<string, string[]>(); // address -> tokenIds
+      const holderMap = new Map<string, TokenInfo[]>(); // address -> tokens
       let page = 1;
       const limit = 50;
       let hasMore = true;
@@ -52,7 +58,7 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
             const owner = nft.owner_address?.toLowerCase();
             if (!owner) continue;
             const existing = holderMap.get(owner) || [];
-            existing.push(nft.token_id);
+            existing.push({ tokenId: nft.token_id, tokenUri: nft.metadata_uri || '' });
             holderMap.set(owner, existing);
           }
 
@@ -64,10 +70,11 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
 
         // Convert map to sorted array (most held first)
         const holders: CollectionHolder[] = Array.from(holderMap.entries())
-          .map(([address, tokenIds]) => ({
+          .map(([address, tokens]) => ({
             address,
-            tokenIds,
-            value: tokenIds.length,
+            tokenIds: tokens.map(t => t.tokenId),
+            tokens,
+            value: tokens.length,
           }))
           .sort((a, b) => b.value - a.value);
 

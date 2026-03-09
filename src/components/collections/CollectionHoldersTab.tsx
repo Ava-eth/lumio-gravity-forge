@@ -4,9 +4,11 @@
  */
 
 import { useCollectionHolders } from '@/hooks/useCollectionHolders';
-import { Loader2, Users, ExternalLink, Copy, Check } from 'lucide-react';
+import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
+import { Loader2, Users, ExternalLink, Copy, Check, Download } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 function shortenAddress(addr: string) {
   return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : '';
@@ -32,7 +34,31 @@ function CopyButton({ text }: { text: string }) {
 
 export function CollectionHoldersTab({ collectionAddress, totalSupply }: { collectionAddress: string; totalSupply: number }) {
   const { holders, isLoading, totalHolders } = useCollectionHolders(collectionAddress);
+  const { isAdmin } = useAdminPrivileges();
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  const handleExportCSV = () => {
+    // Flatten: one row per token per holder
+    const rows = holders.flatMap(holder =>
+      holder.tokens.map(t => ({
+        wallet_address: holder.address,
+        token_id: t.tokenId,
+        token_uri: t.tokenUri,
+      }))
+    );
+
+    const csvContent = [
+      'wallet_address,token_id,token_uri',
+      ...rows.map(r => `${r.wallet_address},${r.token_id},"${r.token_uri.replace(/"/g, '""')}"`)
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `holders-${collectionAddress.slice(0, 8)}-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
 
   if (isLoading) {
     return (
@@ -59,6 +85,12 @@ export function CollectionHoldersTab({ collectionAddress, totalSupply }: { colle
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground">{totalHolders}</span> unique holders
         </p>
+        {isAdmin && holders.length > 0 && (
+          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+            <Download className="w-4 h-4 mr-2" />
+            Export Holders CSV
+          </Button>
+        )}
       </div>
 
       {/* Table */}
