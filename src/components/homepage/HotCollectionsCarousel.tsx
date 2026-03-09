@@ -124,7 +124,7 @@ export function HotCollectionsCarousel({ collections, isLoading }: HotCollection
                 src={collection.collection_image || "/placeholder.svg"}
                 alt={collection.collection_name}
                 className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                loading="lazy"
+                decoding="async"
               />
               {/* Gradient Overlay */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />

@@ -119,6 +119,8 @@ export function LiveMintSpotlight() {
             src={spotlight.banner_image} 
             alt={spotlight.title} 
             className="w-full h-full object-cover object-center"
+            fetchPriority="high"
+            decoding="async"
           />
           
           {/* Light gradient overlay - only at bottom for button visibility */}
