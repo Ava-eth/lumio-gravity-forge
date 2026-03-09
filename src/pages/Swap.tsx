@@ -50,7 +50,6 @@ import { useTokenList, useTokenBalance } from '@/hooks/useTokenList';
 import type { DiscoveredToken } from '@/services/tokenDiscovery';
 import { BridgePanel } from '@/components/swap/BridgePanel';
 import { EarnPanel } from '@/components/swap/EarnPanel';
-import { VaultsPanel } from '@/components/swap/VaultsPanel';
 
 // â”€â”€ Constants â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
@@ -420,19 +419,18 @@ export default function Swap() {
 
   // â”€â”€ Render â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
   // â"€â"€ Active Mode â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€â"€
-  const [activeMode, setActiveMode] = useState<'swap' | 'earn' | 'vaults'>('swap');
+  const [activeMode, setActiveMode] = useState<'swap' | 'earn'>('swap');
 
   const navItems = [
     { id: 'swap' as const, icon: ArrowDownUp, label: 'Swap / Bridge' },
     { id: 'earn' as const, icon: Droplets, label: 'Lumio Earn' },
-    { id: 'vaults' as const, icon: Shield, label: 'Vaults' },
   ];
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
 
-      <main className={cn("container mx-auto px-4 pt-6 pb-20", (activeMode === 'earn' || activeMode === 'vaults') ? 'max-w-[960px]' : 'max-w-[560px]')}>
+      <main className={cn("container mx-auto px-4 pt-6 pb-20", activeMode === 'earn' ? 'max-w-[960px]' : 'max-w-[560px]')}>
         {/* Icon nav rail */}
         <div className="flex items-center justify-center gap-1 mb-5">
           {navItems.map((item) => (
@@ -458,7 +456,6 @@ export default function Swap() {
         {/* Content */}
         {activeMode === 'swap' && <BridgePanel />}
         {activeMode === 'earn' && <EarnPanel />}
-        {activeMode === 'vaults' && <VaultsPanel />}
       </main>
     </div>
   );
