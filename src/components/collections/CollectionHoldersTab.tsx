@@ -9,6 +9,7 @@ import { Loader2, Users, ExternalLink, Copy, Check, Download } from 'lucide-reac
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { resolveUrl } from '@/lib/ipfs-resolver';
 
 function shortenAddress(addr: string) {
   return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : '';
@@ -32,13 +33,26 @@ function CopyButton({ text }: { text: string }) {
   );
 }
 
+function NftThumbnail({ src }: { src: string }) {
+  const [error, setError] = useState(false);
+  if (!src || error) return <div className="w-6 h-6 rounded bg-muted shrink-0" />;
+  return (
+    <img
+      src={resolveUrl(src)}
+      alt=""
+      className="w-6 h-6 rounded object-cover shrink-0"
+      onError={() => setError(true)}
+      loading="lazy"
+    />
+  );
+}
+
 export function CollectionHoldersTab({ collectionAddress, totalSupply }: { collectionAddress: string; totalSupply: number }) {
   const { holders, isLoading, totalHolders } = useCollectionHolders(collectionAddress);
   const { isAdmin } = useAdminPrivileges();
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const handleExportCSV = () => {
-    // Flatten: one row per token per holder
     const rows = holders.flatMap(holder =>
       holder.tokens.map(t => ({
         wallet_address: holder.address,
@@ -96,8 +110,9 @@ export function CollectionHoldersTab({ collectionAddress, totalSupply }: { colle
       {/* Table */}
       <div className="rounded-xl border border-border overflow-hidden">
         {/* Header */}
-        <div className="grid grid-cols-[40px_1fr_100px_80px] gap-2 px-4 py-2.5 bg-muted/30 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b border-border">
+        <div className="grid grid-cols-[40px_36px_1fr_100px_80px] gap-2 px-4 py-2.5 bg-muted/30 text-xs font-medium text-muted-foreground uppercase tracking-wider border-b border-border">
           <span>#</span>
+          <span></span>
           <span>Wallet</span>
           <span className="text-right">NFTs Held</span>
           <span className="text-right">% Share</span>
@@ -108,17 +123,21 @@ export function CollectionHoldersTab({ collectionAddress, totalSupply }: { colle
           {holders.map((holder, i) => {
             const pct = totalSupply > 0 ? ((holder.value / totalSupply) * 100).toFixed(1) : '—';
             const isExpanded = expanded === holder.address;
+            const previewToken = holder.tokens[0];
 
             return (
               <div key={holder.address}>
                 <div
                   className={cn(
-                    'grid grid-cols-[40px_1fr_100px_80px] gap-2 px-4 py-3 items-center text-sm transition-colors hover:bg-muted/30 cursor-pointer'
+                    'grid grid-cols-[40px_36px_1fr_100px_80px] gap-2 px-4 py-3 items-center text-sm transition-colors hover:bg-muted/30 cursor-pointer'
                   )}
                   onClick={() => setExpanded(isExpanded ? null : holder.address)}
                 >
                   {/* Rank */}
                   <span className="text-muted-foreground text-xs">{i + 1}</span>
+
+                  {/* Preview image */}
+                  <NftThumbnail src={previewToken?.image} />
 
                   {/* Address */}
                   <div className="flex items-center gap-2 min-w-0">
@@ -142,18 +161,19 @@ export function CollectionHoldersTab({ collectionAddress, totalSupply }: { colle
                   <span className="text-right text-muted-foreground tabular-nums">{pct}%</span>
                 </div>
 
-                {/* Expanded: show token IDs */}
-                {isExpanded && holder.tokenIds.length > 0 && (
+                {/* Expanded: show token IDs with images */}
+                {isExpanded && holder.tokens.length > 0 && (
                   <div className="px-4 pb-3 pl-14">
                     <p className="text-xs text-muted-foreground mb-1.5">Token IDs held:</p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {holder.tokenIds.map((tid) => (
-                        <span
-                          key={tid}
-                          className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground font-mono"
+                    <div className="flex flex-wrap gap-2">
+                      {holder.tokens.map((t) => (
+                        <div
+                          key={t.tokenId}
+                          className="flex items-center gap-1.5 text-xs px-2 py-1 rounded bg-muted text-muted-foreground font-mono"
                         >
-                          #{tid}
-                        </span>
+                          <NftThumbnail src={t.image} />
+                          <span>#{t.tokenId}</span>
+                        </div>
                       ))}
                     </div>
                   </div>
