@@ -140,6 +140,14 @@ const CHAIN_LOGO_FALLBACKS: Record<number, string> = {
   43114: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
   250: 'https://assets.coingecko.com/coins/images/4001/small/Fantom_round.png',
   1625: 'https://assets.gravity.xyz/token_logo.png',
+  100: 'https://assets.coingecko.com/coins/images/11062/small/Identity-Primary-DarkBG.png',
+  324: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  59144: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  534352: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  5000: 'https://assets.coingecko.com/coins/images/30980/small/token-logo.png',
+  42220: 'https://assets.coingecko.com/coins/images/11090/small/InjssVmx_400x400.jpg',
+  81457: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  34443: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
 };
 
 /** Image with gradient fallback for chain logos */
