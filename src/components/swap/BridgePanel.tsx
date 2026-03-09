@@ -47,13 +47,40 @@ const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 import { ChainLogo, TokenLogo } from '@/components/ui/token-logo';
 
-/** Alias wrappers for backward-compat within this file */
-function ChainImg({ src, alt, fallback, size = 'w-5 h-5' }: { src?: string; alt: string; fallback: string; size?: string }) {
-  return <ChainLogo src={src} alt={alt} fallback={fallback} size={size} />;
+/** Known chain logo fallbacks (reliable CDN) */
+const CHAIN_LOGO_FALLBACKS: Record<number, string> = {
+  1: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  56: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
+  137: 'https://assets.coingecko.com/coins/images/4713/small/polygon.png',
+  42161: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
+  10: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png',
+  8453: 'https://assets.coingecko.com/asset_platforms/images/131/small/base.jpeg',
+  43114: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  250: 'https://assets.coingecko.com/coins/images/4001/small/Fantom_round.png',
+  1625: 'https://assets.gravity.xyz/token_logo.png',
+};
+
+/** Well-known token logo fallbacks by symbol */
+const TOKEN_LOGO_FALLBACKS: Record<string, string> = {
+  ETH: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  WETH: 'https://assets.coingecko.com/coins/images/2518/small/weth.png',
+  USDC: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  'USDC.e': 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  USDT: 'https://assets.coingecko.com/coins/images/325/small/Tether.png',
+  DAI: 'https://assets.coingecko.com/coins/images/9956/small/Badge_Dai.png',
+  WBTC: 'https://assets.coingecko.com/coins/images/7598/small/wrapped_bitcoin_wbtc.png',
+  BNB: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
+  G: 'https://assets.gravity.xyz/token_logo.png',
+  WG: 'https://assets.gravity.xyz/token_logo.png',
+};
+
+/** Alias wrappers with automatic fallback URLs */
+function ChainImg({ src, alt, fallback, size = 'w-5 h-5', chainId }: { src?: string; alt: string; fallback: string; size?: string; chainId?: number }) {
+  return <ChainLogo src={src} fallbackSrc={chainId ? CHAIN_LOGO_FALLBACKS[chainId] : undefined} alt={alt} fallback={fallback} size={size} />;
 }
 
 function TokenImg({ src, alt, fallback, size = 'w-6 h-6' }: { src?: string; alt: string; fallback: string; size?: string }) {
-  return <TokenLogo src={src} alt={alt} fallback={fallback} size={size} />;
+  return <TokenLogo src={src} fallbackSrc={TOKEN_LOGO_FALLBACKS[fallback]} alt={alt} fallback={fallback} size={size} />;
 }
 const SLIPPAGE_OPTIONS = [
   { label: '0.5%', value: 0.005 },
