@@ -59,7 +59,7 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
             const owner = nft.owner_address?.toLowerCase();
             if (!owner) continue;
             const existing = holderMap.get(owner) || [];
-            existing.push({ tokenId: nft.token_id, tokenUri: nft.metadata_uri || nft.image || '' });
+            existing.push({ tokenId: nft.token_id, tokenUri: nft.metadata_uri || nft.image || '', image: nft.image || '' });
             holderMap.set(owner, existing);
           }
 
