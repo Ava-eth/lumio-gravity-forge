@@ -70,10 +70,11 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
 
         // Convert map to sorted array (most held first)
         const holders: CollectionHolder[] = Array.from(holderMap.entries())
-          .map(([address, tokenIds]) => ({
+          .map(([address, tokens]) => ({
             address,
-            tokenIds,
-            value: tokenIds.length,
+            tokenIds: tokens.map(t => t.tokenId),
+            tokens,
+            value: tokens.length,
           }))
           .sort((a, b) => b.value - a.value);
 
