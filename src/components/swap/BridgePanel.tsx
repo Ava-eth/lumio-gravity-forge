@@ -58,6 +58,22 @@ const CHAIN_LOGO_FALLBACKS: Record<number, string> = {
   43114: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
   250: 'https://assets.coingecko.com/coins/images/4001/small/Fantom_round.png',
   1625: 'https://assets.gravity.xyz/token_logo.png',
+  100: 'https://assets.coingecko.com/coins/images/11062/small/Identity-Primary-DarkBG.png',
+  324: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  59144: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  534352: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  5000: 'https://assets.coingecko.com/coins/images/30980/small/token-logo.png',
+  42220: 'https://assets.coingecko.com/coins/images/11090/small/InjssVmx_400x400.jpg',
+  81457: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  34443: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  1101: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  169: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  1284: 'https://assets.coingecko.com/coins/images/22459/small/glmr.png',
+  1285: 'https://assets.coingecko.com/coins/images/17984/small/9285.png',
+  25: 'https://assets.coingecko.com/coins/images/7310/small/cro_token_logo.png',
+  2222: 'https://assets.coingecko.com/coins/images/28446/small/kava.png',
+  1088: 'https://assets.coingecko.com/coins/images/15595/small/metis.jpeg',
+  1313161554: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
 };
 
 /** Well-known token logo fallbacks by symbol */
