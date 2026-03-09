@@ -1341,16 +1341,12 @@ const CollectionProfile = () => {
 
             {/* Holders Tab */}
             <TabsContent value="holders" className="mt-6">
-              <div className="text-center py-12 text-muted-foreground">
-                <Users className="w-12 h-12 mx-auto mb-4 opacity-50" />
-                <p className="text-lg font-medium">Holders data coming soon</p>
-                <p className="text-sm mt-2">
-                  {holdersCount > 0 
-                    ? `This collection has ${holdersCount.toLocaleString()} unique holders`
-                    : "Holder data is being indexed"
-                  }
-                </p>
-              </div>
+              {collectionAddress && (
+                <CollectionHoldersTab
+                  collectionAddress={collectionAddress}
+                  totalSupply={supplyCount}
+                />
+              )}
             </TabsContent>
 
             {/* Phases Tab - V3 Collection Owners Only */}
