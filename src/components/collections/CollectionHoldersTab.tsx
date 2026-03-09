@@ -85,6 +85,12 @@ export function CollectionHoldersTab({ collectionAddress, totalSupply }: { colle
         <p className="text-sm text-muted-foreground">
           <span className="font-semibold text-foreground">{totalHolders}</span> unique holders
         </p>
+        {isAdmin && holders.length > 0 && (
+          <Button variant="outline" size="sm" onClick={handleExportCSV}>
+            <Download className="w-4 h-4 mr-2" />
+            Export Holders CSV
+          </Button>
+        )}
       </div>
 
       {/* Table */}
