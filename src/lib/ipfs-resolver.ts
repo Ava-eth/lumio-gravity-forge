@@ -24,17 +24,16 @@ const KNOWN_GATEWAY_PATTERNS = [
   /https?:\/\/[^/]+\/ipfs\/(.+)/, // Generic IPFS gateway pattern
 ];
 
-// Domains that have CORS or HTTP/2 issues and need proxying
-// ipfs.fuglys.art has HTTP/2 protocol errors - use corsproxy.io instead of wsrv.nl
-const CORS_BLOCKED_DOMAINS = [
-  'ipfs.fuglys.art',
+// Domains that are dead/unreachable — we map known URL patterns to working alternatives
+const DEAD_DOMAIN_REWRITES: Array<{ pattern: RegExp; rewrite: (match: RegExpMatchArray) => string }> = [
+  // ipfs.fuglys.art is DNS-dead; images are no longer accessible from any proxy
+  // Return empty so fallback UI shows instead of broken proxy URLs
 ];
 
-// Use corsproxy.io for domains with HTTP/2 issues (wsrv.nl can't access fuglys)
-const CORS_PROXY_URL = 'https://corsproxy.io/?';
+// Domains that have CORS issues and need proxying via wsrv.nl
+const CORS_BLOCKED_DOMAINS: string[] = [];
 
-// Use a CORS proxy or image CDN for blocked domains
-// wsrv.nl is a free image CDN that handles CORS: https://wsrv.nl/docs/
+// Use wsrv.nl as image proxy (free, reliable)
 const IMAGE_PROXY_URL = 'https://wsrv.nl/?url=';
 
 // Image size presets for performance optimization
@@ -86,9 +85,7 @@ export function proxyImageUrl(
   const urlWithProtocol = url.startsWith('http') ? url : `https://${url}`;
   
   if (isCorsBlockedUrl(urlWithProtocol)) {
-    // Use simple CORS proxy for problematic domains like ipfs.fuglys.art
-    // This avoids HTTP/2 protocol errors by proxying through a stable server
-    return `${CORS_PROXY_URL}${encodeURIComponent(urlWithProtocol)}`;
+    return `${IMAGE_PROXY_URL}${encodeURIComponent(urlWithProtocol)}`;
   }
   return urlWithProtocol;
 }
