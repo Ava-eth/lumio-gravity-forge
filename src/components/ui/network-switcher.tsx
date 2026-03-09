@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { ChainLogo as ChainLogoComponent } from '@/components/ui/token-logo';
 import { useAccount, useSwitchChain } from 'wagmi';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';

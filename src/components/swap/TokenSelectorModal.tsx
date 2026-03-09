@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { Search, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { useTokenList, useTokenBalance } from '@/hooks/useTokenList';
 import type { DiscoveredToken } from '@/services/tokenDiscovery';
+import { TokenLogo as TokenLogoComponent } from '@/components/ui/token-logo';
 
 interface TokenSelectorModalProps {
   open: boolean;
