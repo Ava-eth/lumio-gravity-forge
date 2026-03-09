@@ -74,13 +74,15 @@ const TOKEN_LOGO_FALLBACKS: Record<string, string> = {
   WG: 'https://assets.gravity.xyz/token_logo.png',
 };
 
-/** Alias wrappers with automatic fallback URLs */
+/** Alias wrappers — prefer hardcoded CDN logos (instant) with LI.FI logoURI as fallback */
 function ChainImg({ src, alt, fallback, size = 'w-5 h-5', chainId }: { src?: string; alt: string; fallback: string; size?: string; chainId?: number }) {
-  return <ChainLogo src={src} fallbackSrc={chainId ? CHAIN_LOGO_FALLBACKS[chainId] : undefined} alt={alt} fallback={fallback} size={size} />;
+  const hardcoded = chainId ? CHAIN_LOGO_FALLBACKS[chainId] : undefined;
+  return <ChainLogo src={hardcoded || src} fallbackSrc={hardcoded ? src : undefined} alt={alt} fallback={fallback} size={size} />;
 }
 
 function TokenImg({ src, alt, fallback, size = 'w-6 h-6' }: { src?: string; alt: string; fallback: string; size?: string }) {
-  return <TokenLogo src={src} fallbackSrc={TOKEN_LOGO_FALLBACKS[fallback]} alt={alt} fallback={fallback} size={size} />;
+  const hardcoded = TOKEN_LOGO_FALLBACKS[fallback];
+  return <TokenLogo src={hardcoded || src} fallbackSrc={hardcoded ? src : undefined} alt={alt} fallback={fallback} size={size} />;
 }
 const SLIPPAGE_OPTIONS = [
   { label: '0.5%', value: 0.005 },
