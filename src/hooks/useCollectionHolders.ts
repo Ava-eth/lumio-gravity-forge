@@ -10,6 +10,7 @@ const NFT_API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 export interface TokenInfo {
   tokenId: string;
   tokenUri: string;
+  image: string;
 }
 
 export interface CollectionHolder {
