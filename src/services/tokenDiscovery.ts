@@ -291,9 +291,18 @@ function deduplicateTokens(tokens: DiscoveredToken[]): DiscoveredToken[] {
     const key = `${token.chainId}:${token.address.toLowerCase()}`;
     const existing = seen.get(key);
 
-    // Keep the more "complete" entry (verified > imported > bare)
-    if (!existing || (token.verified && !existing.verified) || (token.logoURI && !existing.logoURI)) {
+    if (!existing) {
       seen.set(key, token);
+    } else {
+      // Merge: keep verified entry but fill in missing logoURI from API
+      const merged = { ...existing };
+      if (!merged.logoURI && token.logoURI) {
+        merged.logoURI = token.logoURI;
+      }
+      if (token.verified && !existing.verified) {
+        Object.assign(merged, token);
+      }
+      seen.set(key, merged);
     }
   }
 
