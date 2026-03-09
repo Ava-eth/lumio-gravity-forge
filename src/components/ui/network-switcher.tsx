@@ -72,7 +72,7 @@ export function NetworkSwitcher() {
                 )}
               >
                 {isKnown ? (
-                  <ChainIcon logoURI={displayLogo} name={displayLabel || ''} coin={displayLabel || '??'} size="h-6 w-6" />
+                  <ChainIcon logoURI={displayLogo} name={displayLabel || ''} coin={displayLabel || '??'} size="h-6 w-6" chainId={chain?.id} />
                 ) : (
                   <AlertCircle className="h-6 w-6 text-yellow-500" />
                 )}
@@ -129,9 +129,22 @@ export function NetworkSwitcher() {
   );
 }
 
+/** Known chain logo fallbacks */
+const CHAIN_LOGO_FALLBACKS: Record<number, string> = {
+  1: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  56: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
+  137: 'https://assets.coingecko.com/coins/images/4713/small/polygon.png',
+  42161: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
+  10: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png',
+  8453: 'https://assets.coingecko.com/asset_platforms/images/131/small/base.jpeg',
+  43114: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  250: 'https://assets.coingecko.com/coins/images/4001/small/Fantom_round.png',
+  1625: 'https://assets.gravity.xyz/token_logo.png',
+};
+
 /** Image with gradient fallback for chain logos */
-function ChainIcon({ logoURI, name, coin, size = 'h-5 w-5' }: { logoURI?: string; name: string; coin: string; size?: string }) {
-  return <ChainLogoComponent src={logoURI} alt={name} fallback={coin || name} size={size} />;
+function ChainIcon({ logoURI, name, coin, size = 'h-5 w-5', chainId }: { logoURI?: string; name: string; coin: string; size?: string; chainId?: number }) {
+  return <ChainLogoComponent src={logoURI} fallbackSrc={chainId ? CHAIN_LOGO_FALLBACKS[chainId] : undefined} alt={name} fallback={coin || name} size={size} />;
 }
 
 /** Scrollable chain list with search for bridge pages */
@@ -180,7 +193,7 @@ function BridgeChainList({
               currentChainId === c.id ? 'bg-primary/10 text-primary' : 'hover:bg-muted/80'
             )}
           >
-            <ChainIcon logoURI={c.logoURI} name={c.name} coin={c.coin} size="h-5 w-5" />
+            <ChainIcon logoURI={c.logoURI} name={c.name} coin={c.coin} size="h-5 w-5" chainId={c.id} />
             <span className="font-medium">{c.name}</span>
             <span className="text-xs text-muted-foreground ml-auto">{c.coin}</span>
             {currentChainId === c.id && (
