@@ -21,11 +21,14 @@ import {
   Wallet,
   ArrowDownToLine,
   ArrowUpFromLine,
-  Sparkles,
 } from 'lucide-react';
 import { useYieldPools, type YieldPool, type YieldSidebarPool } from '@/hooks/useYieldPools';
 import { PoolDetailModal } from './PoolDetailModal';
 import { useVaults } from '@/hooks/useVaults';
+
+import usdcLogo from '@/assets/usdc-logo.png';
+import ethLogo from '@/assets/eth-logo.png';
+import gLogo from '@/assets/gravity-logo.png';
 
 // ── Chain metadata ────────────────────────────────────────────────
 
@@ -37,6 +40,16 @@ const CHAIN_META: Record<string, { color: string; abbr: string }> = {
 };
 
 const CHAIN_FILTERS = [undefined, 'Base', 'Avalanche', 'Arbitrum', 'Gravity'] as const;
+
+// ── Token logos registry ──────────────────────────────────────────
+
+const TOKEN_LOGOS: Record<string, string> = {
+  USDC: usdcLogo,
+  WETH: ethLogo,
+  ETH: ethLogo,
+  '$G': gLogo,
+  G: gLogo,
+};
 
 // ── Helpers ───────────────────────────────────────────────────────
 
@@ -57,28 +70,44 @@ function ChainDot({ chain }: { chain: string }) {
   );
 }
 
+function TokenIcon({ symbol, size = 24 }: { symbol: string; size?: number }) {
+  const src = TOKEN_LOGOS[symbol];
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={symbol}
+        className="rounded-full object-cover"
+        style={{ width: size, height: size }}
+        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+      />
+    );
+  }
+  return (
+    <div
+      className="rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-foreground"
+      style={{ width: size, height: size }}
+    >
+      {symbol.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
 function TokenPairDisplay({ tokens, pair }: { tokens: string[]; pair: string }) {
   if (tokens.length >= 2) {
     return (
       <div className="flex items-center gap-1">
         <div className="flex -space-x-1.5">
           {tokens.slice(0, 2).map((t, i) => (
-            <div
-              key={i}
-              className="w-6 h-6 rounded-full bg-muted border-2 border-card flex items-center justify-center text-[8px] font-bold text-foreground"
-            >
-              {t.slice(0, 2).toUpperCase()}
+            <div key={i} className="border-2 border-card rounded-full">
+              <TokenIcon symbol={t} size={24} />
             </div>
           ))}
         </div>
       </div>
     );
   }
-  return (
-    <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center text-[8px] font-bold text-foreground">
-      {pair.slice(0, 2).toUpperCase()}
-    </div>
-  );
+  return <TokenIcon symbol={pair.split('-')[0] || pair} size={24} />;
 }
 
 // ── Pool Table Row ────────────────────────────────────────────────
@@ -165,13 +194,15 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
   );
 }
 
-// ── Lumio Vault Card (single vault, multi-strategy) ──────────────
+// ── Vault Strategies ──────────────────────────────────────────────
 
 const VAULT_STRATEGIES = [
-  { name: 'USDC', icon: '💲', apy: '8.2%', tvl: '$2.45M', allocation: '49%' },
-  { name: 'WETH', icon: 'Ξ', apy: '5.1%', tvl: '$2.05M', allocation: '31%' },
-  { name: '$G', icon: '🟣', apy: '12.4%', tvl: '5.0M $G', allocation: '20%' },
+  { name: 'USDC', symbol: 'USDC', apy: '8.2%', tvl: '$2.45M', allocation: '49%' },
+  { name: 'WETH', symbol: 'WETH', apy: '5.1%', tvl: '$2.05M', allocation: '31%' },
+  { name: '$G', symbol: '$G', apy: '12.4%', tvl: '5.0M $G', allocation: '20%' },
 ];
+
+// ── Lumio Vault Card ──────────────────────────────────────────────
 
 function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPending: boolean }) {
   const [expanded, setExpanded] = useState(false);
@@ -180,7 +211,7 @@ function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPe
   const handleDeposit = () => {
     import('sonner').then(({ toast }) =>
       toast.info('Vault not deployed yet', {
-        description: `Connect to deposit ${depositToken} once the vault contract is live.`,
+        description: `Deposit ${depositToken} once the vault contract is live on-chain.`,
       })
     );
   };
@@ -188,63 +219,65 @@ function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPe
   const handleWithdraw = () => {
     import('sonner').then(({ toast }) =>
       toast.info('Vault not deployed yet', {
-        description: 'Withdraw will be available once the vault contract is live.',
+        description: 'Withdraw will be available once the vault is live.',
       })
     );
   };
 
   return (
-    <div className="rounded-2xl border border-primary/20 bg-card overflow-hidden">
-      {/* Header - always visible */}
-      <div className="p-4 pb-0">
-        <div className="flex items-center justify-between mb-3">
+    <div className="rounded-2xl border border-border/30 bg-card overflow-hidden">
+      {/* Header */}
+      <div className="p-4 pb-3">
+        <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Sparkles className="w-5 h-5 text-primary" />
+            {/* Stacked token logos */}
+            <div className="flex -space-x-2">
+              {VAULT_STRATEGIES.map((s) => (
+                <div key={s.symbol} className="border-2 border-card rounded-full">
+                  <TokenIcon symbol={s.symbol} size={28} />
+                </div>
+              ))}
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-base font-bold text-foreground">Lumio Vault</h3>
-                <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">AUTO-COMPOUND</span>
-              </div>
-              <p className="text-xs text-muted-foreground">Multi-strategy yield • Fees in $G</p>
+              <h3 className="text-sm font-bold text-foreground">Lumio Vault</h3>
+              <p className="text-[10px] text-muted-foreground">Multi-strategy • Auto-compound</p>
             </div>
           </div>
           <div className="text-right">
-            <p className="text-lg font-bold text-foreground">$9.5M</p>
-            <p className="text-[10px] text-muted-foreground">Total TVL</p>
+            <p className="text-base font-bold text-foreground">$9.5M</p>
+            <p className="text-[10px] text-muted-foreground">TVL</p>
           </div>
         </div>
 
-        {/* Strategy chips */}
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
+        {/* Strategy row */}
+        <div className="flex items-center gap-1.5 mb-4 overflow-x-auto pb-1">
           {VAULT_STRATEGIES.map((s) => (
             <div
               key={s.name}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-muted/30 border border-border/20"
+              className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-muted/30 border border-border/10 shrink-0"
             >
-              <span className="text-sm">{s.icon}</span>
-              <span className="text-xs font-semibold text-foreground">{s.name}</span>
-              <span className="text-[10px] text-primary font-bold">{s.apy}</span>
+              <TokenIcon symbol={s.symbol} size={16} />
+              <span className="text-[11px] font-semibold text-foreground">{s.name}</span>
+              <span className="text-[10px] font-bold text-primary">{s.apy}</span>
             </div>
           ))}
         </div>
 
-        {/* Deposit / Withdraw */}
-        <div className="flex items-center gap-2 pb-4">
-          <div className="flex items-center gap-1 flex-1">
+        {/* Actions */}
+        <div className="flex items-center gap-2">
+          <div className="flex items-center flex-1 rounded-xl border border-border/30 overflow-hidden bg-muted/20">
             <select
               value={depositToken}
               onChange={(e) => setDepositToken(e.target.value)}
-              className="h-9 rounded-l-xl bg-muted/40 border border-border/30 px-2 text-xs font-semibold text-foreground focus:outline-none"
+              className="h-9 bg-transparent px-2.5 text-xs font-semibold text-foreground focus:outline-none border-r border-border/20 cursor-pointer"
             >
               {VAULT_STRATEGIES.map((s) => (
-                <option key={s.name} value={s.name}>{s.icon} {s.name}</option>
+                <option key={s.name} value={s.symbol === '$G' ? '$G' : s.symbol}>{s.name}</option>
               ))}
             </select>
             <Button
               size="sm"
-              className="rounded-r-xl rounded-l-none gap-1.5 h-9 flex-1"
+              className="rounded-none rounded-r-xl gap-1.5 h-9 flex-1 border-0"
               disabled={!isConnected || txPending}
               onClick={handleDeposit}
             >
@@ -254,7 +287,7 @@ function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPe
           <Button
             size="sm"
             variant="outline"
-            className="rounded-xl gap-1.5 h-9 border-border/40"
+            className="rounded-xl gap-1.5 h-9 border-border/30"
             disabled={!isConnected || txPending}
             onClick={handleWithdraw}
           >
@@ -263,21 +296,21 @@ function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPe
         </div>
       </div>
 
-      {/* Expandable details */}
+      {/* Expand toggle */}
       <button
         onClick={() => setExpanded(!expanded)}
-        className="w-full flex items-center justify-center gap-1 py-2 text-[11px] text-muted-foreground hover:text-foreground transition-colors border-t border-border/20 bg-muted/10"
+        className="w-full flex items-center justify-center gap-1 py-2 text-[11px] text-muted-foreground hover:text-foreground transition-colors border-t border-border/10 bg-muted/5"
       >
         {expanded ? 'Hide' : 'View'} strategies
         {expanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4 space-y-2 pt-2">
+        <div className="px-4 pb-4 space-y-1.5 pt-2">
           {VAULT_STRATEGIES.map((s) => (
-            <div key={s.name} className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-muted/20 border border-border/10">
-              <div className="flex items-center gap-2">
-                <span className="text-lg">{s.icon}</span>
+            <div key={s.name} className="flex items-center justify-between px-3 py-2.5 rounded-xl bg-muted/15 border border-border/10">
+              <div className="flex items-center gap-2.5">
+                <TokenIcon symbol={s.symbol} size={24} />
                 <div>
                   <p className="text-xs font-semibold text-foreground">{s.name} Strategy</p>
                   <p className="text-[10px] text-muted-foreground">{s.allocation} allocation</p>
@@ -289,6 +322,9 @@ function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPe
               </div>
             </div>
           ))}
+          <p className="text-[10px] text-muted-foreground text-center pt-1">
+            Fees collected in $G • ERC4626 vault • Direct deposit
+          </p>
         </div>
       )}
     </div>
@@ -338,7 +374,7 @@ export function EarnPanel() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-5">
         {/* LEFT COLUMN */}
         <div className="space-y-5">
-          {/* Rewards Earned Banner */}
+          {/* Rewards Banner */}
           <div className="rounded-2xl border border-border/40 bg-card p-5 relative overflow-hidden">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,hsl(var(--primary)/0.04),transparent_70%)]" />
             <div className="relative flex items-start justify-between gap-4">
@@ -358,7 +394,7 @@ export function EarnPanel() {
             </div>
           </div>
 
-          {/* Lumio Vault - Featured */}
+          {/* Lumio Vault */}
           <LumioVaultCard isConnected={isConnected} txPending={txPending} />
 
           {/* Live Stats */}
