@@ -606,10 +606,11 @@ export function BridgePanel() {
                 className="text-primary hover:text-primary/80 font-semibold transition-colors"
                 onClick={() => {
                   const bal = formatUnits(fromTokenBalance.value, fromTokenBalance.decimals);
-                  const maxVal = isFromNative
-                    ? Math.max(0, parseFloat(bal) - 0.01)
-                    : parseFloat(bal);
-                  setFromAmount(maxVal > 0 ? maxVal.toFixed(6) : '');
+                  const balNum = parseFloat(bal);
+                  // Reserve a small amount for gas on native tokens, but never more than 10% of balance
+                  const gasReserve = isFromNative ? Math.min(0.005, balNum * 0.1) : 0;
+                  const maxVal = Math.max(0, balNum - gasReserve);
+                  setFromAmount(maxVal > 0 ? maxVal.toString() : '');
                 }}
               >
                 MAX
