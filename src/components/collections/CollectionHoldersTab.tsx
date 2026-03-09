@@ -4,9 +4,11 @@
  */
 
 import { useCollectionHolders } from '@/hooks/useCollectionHolders';
-import { Loader2, Users, ExternalLink, Copy, Check } from 'lucide-react';
+import { useAdminPrivileges } from '@/hooks/useAdminPrivileges';
+import { Loader2, Users, ExternalLink, Copy, Check, Download } from 'lucide-react';
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 function shortenAddress(addr: string) {
   return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : '';
