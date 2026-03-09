@@ -34,7 +34,31 @@ function CopyButton({ text }: { text: string }) {
 
 export function CollectionHoldersTab({ collectionAddress, totalSupply }: { collectionAddress: string; totalSupply: number }) {
   const { holders, isLoading, totalHolders } = useCollectionHolders(collectionAddress);
+  const { isAdmin } = useAdminPrivileges();
   const [expanded, setExpanded] = useState<string | null>(null);
+
+  const handleExportCSV = () => {
+    // Flatten: one row per token per holder
+    const rows = holders.flatMap(holder =>
+      holder.tokens.map(t => ({
+        wallet_address: holder.address,
+        token_id: t.tokenId,
+        token_uri: t.tokenUri,
+      }))
+    );
+
+    const csvContent = [
+      'wallet_address,token_id,token_uri',
+      ...rows.map(r => `${r.wallet_address},${r.token_id},"${r.token_uri.replace(/"/g, '""')}"`)
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `holders-${collectionAddress.slice(0, 8)}-${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  };
 
   if (isLoading) {
     return (
