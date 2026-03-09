@@ -7,9 +7,15 @@ import { useState, useEffect } from 'react';
 
 const NFT_API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
+export interface TokenInfo {
+  tokenId: string;
+  tokenUri: string;
+}
+
 export interface CollectionHolder {
   address: string;
   tokenIds: string[];
+  tokens: TokenInfo[];
   value: number; // number of tokens held
 }
 
