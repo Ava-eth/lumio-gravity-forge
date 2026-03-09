@@ -4,6 +4,7 @@ import { config } from '@/config/wagmi';
 import { WalletContext, useWalletConnection } from '@/hooks/useWallet';
 import { isSupportedChain, gravityChain } from '@/config/chains';
 import { useToast } from '@/hooks/use-toast';
+import { useLocation } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 
 interface WalletProviderProps {
@@ -11,10 +12,14 @@ interface WalletProviderProps {
 }
 const GRAVITY_CHAIN_ID_DEC = 1625;
 
+/** Routes where any chain is allowed (bridge needs arbitrary EVM chains) */
+const BRIDGE_ROUTES = ['/swap', '/bridge'];
+
 function WalletMonitor({ children }: { children: ReactNode }) {
   const { address, chain, isConnected } = useAccount();
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
+  const location = useLocation();
   const hasCheckedNetwork = useRef(false);
   const hasCheckedGDomain = useRef(false);
 
@@ -54,12 +59,17 @@ function WalletMonitor({ children }: { children: ReactNode }) {
     }
   }, [address]);
 
-  // Prompt switch only if on an UNSUPPORTED chain (allow both Gravity & Base)
+  // Prompt switch only if on an UNSUPPORTED chain (skip on bridge pages where any chain is valid)
+  const isBridgePage = BRIDGE_ROUTES.some((r) => location.pathname.startsWith(r));
+
   useEffect(() => {
     if (address) {
       hasCheckedNetwork.current = false;
       hasCheckedGDomain.current = false;
     }
+
+    // On bridge/swap pages, allow any chain — don't force-switch
+    if (isBridgePage) return;
 
     if (isConnected && chain && !isSupportedChain(chain.id) && !hasCheckedNetwork.current) {
       hasCheckedNetwork.current = true;
@@ -76,7 +86,7 @@ function WalletMonitor({ children }: { children: ReactNode }) {
         }
       });
     }
-  }, [isConnected, chain, switchChain, toast, address]);
+  }, [isConnected, chain, switchChain, toast, address, isBridgePage]);
 
   // Reset flags when disconnected
   useEffect(() => {
