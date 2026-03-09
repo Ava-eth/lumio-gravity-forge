@@ -34,6 +34,18 @@ const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000';
 const UNISWAP_TOKEN_LIST_URL = 'https://tokens.uniswap.org';
 const GRAVITY_EXPLORER_API = 'https://explorer.gravity.xyz/api/v2';
 
+/**
+ * Build a Uniswap asset CDN URL for a token on a given chain.
+ * Format: https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/{chain}/assets/{address}/logo.png
+ */
+function uniswapLogoURI(chain: string, address: string): string {
+  return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${chain}/assets/${address}/logo.png`;
+}
+
+/** Ethereum mainnet logo helper (many Base tokens share Ethereum addresses in Uniswap assets) */
+const ethLogo = (addr: string) => uniswapLogoURI('ethereum', addr);
+const baseLogo = (addr: string) => uniswapLogoURI('base', addr);
+
 /** Cache TTL (5 minutes) */
 const CACHE_TTL = 5 * 60 * 1000;
 
