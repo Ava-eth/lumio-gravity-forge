@@ -47,46 +47,91 @@ const CHAIN_FILTERS = [undefined, 'Base', 'Avalanche', 'Arbitrum', 'Gravity'] as
 // ── Token logos registry (hardcoded CDN — instant load) ───────────
 
 const TOKEN_LOGOS: Record<string, string> = {
+  // Stablecoins
   USDC: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
   'USDC.E': 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
   'USDC.e': 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
   USDbC: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
   USDT: 'https://assets.coingecko.com/coins/images/325/small/Tether.png',
   'USDT.e': 'https://assets.coingecko.com/coins/images/325/small/Tether.png',
+  DAI: 'https://assets.coingecko.com/coins/images/9956/small/Badge_Dai.png',
+  FRAX: 'https://assets.coingecko.com/coins/images/13422/small/FRAX_icon.png',
+  sUSD: 'https://assets.coingecko.com/coins/images/5013/small/sUSD.png',
+  GHO: 'https://assets.coingecko.com/coins/images/30663/small/gho.png',
+  MAI: 'https://assets.coingecko.com/coins/images/15264/small/mimatic-red.png',
+  LUSD: 'https://assets.coingecko.com/coins/images/14666/small/Group_3.png',
+  EURC: 'https://assets.coingecko.com/coins/images/26045/small/euro-coin.png',
+  SUSDS: 'https://assets.coingecko.com/coins/images/39926/small/sUSDS.webp',
+  SDAI: 'https://assets.coingecko.com/coins/images/32254/small/sdai.png',
+  SUSDAI: 'https://assets.coingecko.com/coins/images/39926/small/sUSDS.webp',
+  CRVUSD: 'https://assets.coingecko.com/coins/images/30118/small/crvusd.jpeg',
+
+  // ETH & LSDs
   WETH: 'https://assets.coingecko.com/coins/images/2518/small/weth.png',
   ETH: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
-  WBTC: 'https://assets.coingecko.com/coins/images/7598/small/wrapped_bitcoin_wbtc.png',
-  BTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
-  cbBTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
-  DAI: 'https://assets.coingecko.com/coins/images/9956/small/Badge_Dai.png',
-  AAVE: 'https://assets.coingecko.com/coins/images/12645/small/AAVE.png',
-  AVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
-  WAVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
-  BNB: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
-  ARB: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
-  OP: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png',
-  LINK: 'https://assets.coingecko.com/coins/images/877/small/chainlink-new-logo.png',
-  UNI: 'https://assets.coingecko.com/coins/images/12504/small/uni.jpg',
-  GHO: 'https://assets.coingecko.com/coins/images/30663/small/gho.png',
-  sAVAX: 'https://assets.coingecko.com/coins/images/20737/small/savax.png',
   wstETH: 'https://assets.coingecko.com/coins/images/18834/small/wstETH.png',
+  WSTETH: 'https://assets.coingecko.com/coins/images/18834/small/wstETH.png',
   stETH: 'https://assets.coingecko.com/coins/images/13442/small/steth_logo.png',
   rETH: 'https://assets.coingecko.com/coins/images/20764/small/reth.png',
+  RETH: 'https://assets.coingecko.com/coins/images/20764/small/reth.png',
   cbETH: 'https://assets.coingecko.com/coins/images/27008/small/cbeth.png',
-  FRAX: 'https://assets.coingecko.com/coins/images/13422/small/FRAX_icon.png',
+  CBETH: 'https://assets.coingecko.com/coins/images/27008/small/cbeth.png',
+  WEETH: 'https://assets.coingecko.com/coins/images/33033/small/weETH.png',
+  SUPEROETHB: 'https://assets.coingecko.com/coins/images/33723/small/super-oeth.png',
+
+  // BTC variants
+  WBTC: 'https://assets.coingecko.com/coins/images/7598/small/wrapped_bitcoin_wbtc.png',
+  'WBTC.B': 'https://assets.coingecko.com/coins/images/7598/small/wrapped_bitcoin_wbtc.png',
+  BTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  cbBTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  CBBTC: 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  'BTC.B': 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  'BTC.b': 'https://assets.coingecko.com/coins/images/1/small/bitcoin.png',
+  tBTC: 'https://assets.coingecko.com/coins/images/11224/small/tBTC.png',
+
+  // Avalanche ecosystem
+  AVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  WAVAX: 'https://assets.coingecko.com/coins/images/12559/small/Avalanche_Circle_RedWhite_Trans.png',
+  sAVAX: 'https://assets.coingecko.com/coins/images/20737/small/savax.png',
+  SAVAX: 'https://assets.coingecko.com/coins/images/20737/small/savax.png',
+  ggAVAX: 'https://assets.coingecko.com/coins/images/28536/small/ggavax.png',
+  JOE: 'https://assets.coingecko.com/coins/images/17569/small/traderjoe.png',
+  QI: 'https://assets.coingecko.com/coins/images/18025/small/qi.png',
+
+  // DeFi protocols
+  AAVE: 'https://assets.coingecko.com/coins/images/12645/small/AAVE.png',
+  COMP: 'https://assets.coingecko.com/coins/images/10775/small/COMP.png',
+  CRV: 'https://assets.coingecko.com/coins/images/12124/small/Curve.png',
+  MKR: 'https://assets.coingecko.com/coins/images/1364/small/Mark_Maker.png',
+  UNI: 'https://assets.coingecko.com/coins/images/12504/small/uni.jpg',
+  SNX: 'https://assets.coingecko.com/coins/images/3406/small/SNX.png',
+  GMX: 'https://assets.coingecko.com/coins/images/18323/small/arbit.png',
+  PENDLE: 'https://assets.coingecko.com/coins/images/15069/small/Pendle_Logo_Normal-03.png',
+  AERO: 'https://assets.coingecko.com/coins/images/31745/small/token.png',
+  BIFI: 'https://assets.coingecko.com/coins/images/12704/small/bifi.png',
+  BAL: 'https://assets.coingecko.com/coins/images/11683/small/Balancer.png',
+  SUSHI: 'https://assets.coingecko.com/coins/images/12271/small/512x512_Logo_no_chop.png',
+  MORPHO: 'https://assets.coingecko.com/coins/images/38440/small/morpho.jpeg',
+
+  // L2 / chain tokens
+  ARB: 'https://assets.coingecko.com/coins/images/16547/small/photo_2023-03-29_21.47.00.jpeg',
+  OP: 'https://assets.coingecko.com/coins/images/25244/small/Optimism.png',
+  BNB: 'https://assets.coingecko.com/coins/images/825/small/bnb-icon2_2x.png',
+  LINK: 'https://assets.coingecko.com/coins/images/877/small/chainlink-new-logo.png',
+
+  // Gravity
   '$G': 'https://assets.gravity.xyz/token_logo.png',
   G: 'https://assets.gravity.xyz/token_logo.png',
   WG: 'https://assets.gravity.xyz/token_logo.png',
-  AERO: 'https://assets.coingecko.com/coins/images/31745/small/token.png',
-  CRV: 'https://assets.coingecko.com/coins/images/12124/small/Curve.png',
-  COMP: 'https://assets.coingecko.com/coins/images/10775/small/COMP.png',
-  MKR: 'https://assets.coingecko.com/coins/images/1364/small/Mark_Maker.png',
-  SNX: 'https://assets.coingecko.com/coins/images/3406/small/SNX.png',
-  sUSD: 'https://assets.coingecko.com/coins/images/5013/small/sUSD.png',
-  JOE: 'https://assets.coingecko.com/coins/images/17569/small/traderjoe.png',
-  QI: 'https://assets.coingecko.com/coins/images/18025/small/qi.png',
-  GMX: 'https://assets.coingecko.com/coins/images/18323/small/arbit.png',
-  PENDLE: 'https://assets.coingecko.com/coins/images/15069/small/Pendle_Logo_Normal-03.png',
+
+  // Morpho / Gauntlet vault tokens (map to underlying)
+  STEAKUSDC: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  GTUSDCP: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  GTUSDA: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+  RWAUSDI: 'https://assets.coingecko.com/coins/images/6319/small/usdc.png',
+
+  // GLP / GMX LP
+  GLP: 'https://assets.coingecko.com/coins/images/18323/small/arbit.png',
 };
 
 // ── Supported deposit assets ─────────────────────────────────────
@@ -129,8 +174,8 @@ function ChainDot({ chain }: { chain: string }) {
 }
 
 function TokenIcon({ symbol, size = 24 }: { symbol: string; size?: number }) {
-  // Try exact match, then uppercase, then common variations
-  const src = TOKEN_LOGOS[symbol] || TOKEN_LOGOS[symbol.toUpperCase()] || TOKEN_LOGOS[symbol.replace('.e', '.E')];
+  // Try exact, uppercase, variations, and stripped versions
+  const src = TOKEN_LOGOS[symbol] || TOKEN_LOGOS[symbol.toUpperCase()] || TOKEN_LOGOS[symbol.replace('.e', '.E')] || TOKEN_LOGOS[symbol.replace('.b', '.B')];
   if (src) {
     return (
       <img
