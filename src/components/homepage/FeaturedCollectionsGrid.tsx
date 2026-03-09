@@ -150,7 +150,7 @@ function CollectionCard({
           src={collection.collection_image || "/placeholder.svg"}
           alt={collection.collection_name}
           className="w-full h-full object-cover"
-          loading="lazy"
+          decoding="async"
         />
       </div>
 

@@ -30,12 +30,12 @@ import iconBadges from "@/assets/collection-types/icon-badges.png";
 import iconAbstract from "@/assets/collection-types/icon-abstract.png";
 import iconMotion from "@/assets/collection-types/icon-motion.png";
 
-// Staggered loading delays for internal sections (ms)
+// No artificial delays — render all sections immediately
 const SECTION_DELAYS = {
-  types: 0,           // Collection types load immediately (static)
-  newCollections: 50, // New collections load quickly
-  hotCollections: 150, // Hot collections load after new
-  topBuyers: 300,     // Top buyers load last (separate API)
+  types: 0,
+  newCollections: 0,
+  hotCollections: 0,
+  topBuyers: 0,
 };
 function SectionHeader({
   icon: Icon,

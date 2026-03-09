@@ -151,7 +151,7 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
                       src={collection.collection_image || "/placeholder.svg"}
                       alt={collection.collection_name}
                       className="w-9 h-9 rounded-lg object-cover flex-shrink-0"
-                      loading="lazy"
+                      decoding="async"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-1">
