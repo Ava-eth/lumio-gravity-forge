@@ -30,8 +30,8 @@ import {
   Settings2,
   Globe,
   ChevronDown,
-  Droplets,
   Info,
+  HandCoins,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import {
