@@ -72,7 +72,7 @@ export function NetworkSwitcher() {
                 )}
               >
                 {isKnown ? (
-                  <ChainIcon logoURI={displayLogo} name={displayLabel || ''} coin={displayLabel || '??'} size="h-6 w-6" />
+                  <ChainIcon logoURI={displayLogo} name={displayLabel || ''} coin={displayLabel || '??'} size="h-6 w-6" chainId={chain?.id} />
                 ) : (
                   <AlertCircle className="h-6 w-6 text-yellow-500" />
                 )}
