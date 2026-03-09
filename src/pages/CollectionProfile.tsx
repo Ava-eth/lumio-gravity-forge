@@ -15,6 +15,7 @@ import { InstantSellCard } from "@/components/marketplace/InstantSellCard";
 import { CollectionOffersTab } from "@/components/marketplace/CollectionOffersTab";
 import { OpenMarketCollectionOffers } from "@/components/marketplace/OpenMarketCollectionOffers";
 import { CollectionSidebar } from "@/components/collections/CollectionSidebar";
+import { CollectionHoldersTab } from "@/components/collections/CollectionHoldersTab";
 import { SweepBar, SweepItem } from "@/components/collections/SweepBar";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
