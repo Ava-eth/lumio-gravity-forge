@@ -19,6 +19,7 @@ import { cn } from '@/lib/utils';
 import { Search, Loader2, ExternalLink, AlertCircle } from 'lucide-react';
 import { useTokenList, useTokenBalance } from '@/hooks/useTokenList';
 import type { DiscoveredToken } from '@/services/tokenDiscovery';
+import { TokenLogo as TokenLogoComponent } from '@/components/ui/token-logo';
 
 interface TokenSelectorModalProps {
   open: boolean;
@@ -220,22 +221,7 @@ function TokenRow({
       onClick={onClick}
     >
       {/* Logo */}
-      <div className="h-8 w-8 rounded-full bg-muted/50 flex items-center justify-center shrink-0 overflow-hidden">
-        {token.logoURI ? (
-          <img
-            src={token.logoURI}
-            alt={token.symbol}
-            className="h-8 w-8 rounded-full"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-              (e.target as HTMLImageElement).parentElement!.innerHTML =
-                `<span class="text-xs font-bold text-muted-foreground">${token.symbol.slice(0, 2)}</span>`;
-            }}
-          />
-        ) : (
-          <span className="text-xs font-bold text-muted-foreground">{token.symbol.slice(0, 2)}</span>
-        )}
-      </div>
+      <TokenLogoComponent src={token.logoURI} alt={token.symbol} fallback={token.symbol} size="w-8 h-8" />
 
       {/* Name + Symbol */}
       <div className="flex-1 min-w-0">

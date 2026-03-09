@@ -45,29 +45,15 @@ import { useBridgeChains } from '@/hooks/useBridgeChains';
 
 const NATIVE_ADDRESS = '0x0000000000000000000000000000000000000000';
 
-/** Image with text fallback */
+import { ChainLogo, TokenLogo } from '@/components/ui/token-logo';
+
+/** Alias wrappers for backward-compat within this file */
 function ChainImg({ src, alt, fallback, size = 'w-5 h-5' }: { src?: string; alt: string; fallback: string; size?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (src && !failed) {
-    return <img src={src} alt={alt} className={`${size} rounded-full`} onError={() => setFailed(true)} />;
-  }
-  return (
-    <div className={`${size} rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-foreground`}>
-      {(fallback || alt).slice(0, 2).toUpperCase()}
-    </div>
-  );
+  return <ChainLogo src={src} alt={alt} fallback={fallback} size={size} />;
 }
 
 function TokenImg({ src, alt, fallback, size = 'w-6 h-6' }: { src?: string; alt: string; fallback: string; size?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (src && !failed) {
-    return <img src={src} alt={alt} className={`${size} rounded-full`} onError={() => setFailed(true)} />;
-  }
-  return (
-    <div className={`${size} rounded-full bg-muted flex items-center justify-center text-[10px] font-bold text-foreground`}>
-      {(fallback || alt).slice(0, 2).toUpperCase()}
-    </div>
-  );
+  return <TokenLogo src={src} alt={alt} fallback={fallback} size={size} />;
 }
 const SLIPPAGE_OPTIONS = [
   { label: '0.5%', value: 0.005 },
