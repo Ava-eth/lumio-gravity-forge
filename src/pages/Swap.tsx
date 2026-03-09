@@ -423,7 +423,7 @@ export default function Swap() {
 
   const navItems = [
     { id: 'swap' as const, icon: ArrowDownUp, label: 'Swap / Bridge' },
-    { id: 'earn' as const, icon: Droplets, label: 'Lumio Earn' },
+    { id: 'earn' as const, icon: HandCoins, label: 'Lumio Earn' },
   ];
 
   return (
