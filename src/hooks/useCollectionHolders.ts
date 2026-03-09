@@ -1,23 +1,21 @@
 /**
- * useCollectionHolders — Fetches holder data from Gravity Explorer API
+ * useCollectionHolders — Aggregates holder data from the NFT API
+ * which returns owner_address per token (no CORS issues).
  */
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 
-const EXPLORER_BASE = 'https://explorer.gravity.xyz/api/v2';
+const NFT_API_BASE = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
 export interface CollectionHolder {
   address: string;
-  ensName: string | null;
-  isContract: boolean;
-  contractName: string | null;
+  tokenIds: string[];
   value: number; // number of tokens held
 }
 
 interface HoldersState {
   holders: CollectionHolder[];
   isLoading: boolean;
-  hasMore: boolean;
   totalHolders: number;
 }
 
@@ -25,72 +23,67 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
   const [state, setState] = useState<HoldersState>({
     holders: [],
     isLoading: false,
-    hasMore: false,
     totalHolders: 0,
   });
-  const [nextPageParams, setNextPageParams] = useState<Record<string, string> | null>(null);
 
-  const parseHolders = (items: any[]): CollectionHolder[] =>
-    items.map((item) => ({
-      address: item.address?.hash || '',
-      ensName: item.address?.ens_domain_name || null,
-      isContract: item.address?.is_contract || false,
-      contractName: item.address?.name || null,
-      value: parseInt(item.value) || 0,
-    }));
-
-  // Initial fetch
   useEffect(() => {
     if (!collectionAddress) return;
     let cancelled = false;
 
-    setState((s) => ({ ...s, isLoading: true, holders: [], hasMore: false }));
-    setNextPageParams(null);
+    setState({ holders: [], isLoading: true, totalHolders: 0 });
 
-    fetch(`${EXPLORER_BASE}/tokens/${collectionAddress}/holders`)
-      .then((r) => r.json())
-      .then((data) => {
+    // Fetch all pages from the NFT API to get every token's owner
+    async function fetchAllHolders() {
+      const holderMap = new Map<string, string[]>(); // address -> tokenIds
+      let page = 1;
+      const limit = 50;
+      let hasMore = true;
+
+      try {
+        while (hasMore && !cancelled) {
+          const res = await fetch(
+            `${NFT_API_BASE}/collection/${collectionAddress}/nfts?page=${page}&limit=${limit}`
+          );
+          const json = await res.json();
+
+          if (!json.success || !json.data?.nfts?.length) break;
+
+          for (const nft of json.data.nfts) {
+            const owner = nft.owner_address?.toLowerCase();
+            if (!owner) continue;
+            const existing = holderMap.get(owner) || [];
+            existing.push(nft.token_id);
+            holderMap.set(owner, existing);
+          }
+
+          hasMore = json.data.pagination?.has_more ?? false;
+          page++;
+        }
+
         if (cancelled) return;
-        const holders = parseHolders(data.items || []);
-        const total = holders.reduce((sum, h) => sum + h.value, 0);
+
+        // Convert map to sorted array (most held first)
+        const holders: CollectionHolder[] = Array.from(holderMap.entries())
+          .map(([address, tokenIds]) => ({
+            address,
+            tokenIds,
+            value: tokenIds.length,
+          }))
+          .sort((a, b) => b.value - a.value);
+
         setState({
           holders,
           isLoading: false,
-          hasMore: !!data.next_page_params,
-          totalHolders: total,
+          totalHolders: holders.length,
         });
-        setNextPageParams(data.next_page_params || null);
-      })
-      .catch(() => {
+      } catch {
         if (!cancelled) setState((s) => ({ ...s, isLoading: false }));
-      });
+      }
+    }
 
+    fetchAllHolders();
     return () => { cancelled = true; };
   }, [collectionAddress]);
 
-  const loadMore = useCallback(async () => {
-    if (!collectionAddress || !nextPageParams || state.isLoading) return;
-
-    setState((s) => ({ ...s, isLoading: true }));
-
-    try {
-      const params = new URLSearchParams(nextPageParams);
-      const res = await fetch(`${EXPLORER_BASE}/tokens/${collectionAddress}/holders?${params}`);
-      const data = await res.json();
-      const newHolders = parseHolders(data.items || []);
-
-      setState((s) => ({
-        ...s,
-        holders: [...s.holders, ...newHolders],
-        isLoading: false,
-        hasMore: !!data.next_page_params,
-        totalHolders: s.totalHolders + newHolders.reduce((sum, h) => sum + h.value, 0),
-      }));
-      setNextPageParams(data.next_page_params || null);
-    } catch {
-      setState((s) => ({ ...s, isLoading: false }));
-    }
-  }, [collectionAddress, nextPageParams, state.isLoading]);
-
-  return { ...state, loadMore };
+  return state;
 }
