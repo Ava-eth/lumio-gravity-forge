@@ -599,14 +599,16 @@ export function BridgePanel() {
           {quote?.estimate?.fromAmountUSD && fromAmount ? (
             <p className="text-[11px] text-muted-foreground">≈ ${parseFloat(quote.estimate.fromAmountUSD).toFixed(2)}</p>
           ) : <span />}
-          {fromToken?.address === NATIVE_ADDRESS && nativeBalance ? (
+          {fromTokenBalance ? (
             <div className="flex items-center gap-2 text-[11px] text-muted-foreground">
-              <span>{parseFloat(formatUnits(nativeBalance.value, nativeBalance.decimals)).toFixed(4)} {nativeBalance.symbol}</span>
+              <span>{parseFloat(formatUnits(fromTokenBalance.value, fromTokenBalance.decimals)).toFixed(4)} {fromToken?.symbol || fromTokenBalance.symbol}</span>
               <button
                 className="text-primary hover:text-primary/80 font-semibold transition-colors"
                 onClick={() => {
-                  const bal = formatUnits(nativeBalance.value, nativeBalance.decimals);
-                  const maxVal = Math.max(0, parseFloat(bal) - 0.01);
+                  const bal = formatUnits(fromTokenBalance.value, fromTokenBalance.decimals);
+                  const maxVal = isFromNative
+                    ? Math.max(0, parseFloat(bal) - 0.01)
+                    : parseFloat(bal);
                   setFromAmount(maxVal > 0 ? maxVal.toFixed(6) : '');
                 }}
               >
