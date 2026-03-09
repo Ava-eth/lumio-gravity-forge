@@ -388,22 +388,17 @@ function LumioVaultCard({ isConnected, txPending }: { isConnected: boolean; txPe
           </div>
         </div>
 
-        {/* Action button */}
+        {/* Action button — locked until vault contracts are deployed */}
         <Button
           className="w-full rounded-xl h-11 text-sm font-semibold gap-2"
-          disabled={!isConnected || txPending || !amount}
-          onClick={handleAction}
+          disabled
         >
-          {mode === 'deposit' ? (
-            <><ArrowDownToLine className="w-4 h-4" /> Deposit {depositAsset}</>
-          ) : (
-            <><ArrowUpFromLine className="w-4 h-4" /> Withdraw {depositAsset}</>
-          )}
+          <Lock className="w-4 h-4" /> Coming Soon
         </Button>
 
-        {!isConnected && (
-          <p className="text-[10px] text-muted-foreground text-center mt-2">Connect wallet to deposit</p>
-        )}
+        <p className="text-[10px] text-muted-foreground text-center mt-2">
+          Deposits are locked until the vault contracts are fully deployed &amp; audited.
+        </p>
       </div>
     </div>
   );
