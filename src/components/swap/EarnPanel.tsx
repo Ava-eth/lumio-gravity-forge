@@ -26,9 +26,8 @@ import { useYieldPools, type YieldPool, type YieldSidebarPool } from '@/hooks/us
 import { PoolDetailModal } from './PoolDetailModal';
 import { useVaults } from '@/hooks/useVaults';
 
-import usdcLogo from '@/assets/usdc-logo.png';
-import ethLogo from '@/assets/eth-logo.png';
-import gLogo from '@/assets/gravity-logo.png';
+// Logos now use hardcoded CDN URLs in TOKEN_LOGOS / CHAIN_META for instant loading
+const gLogo = 'https://assets.gravity.xyz/token_logo.png';
 
 // ── Chain metadata ────────────────────────────────────────────────
 
