@@ -48,12 +48,12 @@ const App = () => {
   }
 
   return (
-    <WalletProvider>
-      <EventListenerProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
+    <BrowserRouter>
+      <WalletProvider>
+        <EventListenerProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
             <Routes>
               <Route path="/" element={<Index />} />
               {/* Profile routes with view parameter */}
@@ -112,10 +112,10 @@ const App = () => {
             </Routes>
             {/* Admin Notifications - bottom right, persists across all pages */}
             <AdminNotifications />
-          </BrowserRouter>
-        </TooltipProvider>
-      </EventListenerProvider>
-    </WalletProvider>
+          </TooltipProvider>
+        </EventListenerProvider>
+      </WalletProvider>
+    </BrowserRouter>
   );
 };
 
