@@ -128,17 +128,9 @@ export function NetworkSwitcher() {
   );
 }
 
-/** Image with text fallback for chain logos */
+/** Image with gradient fallback for chain logos */
 function ChainIcon({ logoURI, name, coin, size = 'h-5 w-5' }: { logoURI?: string; name: string; coin: string; size?: string }) {
-  const [failed, setFailed] = useState(false);
-  if (logoURI && !failed) {
-    return <img src={logoURI} alt={name} className={`${size} rounded-full`} onError={() => setFailed(true)} />;
-  }
-  return (
-    <div className={`${size} rounded-full bg-muted flex items-center justify-center text-[9px] font-bold text-foreground`}>
-      {(coin || name).slice(0, 2).toUpperCase()}
-    </div>
-  );
+  return <ChainLogoComponent src={logoURI} alt={name} fallback={coin || name} size={size} />;
 }
 
 /** Scrollable chain list with search for bridge pages */
