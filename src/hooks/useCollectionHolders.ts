@@ -40,7 +40,7 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
 
     // Fetch all pages from the NFT API to get every token's owner
     async function fetchAllHolders() {
-      const holderMap = new Map<string, string[]>(); // address -> tokenIds
+      const holderMap = new Map<string, TokenInfo[]>(); // address -> tokens
       let page = 1;
       const limit = 50;
       let hasMore = true;
@@ -58,7 +58,7 @@ export function useCollectionHolders(collectionAddress: string | undefined) {
             const owner = nft.owner_address?.toLowerCase();
             if (!owner) continue;
             const existing = holderMap.get(owner) || [];
-            existing.push(nft.token_id);
+            existing.push({ tokenId: nft.token_id, tokenUri: nft.metadata_uri || '' });
             holderMap.set(owner, existing);
           }
 
