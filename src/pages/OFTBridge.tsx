@@ -11,7 +11,7 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { Loader2, ArrowRight, Flame, Coins, Shield, Zap, ExternalLink, Info, Globe } from 'lucide-react';
 import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/layerzero';
-import { gravityChain } from '@/config/chains';
+import { getChainById } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
 
 // Deployed OFT contracts per chain
