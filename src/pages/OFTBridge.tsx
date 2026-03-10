@@ -151,7 +151,6 @@ export default function OFTBridge() {
         recipientAddr,
       ],
       value: quotedFee,
-      chain: gravityChain,
     });
   };
 
