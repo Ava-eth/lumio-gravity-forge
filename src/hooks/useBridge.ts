@@ -122,16 +122,24 @@ export function useBridgeTokens(chainId: number) {
     let cancelled = false;
     setIsLoading(true);
 
+    // Priority tokens that should appear at the top
+    const PRIORITY_SYMBOLS = ['ETH', 'USDC', 'USDT', 'WETH', 'WBTC', 'DAI', 'G', 'cbBTC', 'LINK', 'AAVE', 'UNI', 'ARB', 'OP', 'MATIC', 'BNB', 'AVAX'];
+
     getBridgeTokens(chainId)
       .then((data) => {
         if (cancelled) return;
         const chainTokens = data.tokens[chainId.toString()] || [];
-        // Sort: native first, then by name
+        // Sort: native first, then priority tokens, then alphabetical
         chainTokens.sort((a, b) => {
           const aIsNative = a.address === '0x0000000000000000000000000000000000000000';
           const bIsNative = b.address === '0x0000000000000000000000000000000000000000';
           if (aIsNative && !bIsNative) return -1;
           if (!aIsNative && bIsNative) return 1;
+          const aIdx = PRIORITY_SYMBOLS.indexOf(a.symbol);
+          const bIdx = PRIORITY_SYMBOLS.indexOf(b.symbol);
+          if (aIdx !== -1 && bIdx !== -1) return aIdx - bIdx;
+          if (aIdx !== -1) return -1;
+          if (bIdx !== -1) return 1;
           return (a.symbol || '').localeCompare(b.symbol || '');
         });
         setTokens(chainTokens);
