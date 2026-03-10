@@ -272,7 +272,7 @@ export default function OFTBridge() {
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-green-500/10 text-green-500 text-xs font-bold">3</div>
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/50 text-accent-foreground text-xs font-bold">3</div>
                   <div>
                     <p className="font-medium text-sm flex items-center gap-1">
                       <Coins className="h-3.5 w-3.5" /> Mint on Destination

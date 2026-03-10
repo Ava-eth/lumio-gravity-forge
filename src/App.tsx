@@ -107,6 +107,7 @@ const App = () => {
               <Route path="/launchpad" element={<Launchpad />} />
               <Route path="/launchpad/project/:id" element={<LaunchpadProjectDetail />} />
               <Route path="/lumio-ai" element={<LumioAI />} />
+              <Route path="/oft-bridge" element={<OFTBridge />} />
 
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
