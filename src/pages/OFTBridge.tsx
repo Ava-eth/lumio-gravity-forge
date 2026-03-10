@@ -14,8 +14,8 @@ import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/lay
 import { gravityChain } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
 
-// Placeholder — replace with your deployed OFT address
-const OFT_CONTRACT_ADDRESS = '0x0000000000000000000000000000000000000000' as `0x${string}`;
+// Deployed on Gravity mainnet
+const OFT_CONTRACT_ADDRESS = '0x2bd0F7dFF50Fc8AAc488A2FFA9306a301F4f9D1A' as `0x${string}`;
 
 export default function OFTBridge() {
   const { address, isConnected } = useAccount();
