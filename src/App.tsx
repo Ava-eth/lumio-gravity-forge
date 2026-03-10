@@ -37,6 +37,7 @@ import FloorDebug from "./pages/FloorDebug";
 import Launchpad from "./pages/Launchpad";
 import LaunchpadProjectDetail from "./pages/LaunchpadProjectDetail";
 import LumioAI from "./pages/LumioAI";
+import OFTBridge from "./pages/OFTBridge";
 
 // Set to true to enable maintenance mode
 const MAINTENANCE_MODE = false;
