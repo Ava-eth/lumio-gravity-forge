@@ -18,6 +18,7 @@ import { Navbar } from '@/components/layout/navbar';
 const OFT_CONTRACTS: Record<number, `0x${string}`> = {
   1625: '0x2bd0F7dFF50Fc8AAc488A2FFA9306a301F4f9D1A', // Gravity
   8453: '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc', // Base
+  10143: '0x3ce111684E1d168cedd1C2EF4259591b7c357FD7', // Monad
 };
 
 
