@@ -56,6 +56,14 @@ export const LZ_ENDPOINTS = {
     eid: 30111,
     endpointV2: '0x1a44076050125825900e736c501f859c50fE728c' as `0x${string}`,
   },
+  monad: {
+    chainId: 143,
+    eid: 30390,
+    endpointV2: '0x6F475642a6e85809B1c36Fa62763669b1b48DD5B' as `0x${string}`,
+    sendUln302: '0xC39161c743D0307EB9BCc9FEF03eeb9Dc4802de7' as `0x${string}`,
+    receiveUln302: '0xe1844c5D63a9543023008D332Bd3d2e6f1FE1043' as `0x${string}`,
+    executor: '0x4208D6E27538189bB48E603D6123A94b8Abe0A0b' as `0x${string}`,
+  },
 } as const;
 
 // Supported destination chains for the UI
@@ -67,6 +75,7 @@ export const LZ_DESTINATION_CHAINS = [
   { name: 'Avalanche', eid: LZ_ENDPOINTS.avalanche.eid, chainId: LZ_ENDPOINTS.avalanche.chainId },
   { name: 'BNB Chain', eid: LZ_ENDPOINTS.bnb.eid, chainId: LZ_ENDPOINTS.bnb.chainId },
   { name: 'Optimism', eid: LZ_ENDPOINTS.optimism.eid, chainId: LZ_ENDPOINTS.optimism.chainId },
+  { name: 'Monad', eid: LZ_ENDPOINTS.monad.eid, chainId: LZ_ENDPOINTS.monad.chainId },
 ] as const;
 
 // ============================================================
