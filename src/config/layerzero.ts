@@ -75,6 +75,7 @@ export const LZ_DESTINATION_CHAINS = [
   { name: 'Avalanche', eid: LZ_ENDPOINTS.avalanche.eid, chainId: LZ_ENDPOINTS.avalanche.chainId },
   { name: 'BNB Chain', eid: LZ_ENDPOINTS.bnb.eid, chainId: LZ_ENDPOINTS.bnb.chainId },
   { name: 'Optimism', eid: LZ_ENDPOINTS.optimism.eid, chainId: LZ_ENDPOINTS.optimism.chainId },
+  { name: 'Monad', eid: LZ_ENDPOINTS.monad.eid, chainId: LZ_ENDPOINTS.monad.chainId },
 ] as const;
 
 // ============================================================
