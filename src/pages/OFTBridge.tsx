@@ -174,12 +174,12 @@ export default function OFTBridge() {
 
         {/* Contract Status */}
         {!isContractDeployed && (
-          <Card className="mb-6 border-yellow-500/30 bg-yellow-500/5">
+          <Card className="mb-6 border-destructive/30 bg-destructive/5">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <Info className="h-5 w-5 text-yellow-500 mt-0.5 flex-shrink-0" />
+                <Info className="h-5 w-5 text-destructive mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="font-semibold text-yellow-500">Contract Not Deployed</p>
+                  <p className="font-semibold text-destructive">Contract Not Deployed</p>
                   <p className="text-sm text-muted-foreground mt-1">
                     Deploy <code className="text-xs bg-muted px-1 py-0.5 rounded">LumioOFTToken</code> on Gravity using Remix or Hardhat with the Endpoint V2
                     address: <code className="text-xs bg-muted px-1 py-0.5 rounded">0x1a44...728c</code>, then update the contract address in this page.
