@@ -142,8 +142,6 @@ export default function OFTBridge() {
       address: OFT_CONTRACT_ADDRESS,
       abi: LUMIO_OFT_ABI,
       functionName: 'send',
-      account: address!,
-      chain: gravityChain,
       args: [
         {
           dstEid: selectedDst.eid,
