@@ -286,8 +286,10 @@ contract ExternalTokenLaunchpad is Ownable, ReentrancyGuard, Pausable {
         if (sale.status != SaleStatus.PENDING) revert WrongStatus();
         if (amount == 0) revert InvalidPrice();
 
+        uint256 balBefore = IERC20(sale.config.token).balanceOf(address(this));
         IERC20(sale.config.token).safeTransferFrom(msg.sender, address(this), amount);
-        depositedTokens[saleId] += amount;
+        uint256 received = IERC20(sale.config.token).balanceOf(address(this)) - balBefore;
+        depositedTokens[saleId] += received;
 
         emit TokensDeposited(saleId, msg.sender, amount);
     }
