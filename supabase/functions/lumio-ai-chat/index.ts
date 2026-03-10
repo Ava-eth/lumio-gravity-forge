@@ -1443,19 +1443,19 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
       );
     }
 
-    const apiKey = Deno.env.get("LOVABLE_API_KEY");
+    const apiKey = Deno.env.get("GROK_API_KEY");
     if (!apiKey) {
-      throw new Error("LOVABLE_API_KEY not configured");
+      throw new Error("GROK_API_KEY not configured");
     }
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const response = await fetch("https://api.x.ai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
+        model: "grok-3",
         messages: [
           { role: "system", content: systemContent },
           ...messages,
@@ -1467,8 +1467,14 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("AI Gateway error:", response.status, errorText);
-      throw new Error(`AI Gateway returned ${response.status}`);
+      console.error("Grok API error:", response.status, errorText);
+      if (response.status === 429) {
+        throw new Error("Rate limit exceeded, please try again later.");
+      }
+      if (response.status === 402) {
+        throw new Error("Grok API payment required, please check your xAI account.");
+      }
+      throw new Error(`Grok API returned ${response.status}`);
     }
 
     const data = await response.json();
