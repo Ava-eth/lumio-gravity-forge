@@ -138,10 +138,13 @@ export default function OFTBridge() {
     const toBytes32 = pad(recipientAddr as `0x${string}`, { size: 32 });
     const minAmount = (amountWei * 95n) / 100n;
 
+    const currentChain = getChainById(chainId);
     writeContract({
       address: OFT_CONTRACT_ADDRESS,
       abi: LUMIO_OFT_ABI,
       functionName: 'send',
+      account: address!,
+      chain: currentChain as any,
       args: [
         {
           dstEid: selectedDst.eid,
