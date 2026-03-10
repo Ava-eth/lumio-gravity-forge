@@ -23,11 +23,17 @@ const OFT_CONTRACTS: Record<number, `0x${string}`> = {
 
 export default function OFTBridge() {
   const { address, isConnected } = useAccount();
+  const chainId = useChainId();
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
   const [selectedChain, setSelectedChain] = useState<string>(String(LZ_DESTINATION_CHAINS[0].eid));
   const [quotedFee, setQuotedFee] = useState<bigint | null>(null);
   const [isQuoting, setIsQuoting] = useState(false);
+
+  // Resolve OFT contract for current chain
+  const OFT_CONTRACT_ADDRESS = useMemo(() => {
+    return (OFT_CONTRACTS[chainId] ?? '0x0000000000000000000000000000000000000000') as `0x${string}`;
+  }, [chainId]);
 
   const selectedDst = LZ_DESTINATION_CHAINS.find(c => String(c.eid) === selectedChain);
   const recipientAddr = (recipient || address || '') as `0x${string}`;
