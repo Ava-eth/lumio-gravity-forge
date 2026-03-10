@@ -14,8 +14,12 @@ import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/lay
 import { gravityChain } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
 
-// Deployed on Gravity mainnet
-const OFT_CONTRACT_ADDRESS = '0x2bd0F7dFF50Fc8AAc488A2FFA9306a301F4f9D1A' as `0x${string}`;
+// Deployed OFT contracts per chain
+const OFT_CONTRACTS: Record<number, `0x${string}`> = {
+  1625: '0x2bd0F7dFF50Fc8AAc488A2FFA9306a301F4f9D1A', // Gravity
+  8453: '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc', // Base
+};
+
 
 export default function OFTBridge() {
   const { address, isConnected } = useAccount();
