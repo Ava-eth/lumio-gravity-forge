@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract } from 'wagmi';
+import { useState, useEffect, useMemo } from 'react';
+import { useAccount, useWriteContract, useWaitForTransactionReceipt, useReadContract, useChainId } from 'wagmi';
 import { parseEther, formatEther, pad, numberToHex } from 'viem';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,19 +11,29 @@ import { Separator } from '@/components/ui/separator';
 import { toast } from 'sonner';
 import { Loader2, ArrowRight, Flame, Coins, Shield, Zap, ExternalLink, Info, Globe } from 'lucide-react';
 import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/layerzero';
-import { gravityChain } from '@/config/chains';
+import { getChainById } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
 
-// Deployed on Gravity mainnet
-const OFT_CONTRACT_ADDRESS = '0x2bd0F7dFF50Fc8AAc488A2FFA9306a301F4f9D1A' as `0x${string}`;
+// Deployed OFT contracts per chain
+const OFT_CONTRACTS: Record<number, `0x${string}`> = {
+  1625: '0x2bd0F7dFF50Fc8AAc488A2FFA9306a301F4f9D1A', // Gravity
+  8453: '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc', // Base
+};
+
 
 export default function OFTBridge() {
   const { address, isConnected } = useAccount();
+  const chainId = useChainId();
   const [amount, setAmount] = useState('');
   const [recipient, setRecipient] = useState('');
   const [selectedChain, setSelectedChain] = useState<string>(String(LZ_DESTINATION_CHAINS[0].eid));
   const [quotedFee, setQuotedFee] = useState<bigint | null>(null);
   const [isQuoting, setIsQuoting] = useState(false);
+
+  // Resolve OFT contract for current chain
+  const OFT_CONTRACT_ADDRESS = useMemo(() => {
+    return (OFT_CONTRACTS[chainId] ?? '0x0000000000000000000000000000000000000000') as `0x${string}`;
+  }, [chainId]);
 
   const selectedDst = LZ_DESTINATION_CHAINS.find(c => String(c.eid) === selectedChain);
   const recipientAddr = (recipient || address || '') as `0x${string}`;
@@ -128,12 +138,13 @@ export default function OFTBridge() {
     const toBytes32 = pad(recipientAddr as `0x${string}`, { size: 32 });
     const minAmount = (amountWei * 95n) / 100n;
 
+    const currentChain = getChainById(chainId);
     writeContract({
       address: OFT_CONTRACT_ADDRESS,
       abi: LUMIO_OFT_ABI,
       functionName: 'send',
       account: address!,
-      chain: gravityChain,
+      chain: currentChain as any,
       args: [
         {
           dstEid: selectedDst.eid,
