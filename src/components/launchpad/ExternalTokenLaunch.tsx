@@ -109,6 +109,7 @@ const ExternalTokenLaunch: React.FC = () => {
   }, [hardCap, tokenPrice]);
 
   const canSubmit =
+    feesLoaded &&
     isValidAddress &&
     parseFloat(softCap) > 0 &&
     parseFloat(hardCap) >= parseFloat(softCap) &&
