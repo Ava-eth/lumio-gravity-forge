@@ -1199,7 +1199,7 @@ const LaunchpadProjectDetail = () => {
                     <span className="font-medium">Tokens deposited to escrow</span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {Number(depositedTokens).toLocaleString()} {project?.token_symbol} ready for presale
+                    {Number(effectiveDepositedTokens).toLocaleString()} {project?.token_symbol} ready for presale
                   </p>
                 </CardContent>
               </Card>
