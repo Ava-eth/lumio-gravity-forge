@@ -642,7 +642,8 @@ export function useExternalLaunchpad() {
   const { address, chain } = useAccount();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { writeContractAsync, data: hash, isPending, error } = useWriteContract();
+  const { writeContractAsync: _writeContract, data: hash, isPending, error } = useWriteContract();
+  const writeContractAsync = _writeContract as (args: any) => Promise<`0x${string}`>;
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
   const contractAddress = getExternalLaunchpadAddress(chain?.id);
