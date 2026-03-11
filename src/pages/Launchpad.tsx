@@ -81,7 +81,10 @@ const Launchpad = () => {
     badge: `${stats?.totalProjects || 0}`,
     items: [{
       id: 'create-launch',
-      label: 'Create Launch'
+      label: 'Create New Token'
+    }, {
+      id: 'launch-existing',
+      label: 'Launch Existing Token'
     }, {
       id: 'projects',
       label: 'Lumio Launch'
