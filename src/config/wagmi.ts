@@ -1,10 +1,10 @@
 import { createConfig, http } from 'wagmi'
 import { metaMask, walletConnect, injected } from 'wagmi/connectors'
-import { gravityChain, baseChain } from './chains'
+import { gravityChain, baseChain, monadChain } from './chains'
 import { BRIDGE_ONLY_CHAINS } from './bridgeChains'
 
 // Re-export for backward compatibility
-export { gravityChain, baseChain } from './chains'
+export { gravityChain, baseChain, monadChain } from './chains'
 
 /**
  * All chains: app chains (Gravity, Base) + bridge-only chains.
@@ -12,7 +12,7 @@ export { gravityChain, baseChain } from './chains'
  * when users need to sign bridge transactions on other networks.
  * The rest of the app still uses isSupportedChain() to restrict to Gravity+Base.
  */
-const allChains = [gravityChain, baseChain, ...BRIDGE_ONLY_CHAINS] as const;
+const allChains = [gravityChain, baseChain, monadChain, ...BRIDGE_ONLY_CHAINS] as const;
 
 // Build transports map for all chains
 const transports: Record<number, ReturnType<typeof http>> = {};

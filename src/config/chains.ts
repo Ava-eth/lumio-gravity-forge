@@ -52,9 +52,27 @@ export const baseChain = {
   },
 } as const satisfies Chain;
 
+export const monadChain = {
+  id: 143,
+  name: 'Monad',
+  nativeCurrency: {
+    decimals: 18,
+    name: 'Monad',
+    symbol: 'MON',
+  },
+  rpcUrls: {
+    default: {
+      http: ['https://rpc.monad.xyz/monad'],
+    },
+  },
+  blockExplorers: {
+    default: { name: 'Monad Explorer', url: 'https://explorer.monad.xyz' },
+  },
+} as const satisfies Chain;
+
 // All supported chains
-export const SUPPORTED_CHAINS = [gravityChain, baseChain] as const;
-export type SupportedChainId = typeof gravityChain.id | typeof baseChain.id;
+export const SUPPORTED_CHAINS = [gravityChain, baseChain, monadChain] as const;
+export type SupportedChainId = typeof gravityChain.id | typeof baseChain.id | typeof monadChain.id;
 
 // ============================================================
 // TOKEN ADDRESSES PER CHAIN
@@ -72,6 +90,11 @@ export const TOKEN_ADDRESSES = {
     /** USDC on Base */
     USDC: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as `0x${string}`,
   },
+  [143]: { // monadChain.id
+    /** MON token (native currency on Monad) */
+    G_TOKEN: null as `0x${string}` | null,
+    USDC: null as `0x${string}` | null,
+  },
 } as const;
 
 // ============================================================
@@ -80,7 +103,7 @@ export const TOKEN_ADDRESSES = {
 
 /** Check if a chain ID is supported */
 export function isSupportedChain(chainId: number | undefined): chainId is SupportedChainId {
-  return chainId === gravityChain.id || chainId === baseChain.id;
+  return chainId === gravityChain.id || chainId === baseChain.id || chainId === monadChain.id;
 }
 
 /** Get chain config by ID */

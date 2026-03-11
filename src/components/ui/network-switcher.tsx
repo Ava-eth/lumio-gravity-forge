@@ -4,9 +4,10 @@ import { useAccount, useSwitchChain } from 'wagmi';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { gravityChain, baseChain, isSupportedChain } from '@/config/chains';
+import { gravityChain, baseChain, monadChain, isSupportedChain } from '@/config/chains';
 import gravityLogo from '@/assets/gravity-logo.png';
 import baseLogo from '@/assets/base-logo.png';
+import monadLogo from '@/assets/monad-logo.png';
 import { AlertCircle, ChevronDown, Search } from 'lucide-react';
 import {
   Tooltip,
@@ -25,6 +26,7 @@ import { cn } from '@/lib/utils';
 const APP_CHAIN_CONFIG = [
   { id: gravityChain.id, logo: gravityLogo, label: 'Gravity' },
   { id: baseChain.id, logo: baseLogo, label: 'Base' },
+  { id: monadChain.id, logo: monadLogo, label: 'Monad' },
 ];
 
 /** Routes where all bridge chains should be available */
@@ -148,6 +150,7 @@ const CHAIN_LOGO_FALLBACKS: Record<number, string> = {
   42220: 'https://assets.coingecko.com/coins/images/11090/small/InjssVmx_400x400.jpg',
   81457: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
   34443: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  143: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png', // Monad placeholder
 };
 
 /** Image with gradient fallback for chain logos */
