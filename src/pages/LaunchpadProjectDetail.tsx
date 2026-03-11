@@ -1155,13 +1155,13 @@ const LaunchpadProjectDetail = () => {
                   <div className="p-3 rounded-lg bg-muted/50 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Required</span>
-                      <span className="font-medium">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</span>
+                      <span className="font-medium">{Number(effectiveRequiredTokens).toLocaleString()} {project?.token_symbol}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Deposited</span>
-                      <span className="font-medium">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</span>
+                      <span className="font-medium">{Number(effectiveDepositedTokens).toLocaleString()} {project?.token_symbol}</span>
                     </div>
-                    <Progress value={Number(requiredTokens) > 0 ? Number(depositedTokens) / Number(requiredTokens) * 100 : 0} className="h-2" />
+                    <Progress value={Number(effectiveRequiredTokens) > 0 ? Number(effectiveDepositedTokens) / Number(effectiveRequiredTokens) * 100 : 0} className="h-2" />
                   </div>
                   <Button
                   className="w-full"
