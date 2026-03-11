@@ -150,6 +150,7 @@ const CHAIN_LOGO_FALLBACKS: Record<number, string> = {
   42220: 'https://assets.coingecko.com/coins/images/11090/small/InjssVmx_400x400.jpg',
   81457: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
   34443: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png',
+  143: 'https://assets.coingecko.com/coins/images/279/small/ethereum.png', // Monad placeholder
 };
 
 /** Image with gradient fallback for chain logos */
