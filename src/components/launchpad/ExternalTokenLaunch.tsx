@@ -150,15 +150,15 @@ const ExternalTokenLaunch: React.FC = () => {
         let chainProjectId: number | null = null;
         try {
           const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
-          for (const log of receipt.logs) {
+          for (const log of (receipt as any).logs) {
             try {
               const decoded = decodeEventLog({
                 abi: EXTERNAL_LAUNCHPAD_ABI,
                 data: log.data,
-                topics: log.topics as any,
+                topics: log.topics,
               });
               if ((decoded as any).eventName === 'SaleCreated') {
-                chainProjectId = Number(((decoded as any).args as any).saleId);
+                chainProjectId = Number(((decoded as any).args).saleId);
                 break;
               }
             } catch { /* skip non-matching logs */ }
