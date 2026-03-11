@@ -260,15 +260,14 @@ const LaunchpadProjectDetail = () => {
   const canClaim = isPresaleEnded && isFunded && onChainContribution > 0n;
   const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n;
 
-  // Handle contribution
+  // Handle contribution — routes to the correct contract
   const handleContribute = async () => {
     if (!hasChainId || !contributionAmount) return;
 
     try {
       setActiveAction('contribute');
       
-      if (paymentMethod === 'USDT') {
-        // One-click USDT flow: swap USDT→G then contribute
+      if (paymentMethod === 'USDT' && !isExternal) {
         const q = await usdtContribute.fetchQuote(contributionAmount);
         if (!q) {
           toast.error("Failed to get USDT swap quote");
@@ -279,8 +278,10 @@ const LaunchpadProjectDetail = () => {
         if (hash) {
           toast.success(`Contributed via USDT! Swap + contribute complete.`);
         }
+      } else if (isExternal) {
+        await externalContribute(Number(chainProjectId), contributionAmount);
       } else {
-        await contribute(Number(chainProjectId), contributionAmount);
+        await factoryContribute(Number(chainProjectId), contributionAmount);
       }
     } catch (err: any) {
       console.error("Contribution error:", err);
@@ -294,7 +295,11 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('startPresale');
-      await startPresale(Number(chainProjectId));
+      if (isExternal) {
+        await externalStartSale(Number(chainProjectId));
+      } else {
+        await factoryStartPresale(Number(chainProjectId));
+      }
       toast.success("Presale activated on-chain!");
     } catch (err: any) {
       console.error("Start presale error:", err);
@@ -307,10 +312,13 @@ const LaunchpadProjectDetail = () => {
   // Handle claim tokens
   const handleClaim = async () => {
     if (!hasChainId) return;
-
     try {
       setActiveAction('claim');
-      await claimTokens(Number(chainProjectId));
+      if (isExternal) {
+        await externalClaimTokens(Number(chainProjectId));
+      } else {
+        await factoryClaimTokens(Number(chainProjectId));
+      }
     } catch (err: any) {
       console.error("Claim error:", err);
       toast.error(err?.message || "Failed to claim tokens");
@@ -321,10 +329,13 @@ const LaunchpadProjectDetail = () => {
   // Handle refund
   const handleRefund = async () => {
     if (!hasChainId) return;
-
     try {
       setActiveAction('refund');
-      await requestRefund(Number(chainProjectId));
+      if (isExternal) {
+        await externalRequestRefund(Number(chainProjectId));
+      } else {
+        await factoryRequestRefund(Number(chainProjectId));
+      }
     } catch (err: any) {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
@@ -337,7 +348,11 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('withdraw');
-      await withdrawRaisedFunds(Number(chainProjectId));
+      if (isExternal) {
+        await externalWithdrawRaisedFunds(Number(chainProjectId));
+      } else {
+        await factoryWithdrawRaisedFunds(Number(chainProjectId));
+      }
     } catch (err: any) {
       console.error("Withdraw error:", err);
       toast.error(err?.message || "Failed to withdraw funds");

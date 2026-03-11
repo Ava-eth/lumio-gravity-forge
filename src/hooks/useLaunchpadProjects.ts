@@ -23,6 +23,7 @@ function normalizeProjectStatus(project: { status: string; start_time: string | 
 export interface LaunchpadProject {
   id: string;
   chain_project_id?: number; // On-chain project ID from LaunchpadFactory
+  factory_address?: string | null; // Contract address used to create this project
   escrow_address?: string | null; // On-chain escrow contract address
   token_name: string;
   token_symbol: string;
