@@ -559,7 +559,7 @@ const LaunchpadProjectDetail = () => {
                 Your presale is <strong>{project?.status === "live" ? "LIVE" : "starting soon"}</strong> but you haven't deposited the required tokens into the escrow contract yet.
               </p>
               <p>
-                Contributors won't be able to claim their tokens until you deposit. Please deposit <strong>{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</strong> to the escrow as soon as possible.
+                Contributors won't be able to claim their tokens until you deposit. Please deposit <strong>{Number(effectiveRequiredTokens).toLocaleString()} {project?.token_symbol}</strong> to the escrow as soon as possible.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
