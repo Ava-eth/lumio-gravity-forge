@@ -90,6 +90,11 @@ export const TOKEN_ADDRESSES = {
     /** USDC on Base */
     USDC: '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' as `0x${string}`,
   },
+  [143]: { // monadChain.id
+    /** MON token (native currency on Monad) */
+    G_TOKEN: null as `0x${string}` | null,
+    USDC: null as `0x${string}` | null,
+  },
 } as const;
 
 // ============================================================
