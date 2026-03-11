@@ -123,7 +123,7 @@ const ExternalTokenLaunch: React.FC = () => {
 
   // ── Submit ──────────────────────────────────────────────────
   const handleSubmit = async () => {
-    if (!address || !canSubmit) return;
+    if (!address || !canSubmit || !publicClient) return;
 
     try {
       const txHash = await createSale(
@@ -146,9 +146,31 @@ const ExternalTokenLaunch: React.FC = () => {
       );
 
       if (txHash) {
-        // Save to Supabase for discoverability
+        // Extract chain_project_id (saleId) from receipt logs
+        let chainProjectId: number | null = null;
         try {
-          await supabase.from("launchpad_projects").insert({
+          const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+          for (const log of receipt.logs) {
+            try {
+              const decoded = decodeEventLog({
+                abi: EXTERNAL_LAUNCHPAD_ABI,
+                data: log.data,
+                topics: log.topics,
+              });
+              if (decoded.eventName === 'SaleCreated') {
+                chainProjectId = Number((decoded.args as any).saleId);
+                break;
+              }
+            } catch { /* skip non-matching logs */ }
+          }
+        } catch (err) {
+          console.error("Failed to parse receipt:", err);
+        }
+
+        // Save to Supabase for discoverability
+        let insertedId: string | null = null;
+        try {
+          const { data: inserted } = await supabase.from("launchpad_projects").insert({
             token_name: tokenName,
             token_symbol: tokenSymbol,
             token_description: tokenDescription,
@@ -163,7 +185,7 @@ const ExternalTokenLaunch: React.FC = () => {
             max_contribution: parseFloat(maxContribution),
             token_price: parseFloat(tokenPrice),
             tokens_for_sale: parseFloat(hardCap) * parseFloat(tokenPrice),
-            total_supply: 0, // External token — supply tracked externally
+            total_supply: 0,
             start_time: new Date(startDate).toISOString(),
             end_time: new Date(endDate).toISOString(),
             whitelist_enabled: whitelistEnabled,
@@ -175,12 +197,19 @@ const ExternalTokenLaunch: React.FC = () => {
             telegram_url: telegramUrl || null,
             discord_url: discordUrl || null,
             factory_address: contractAddress || null,
-          });
+            chain_project_id: chainProjectId,
+          }).select('id').single();
+          insertedId = inserted?.id || null;
         } catch (dbErr) {
           console.error("Failed to save to Supabase:", dbErr);
         }
 
         setStep("success");
+
+        // Navigate to project detail if we got an ID
+        if (insertedId) {
+          setTimeout(() => navigate(`/launchpad/project/${insertedId}`), 2000);
+        }
       }
     } catch (err: any) {
       console.error("createSale error:", err);
