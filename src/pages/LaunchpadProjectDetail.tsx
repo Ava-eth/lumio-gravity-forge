@@ -61,6 +61,23 @@ import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
+import {
+  useExternalLaunchpad,
+  useExternalSale,
+  useExternalContribution,
+  useExternalRequiredTokens,
+  EXTERNAL_LAUNCHPAD_ADDRESSES,
+  EXTERNAL_LAUNCHPAD_ABI,
+} from "@/hooks/useExternalLaunchpad";
+
+/** Check if a project uses the ExternalTokenLaunchpad contract */
+function isExternalProject(factoryAddress: string | null | undefined): boolean {
+  if (!factoryAddress) return false;
+  const lower = factoryAddress.toLowerCase();
+  return Object.values(EXTERNAL_LAUNCHPAD_ADDRESSES).some(
+    addr => addr.toLowerCase() === lower
+  );
+}
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
