@@ -1443,19 +1443,20 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
       );
     }
 
-    const apiKey = Deno.env.get("GROK_API_KEY");
+    const apiKey = Deno.env.get("GEMINI_API_KEY");
     if (!apiKey) {
-      throw new Error("GROK_API_KEY not configured");
+      throw new Error("GEMINI_API_KEY not configured");
     }
 
-    const response = await fetch("https://api.x.ai/v1/chat/completions", {
+    // Use Google Gemini API via OpenAI-compatible endpoint
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "grok-3",
+        model: "gemini-2.5-flash",
         messages: [
           { role: "system", content: systemContent },
           ...messages,
@@ -1467,14 +1468,14 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Grok API error:", response.status, errorText);
+      console.error("Gemini API error:", response.status, errorText);
       if (response.status === 429) {
         throw new Error("Rate limit exceeded, please try again later.");
       }
-      if (response.status === 402) {
-        throw new Error("Grok API payment required, please check your xAI account.");
+      if (response.status === 403) {
+        throw new Error("Gemini API key invalid or quota exceeded.");
       }
-      throw new Error(`Grok API returned ${response.status}`);
+      throw new Error(`Gemini API returned ${response.status}`);
     }
 
     const data = await response.json();
