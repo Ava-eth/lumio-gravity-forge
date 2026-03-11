@@ -155,10 +155,10 @@ const ExternalTokenLaunch: React.FC = () => {
               const decoded = decodeEventLog({
                 abi: EXTERNAL_LAUNCHPAD_ABI,
                 data: log.data,
-                topics: log.topics,
+                topics: log.topics as any,
               });
-              if (decoded.eventName === 'SaleCreated') {
-                chainProjectId = Number((decoded.args as any).saleId);
+              if ((decoded as any).eventName === 'SaleCreated') {
+                chainProjectId = Number(((decoded as any).args as any).saleId);
                 break;
               }
             } catch { /* skip non-matching logs */ }
