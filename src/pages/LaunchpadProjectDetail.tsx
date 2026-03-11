@@ -1019,14 +1019,14 @@ const LaunchpadProjectDetail = () => {
                           <div className="grid grid-cols-2 gap-4">
                             <div>
                               <p className="text-xs text-muted-foreground">Tokens Deposited</p>
-                              <p className="font-bold">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</p>
+                              <p className="font-bold">{Number(effectiveDepositedTokens).toLocaleString()} {project?.token_symbol}</p>
                             </div>
                             <div>
                               <p className="text-xs text-muted-foreground">Required</p>
-                              <p className="font-bold">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</p>
+                              <p className="font-bold">{Number(effectiveRequiredTokens).toLocaleString()} {project?.token_symbol}</p>
                             </div>
                           </div>
-                          <Progress value={Number(requiredTokens) > 0 ? Number(depositedTokens) / Number(requiredTokens) * 100 : 0} className="h-2 mt-3" />
+                          <Progress value={Number(effectiveRequiredTokens) > 0 ? Number(effectiveDepositedTokens) / Number(effectiveRequiredTokens) * 100 : 0} className="h-2 mt-3" />
                           {tokensFullyDeposited ?
                       <p className="text-xs text-green-500 mt-2 flex items-center gap-1"><Check className="h-3 w-3" /> Fully deposited</p> :
 
