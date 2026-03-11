@@ -103,7 +103,7 @@ export const TOKEN_ADDRESSES = {
 
 /** Check if a chain ID is supported */
 export function isSupportedChain(chainId: number | undefined): chainId is SupportedChainId {
-  return chainId === gravityChain.id || chainId === baseChain.id;
+  return chainId === gravityChain.id || chainId === baseChain.id || chainId === monadChain.id;
 }
 
 /** Get chain config by ID */
