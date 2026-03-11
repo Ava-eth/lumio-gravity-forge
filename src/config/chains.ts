@@ -52,9 +52,27 @@ export const baseChain = {
   },
 } as const satisfies Chain;
 
+export const monadChain = {
+  id: 143,
+  name: 'Monad',
+  nativeCurrency: {
+    decimals: 18,
+    name: 'Monad',
+    symbol: 'MON',
+  },
+  rpcUrls: {
+    default: {
+      http: ['https://rpc.monad.xyz/monad'],
+    },
+  },
+  blockExplorers: {
+    default: { name: 'Monad Explorer', url: 'https://explorer.monad.xyz' },
+  },
+} as const satisfies Chain;
+
 // All supported chains
-export const SUPPORTED_CHAINS = [gravityChain, baseChain] as const;
-export type SupportedChainId = typeof gravityChain.id | typeof baseChain.id;
+export const SUPPORTED_CHAINS = [gravityChain, baseChain, monadChain] as const;
+export type SupportedChainId = typeof gravityChain.id | typeof baseChain.id | typeof monadChain.id;
 
 // ============================================================
 // TOKEN ADDRESSES PER CHAIN
