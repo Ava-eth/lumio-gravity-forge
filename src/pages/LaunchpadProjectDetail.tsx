@@ -99,19 +99,43 @@ const LaunchpadProjectDetail = () => {
   const { data: userContributions, refetch: refetchContributions } = useUserLaunchpadContributions(address);
   const { usdPrice: gPrice } = useGTokenPrice();
 
-  // Contract hooks
+  // Detect if this is an external token launchpad project
+  const isExternal = isExternalProject(project?.factory_address);
+
+  // ── Factory contract hooks (used for non-external projects) ──
   const {
-    contribute,
-    claimTokens,
-    requestRefund,
+    contribute: factoryContribute,
+    claimTokens: factoryClaimTokens,
+    requestRefund: factoryRequestRefund,
     depositTokensToEscrow,
-    startPresale,
-    withdrawRaisedFunds,
-    isPending: isTransactionPending,
-    isConfirming: isTransactionConfirming,
-    isSuccess: transactionSuccess,
-    hash: transactionHash
+    startPresale: factoryStartPresale,
+    withdrawRaisedFunds: factoryWithdrawRaisedFunds,
+    isPending: factoryPending,
+    isConfirming: factoryConfirming,
+    isSuccess: factorySuccess,
+    hash: factoryHash
   } = useLaunchpadFactory();
+
+  // ── External contract hooks (used for external projects) ──
+  const {
+    contribute: externalContribute,
+    claimTokens: externalClaimTokens,
+    requestRefund: externalRequestRefund,
+    depositTokens: externalDepositTokens,
+    startSale: externalStartSale,
+    withdrawRaisedFunds: externalWithdrawRaisedFunds,
+    isPending: externalPending,
+    isConfirming: externalConfirming,
+    isSuccess: externalSuccess,
+    hash: externalHash,
+    contractAddress: externalContractAddress,
+  } = useExternalLaunchpad();
+
+  // Unified TX state — pick based on project type
+  const isTransactionPending = isExternal ? externalPending : factoryPending;
+  const isTransactionConfirming = isExternal ? externalConfirming : factoryConfirming;
+  const transactionSuccess = isExternal ? externalSuccess : factorySuccess;
+  const transactionHash = isExternal ? externalHash : factoryHash;
 
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
@@ -128,28 +152,77 @@ const LaunchpadProjectDetail = () => {
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
-  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined);
-  const { contribution: onChainContributionStr } = useUserContribution(
-    hasChainId ? Number(chainProjectId) : undefined,
+
+  // Factory on-chain hooks (only active for non-external projects)
+  const { project: onChainFactoryProject } = useLaunchpadProjectOnChain(
+    hasChainId && !isExternal ? Number(chainProjectId) : undefined
+  );
+  const { contribution: factoryContribStr } = useUserContribution(
+    hasChainId && !isExternal ? Number(chainProjectId) : undefined,
     address as `0x${string}` | undefined
   );
-  const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
+
+  // External on-chain hooks (only active for external projects)
+  const { sale: externalSaleData } = useExternalSale(
+    hasChainId && isExternal ? Number(chainProjectId) : undefined
+  );
+  const { contribution: externalContribData } = useExternalContribution(
+    hasChainId && isExternal ? Number(chainProjectId) : undefined,
+    address as `0x${string}` | undefined
+  );
+  const { required: extRequiredTokens, deposited: extDepositedTokens, refetch: refetchExtRequired } = useExternalRequiredTokens(
+    hasChainId && isExternal ? Number(chainProjectId) : undefined
+  );
+
+  // Normalize on-chain data into a common shape
+  const onChainProject = useMemo(() => {
+    if (isExternal && externalSaleData) {
+      const sale = externalSaleData as any;
+      return {
+        status: sale.status,
+        totalRaised: Number(sale.totalRaised) / 1e18,
+        participants: Number(sale.participantCount),
+        presaleConfig: {
+          softCap: Number(sale.config?.softCap) / 1e18,
+          endTime: Number(sale.config?.endTime),
+        },
+      };
+    }
+    if (!isExternal && onChainFactoryProject) {
+      return onChainFactoryProject;
+    }
+    return null;
+  }, [isExternal, externalSaleData, onChainFactoryProject]);
+
+  const onChainContribution = useMemo(() => {
+    if (isExternal && externalContribData) {
+      return BigInt(Math.floor(Number(externalContribData.amount) * 1e18));
+    }
+    if (!isExternal && factoryContribStr) {
+      return BigInt(Math.floor(Number(factoryContribStr) * 1e18));
+    }
+    return 0n;
+  }, [isExternal, externalContribData, factoryContribStr]);
 
   const userContribution = userContributions?.find((c) => c.project_id === id);
 
-  // Creator check & escrow info
+  // Creator check & escrow info (factory projects)
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
-    hasChainId ? Number(chainProjectId) : undefined
+    hasChainId && !isExternal ? Number(chainProjectId) : undefined
   );
   const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
-    hasChainId ? Number(chainProjectId) : undefined
+    hasChainId && !isExternal ? Number(chainProjectId) : undefined
   );
-  const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
+
+  // For external projects use external required/deposited
+  const effectiveRequiredTokens = isExternal ? extRequiredTokens : requiredTokens;
+  const effectiveDepositedTokens = isExternal ? extDepositedTokens : depositedTokens;
+  const tokensFullyDeposited = Number(effectiveDepositedTokens) >= Number(effectiveRequiredTokens) && Number(effectiveRequiredTokens) > 0;
 
   // Check on-chain presale status
-  const onChainStatusPending = onChainProject?.status === 0; // ProjectStatus.PENDING
-  const onChainStatusActive = onChainProject?.status === 1; // ProjectStatus.PRESALE_ACTIVE
+  const onChainStatusPending = onChainProject?.status === 0; // PENDING
+  const onChainStatusActive = onChainProject?.status === 1; // ACTIVE
 
   // Use on-chain raised amount when available, fallback to Supabase
   const effectiveRaised = onChainProject ? Number(onChainProject.totalRaised) : project?.raised_amount || 0;
