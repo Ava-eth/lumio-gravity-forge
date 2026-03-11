@@ -12,7 +12,6 @@ import { cn } from "@/lib/utils";
 import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle, CheckCircle2, Droplets } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
-import ExternalTokenLaunch from "@/components/launchpad/ExternalTokenLaunch";
 import LaunchpadSwap from "@/components/launchpad/LaunchpadSwap";
 import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
 import { DegenTokenExplorer } from "@/components/launchpad/DegenTokenExplorer";
@@ -24,7 +23,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
-type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'launch-existing' | 'deploy' | 'swap' | 'liquidity' | 'tokens' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
+type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'swap' | 'liquidity' | 'tokens' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
 
 // Sidebar section type
 type SidebarSection = {
@@ -81,10 +80,7 @@ const Launchpad = () => {
     badge: `${stats?.totalProjects || 0}`,
     items: [{
       id: 'create-launch',
-      label: 'Create New Token'
-    }, {
-      id: 'launch-existing',
-      label: 'Launch Existing Token'
+      label: 'Create Launch'
     }, {
       id: 'projects',
       label: 'Lumio Launch'
@@ -154,16 +150,9 @@ const Launchpad = () => {
                 </h1>
                 <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Trustless, permissionless Token Launchpad — deployed in seconds, live in minutes.</p>
                 <div className="flex items-center gap-4">
-                  {isConnected ? <>
-                    <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 h-12 text-base" onClick={() => setActiveView("create-launch")}>
-                      <Rocket className="h-4 w-4 mr-2" />
-                      Create New Token
-                    </Button>
-                    <Button size="lg" variant="outline" className="px-6 h-12 text-base" onClick={() => setActiveView("launch-existing")}>
-                      <ExternalLink className="h-4 w-4 mr-2" />
-                      Launch Existing Token
-                    </Button>
-                  </> : <WalletSwitcher variant="default" size="lg" />}
+                  {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-launch")}>
+                      Create now
+                    </Button> : <WalletSwitcher variant="default" size="lg" />}
                   <Button variant="link" className="text-foreground hover:text-primary gap-1 h-12" asChild>
                     <a href="https://medium.com/@LumioMarkets/the-complete-guide-to-lumios-token-launchpad-9158badb2caf" target="_blank" rel="noopener noreferrer">
                       Learn more
@@ -255,23 +244,6 @@ const Launchpad = () => {
                 <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
                 <p className="text-muted-foreground mb-6 max-w-md mx-auto">
                   Connect your wallet to create a token launch
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>}
-          </div>;
-      case 'launch-existing':
-        return <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">Launch Existing Token</h2>
-              <p className="text-muted-foreground mt-1">
-                Create a presale, ICO, or IEO for your already-deployed ERC-20 token
-              </p>
-            </div>
-            {isConnected ? <ExternalTokenLaunch /> : <Card className="py-20 text-center">
-                <Coins className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to launch an existing token
                 </p>
                 <WalletSwitcher variant="default" size="lg" />
               </Card>}

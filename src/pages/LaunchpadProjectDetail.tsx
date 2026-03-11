@@ -61,23 +61,6 @@ import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
-import {
-  useExternalLaunchpad,
-  useExternalSale,
-  useExternalContribution,
-  useExternalRequiredTokens,
-  EXTERNAL_LAUNCHPAD_ADDRESSES,
-  EXTERNAL_LAUNCHPAD_ABI,
-} from "@/hooks/useExternalLaunchpad";
-
-/** Check if a project uses the ExternalTokenLaunchpad contract */
-function isExternalProject(factoryAddress: string | null | undefined): boolean {
-  if (!factoryAddress) return false;
-  const lower = factoryAddress.toLowerCase();
-  return Object.values(EXTERNAL_LAUNCHPAD_ADDRESSES).some(
-    addr => addr.toLowerCase() === lower
-  );
-}
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
@@ -99,43 +82,19 @@ const LaunchpadProjectDetail = () => {
   const { data: userContributions, refetch: refetchContributions } = useUserLaunchpadContributions(address);
   const { usdPrice: gPrice } = useGTokenPrice();
 
-  // Detect if this is an external token launchpad project
-  const isExternal = isExternalProject(project?.factory_address);
-
-  // ── Factory contract hooks (used for non-external projects) ──
+  // Contract hooks
   const {
-    contribute: factoryContribute,
-    claimTokens: factoryClaimTokens,
-    requestRefund: factoryRequestRefund,
+    contribute,
+    claimTokens,
+    requestRefund,
     depositTokensToEscrow,
-    startPresale: factoryStartPresale,
-    withdrawRaisedFunds: factoryWithdrawRaisedFunds,
-    isPending: factoryPending,
-    isConfirming: factoryConfirming,
-    isSuccess: factorySuccess,
-    hash: factoryHash
+    startPresale,
+    withdrawRaisedFunds,
+    isPending: isTransactionPending,
+    isConfirming: isTransactionConfirming,
+    isSuccess: transactionSuccess,
+    hash: transactionHash
   } = useLaunchpadFactory();
-
-  // ── External contract hooks (used for external projects) ──
-  const {
-    contribute: externalContribute,
-    claimTokens: externalClaimTokens,
-    requestRefund: externalRequestRefund,
-    depositTokens: externalDepositTokens,
-    startSale: externalStartSale,
-    withdrawRaisedFunds: externalWithdrawRaisedFunds,
-    isPending: externalPending,
-    isConfirming: externalConfirming,
-    isSuccess: externalSuccess,
-    hash: externalHash,
-    contractAddress: externalContractAddress,
-  } = useExternalLaunchpad();
-
-  // Unified TX state — pick based on project type
-  const isTransactionPending = isExternal ? externalPending : factoryPending;
-  const isTransactionConfirming = isExternal ? externalConfirming : factoryConfirming;
-  const transactionSuccess = isExternal ? externalSuccess : factorySuccess;
-  const transactionHash = isExternal ? externalHash : factoryHash;
 
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
@@ -152,77 +111,28 @@ const LaunchpadProjectDetail = () => {
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
-
-  // Factory on-chain hooks (only active for non-external projects)
-  const { project: onChainFactoryProject } = useLaunchpadProjectOnChain(
-    hasChainId && !isExternal ? Number(chainProjectId) : undefined
-  );
-  const { contribution: factoryContribStr } = useUserContribution(
-    hasChainId && !isExternal ? Number(chainProjectId) : undefined,
+  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined);
+  const { contribution: onChainContributionStr } = useUserContribution(
+    hasChainId ? Number(chainProjectId) : undefined,
     address as `0x${string}` | undefined
   );
-
-  // External on-chain hooks (only active for external projects)
-  const { sale: externalSaleData } = useExternalSale(
-    hasChainId && isExternal ? Number(chainProjectId) : undefined
-  );
-  const { contribution: externalContribData } = useExternalContribution(
-    hasChainId && isExternal ? Number(chainProjectId) : undefined,
-    address as `0x${string}` | undefined
-  );
-  const { required: extRequiredTokens, deposited: extDepositedTokens, refetch: refetchExtRequired } = useExternalRequiredTokens(
-    hasChainId && isExternal ? Number(chainProjectId) : undefined
-  );
-
-  // Normalize on-chain data into a common shape
-  const onChainProject = useMemo(() => {
-    if (isExternal && externalSaleData) {
-      const sale = externalSaleData as any;
-      return {
-        status: sale.status,
-        totalRaised: Number(sale.totalRaised) / 1e18,
-        participants: Number(sale.participantCount),
-        presaleConfig: {
-          softCap: Number(sale.config?.softCap) / 1e18,
-          endTime: Number(sale.config?.endTime),
-        },
-      };
-    }
-    if (!isExternal && onChainFactoryProject) {
-      return onChainFactoryProject;
-    }
-    return null;
-  }, [isExternal, externalSaleData, onChainFactoryProject]);
-
-  const onChainContribution = useMemo(() => {
-    if (isExternal && externalContribData) {
-      return BigInt(Math.floor(Number(externalContribData.amount) * 1e18));
-    }
-    if (!isExternal && factoryContribStr) {
-      return BigInt(Math.floor(Number(factoryContribStr) * 1e18));
-    }
-    return 0n;
-  }, [isExternal, externalContribData, factoryContribStr]);
+  const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
 
   const userContribution = userContributions?.find((c) => c.project_id === id);
 
-  // Creator check & escrow info (factory projects)
+  // Creator check & escrow info
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
-    hasChainId && !isExternal ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined
   );
   const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
-    hasChainId && !isExternal ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined
   );
-
-  // For external projects use external required/deposited
-  const effectiveRequiredTokens = isExternal ? extRequiredTokens : requiredTokens;
-  const effectiveDepositedTokens = isExternal ? extDepositedTokens : depositedTokens;
-  const tokensFullyDeposited = Number(effectiveDepositedTokens) >= Number(effectiveRequiredTokens) && Number(effectiveRequiredTokens) > 0;
+  const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
 
   // Check on-chain presale status
-  const onChainStatusPending = onChainProject?.status === 0; // PENDING
-  const onChainStatusActive = onChainProject?.status === 1; // ACTIVE
+  const onChainStatusPending = onChainProject?.status === 0; // ProjectStatus.PENDING
+  const onChainStatusActive = onChainProject?.status === 1; // ProjectStatus.PRESALE_ACTIVE
 
   // Use on-chain raised amount when available, fallback to Supabase
   const effectiveRaised = onChainProject ? Number(onChainProject.totalRaised) : project?.raised_amount || 0;
@@ -260,14 +170,15 @@ const LaunchpadProjectDetail = () => {
   const canClaim = isPresaleEnded && isFunded && onChainContribution > 0n;
   const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n;
 
-  // Handle contribution — routes to the correct contract
+  // Handle contribution
   const handleContribute = async () => {
     if (!hasChainId || !contributionAmount) return;
 
     try {
       setActiveAction('contribute');
       
-      if (paymentMethod === 'USDT' && !isExternal) {
+      if (paymentMethod === 'USDT') {
+        // One-click USDT flow: swap USDT→G then contribute
         const q = await usdtContribute.fetchQuote(contributionAmount);
         if (!q) {
           toast.error("Failed to get USDT swap quote");
@@ -278,10 +189,8 @@ const LaunchpadProjectDetail = () => {
         if (hash) {
           toast.success(`Contributed via USDT! Swap + contribute complete.`);
         }
-      } else if (isExternal) {
-        await externalContribute(Number(chainProjectId), contributionAmount);
       } else {
-        await factoryContribute(Number(chainProjectId), contributionAmount);
+        await contribute(Number(chainProjectId), contributionAmount);
       }
     } catch (err: any) {
       console.error("Contribution error:", err);
@@ -295,11 +204,7 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('startPresale');
-      if (isExternal) {
-        await externalStartSale(Number(chainProjectId));
-      } else {
-        await factoryStartPresale(Number(chainProjectId));
-      }
+      await startPresale(Number(chainProjectId));
       toast.success("Presale activated on-chain!");
     } catch (err: any) {
       console.error("Start presale error:", err);
@@ -312,13 +217,10 @@ const LaunchpadProjectDetail = () => {
   // Handle claim tokens
   const handleClaim = async () => {
     if (!hasChainId) return;
+
     try {
       setActiveAction('claim');
-      if (isExternal) {
-        await externalClaimTokens(Number(chainProjectId));
-      } else {
-        await factoryClaimTokens(Number(chainProjectId));
-      }
+      await claimTokens(Number(chainProjectId));
     } catch (err: any) {
       console.error("Claim error:", err);
       toast.error(err?.message || "Failed to claim tokens");
@@ -329,13 +231,10 @@ const LaunchpadProjectDetail = () => {
   // Handle refund
   const handleRefund = async () => {
     if (!hasChainId) return;
+
     try {
       setActiveAction('refund');
-      if (isExternal) {
-        await externalRequestRefund(Number(chainProjectId));
-      } else {
-        await factoryRequestRefund(Number(chainProjectId));
-      }
+      await requestRefund(Number(chainProjectId));
     } catch (err: any) {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
@@ -348,11 +247,7 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('withdraw');
-      if (isExternal) {
-        await externalWithdrawRaisedFunds(Number(chainProjectId));
-      } else {
-        await factoryWithdrawRaisedFunds(Number(chainProjectId));
-      }
+      await withdrawRaisedFunds(Number(chainProjectId));
     } catch (err: any) {
       console.error("Withdraw error:", err);
       toast.error(err?.message || "Failed to withdraw funds");
@@ -375,43 +270,30 @@ const LaunchpadProjectDetail = () => {
   const handleDepositTokens = async () => {
     if (!hasChainId || !project?.token_address || !writeContractAsync || !publicClient) return;
 
-    const amount = effectiveRequiredTokens; // deposit full required amount
+    const amount = requiredTokens; // deposit full required amount
     if (Number(amount) <= 0) return;
-
-    // Determine which contract to approve for
-    const spenderAddress = isExternal
-      ? (externalContractAddress || project.factory_address) as `0x${string}`
-      : LAUNCHPAD_FACTORY_ADDRESS;
 
     try {
       setApproveLoading(true);
-      // Step 1: Approve contract to spend tokens
+      // Step 1: Approve factory to spend tokens
       const approveTx = await (writeContractAsync as any)({
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [spenderAddress, parseEther(amount)]
+        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)]
       });
 
       toast.success("Approval submitted, waiting for confirmation...");
       await publicClient.waitForTransactionReceipt({ hash: approveTx });
       setApproveLoading(false);
 
-      // Step 2: Deposit tokens
+      // Step 2: Deposit tokens to escrow
       setDepositLoading(true);
-      if (isExternal) {
-        await externalDepositTokens(Number(chainProjectId), amount);
-      } else {
-        await depositTokensToEscrow(chainProjectId, amount);
-      }
+      await depositTokensToEscrow(chainProjectId, amount);
 
       toast.success("Tokens deposited to escrow!");
-      if (isExternal) {
-        refetchExtRequired();
-      } else {
-        refetchRequired();
-        refetchEscrow();
-      }
+      refetchRequired();
+      refetchEscrow();
       setDepositLoading(false);
     } catch (err: any) {
       console.error("Deposit error:", err);
@@ -559,7 +441,7 @@ const LaunchpadProjectDetail = () => {
                 Your presale is <strong>{project?.status === "live" ? "LIVE" : "starting soon"}</strong> but you haven't deposited the required tokens into the escrow contract yet.
               </p>
               <p>
-                Contributors won't be able to claim their tokens until you deposit. Please deposit <strong>{Number(effectiveRequiredTokens).toLocaleString()} {project?.token_symbol}</strong> to the escrow as soon as possible.
+                Contributors won't be able to claim their tokens until you deposit. Please deposit <strong>{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</strong> to the escrow as soon as possible.
               </p>
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -1019,14 +901,14 @@ const LaunchpadProjectDetail = () => {
                           <div className="grid grid-cols-2 gap-4">
                             <div>
                               <p className="text-xs text-muted-foreground">Tokens Deposited</p>
-                              <p className="font-bold">{Number(effectiveDepositedTokens).toLocaleString()} {project?.token_symbol}</p>
+                              <p className="font-bold">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</p>
                             </div>
                             <div>
                               <p className="text-xs text-muted-foreground">Required</p>
-                              <p className="font-bold">{Number(effectiveRequiredTokens).toLocaleString()} {project?.token_symbol}</p>
+                              <p className="font-bold">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</p>
                             </div>
                           </div>
-                          <Progress value={Number(effectiveRequiredTokens) > 0 ? Number(effectiveDepositedTokens) / Number(effectiveRequiredTokens) * 100 : 0} className="h-2 mt-3" />
+                          <Progress value={Number(requiredTokens) > 0 ? Number(depositedTokens) / Number(requiredTokens) * 100 : 0} className="h-2 mt-3" />
                           {tokensFullyDeposited ?
                       <p className="text-xs text-green-500 mt-2 flex items-center gap-1"><Check className="h-3 w-3" /> Fully deposited</p> :
 
@@ -1155,13 +1037,13 @@ const LaunchpadProjectDetail = () => {
                   <div className="p-3 rounded-lg bg-muted/50 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Required</span>
-                      <span className="font-medium">{Number(effectiveRequiredTokens).toLocaleString()} {project?.token_symbol}</span>
+                      <span className="font-medium">{Number(requiredTokens).toLocaleString()} {project?.token_symbol}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">Deposited</span>
-                      <span className="font-medium">{Number(effectiveDepositedTokens).toLocaleString()} {project?.token_symbol}</span>
+                      <span className="font-medium">{Number(depositedTokens).toLocaleString()} {project?.token_symbol}</span>
                     </div>
-                    <Progress value={Number(effectiveRequiredTokens) > 0 ? Number(effectiveDepositedTokens) / Number(effectiveRequiredTokens) * 100 : 0} className="h-2" />
+                    <Progress value={Number(requiredTokens) > 0 ? Number(depositedTokens) / Number(requiredTokens) * 100 : 0} className="h-2" />
                   </div>
                   <Button
                   className="w-full"
@@ -1199,7 +1081,7 @@ const LaunchpadProjectDetail = () => {
                     <span className="font-medium">Tokens deposited to escrow</span>
                   </div>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {Number(effectiveDepositedTokens).toLocaleString()} {project?.token_symbol} ready for presale
+                    {Number(depositedTokens).toLocaleString()} {project?.token_symbol} ready for presale
                   </p>
                 </CardContent>
               </Card>
