@@ -154,9 +154,16 @@ const Launchpad = () => {
                 </h1>
                 <p className="text-lg text-muted-foreground mb-8 max-w-2xl leading-relaxed">Trustless, permissionless Token Launchpad — deployed in seconds, live in minutes.</p>
                 <div className="flex items-center gap-4">
-                  {isConnected ? <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-8 h-12 text-base" onClick={() => setActiveView("create-launch")}>
-                      Create now
-                    </Button> : <WalletSwitcher variant="default" size="lg" />}
+                  {isConnected ? <>
+                    <Button size="lg" className="bg-primary hover:bg-primary/90 text-primary-foreground px-6 h-12 text-base" onClick={() => setActiveView("create-launch")}>
+                      <Rocket className="h-4 w-4 mr-2" />
+                      Create New Token
+                    </Button>
+                    <Button size="lg" variant="outline" className="px-6 h-12 text-base" onClick={() => setActiveView("launch-existing")}>
+                      <ExternalLink className="h-4 w-4 mr-2" />
+                      Launch Existing Token
+                    </Button>
+                  </> : <WalletSwitcher variant="default" size="lg" />}
                   <Button variant="link" className="text-foreground hover:text-primary gap-1 h-12" asChild>
                     <a href="https://medium.com/@LumioMarkets/the-complete-guide-to-lumios-token-launchpad-9158badb2caf" target="_blank" rel="noopener noreferrer">
                       Learn more
