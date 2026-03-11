@@ -88,10 +88,13 @@ export function Navbar() {
                       <div className="w-44 p-2 bg-background border border-border shadow-lg z-[60]">
                         <div className="grid gap-1">
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/launchpad?view=deploy">Token</Link>
+                            <Link to="/launchpad?view=deploy">Create New Token</Link>
                           </Button>
                           <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
-                            <Link to="/create">NFT</Link>
+                            <Link to="/launchpad?view=launch-existing">Launch Existing Token</Link>
+                          </Button>
+                          <Button variant="ghost" className="justify-start text-sm hover:bg-lumio-surface" asChild>
+                            <Link to="/create">NFT Collection</Link>
                           </Button>
                         </div>
                       </div>
