@@ -289,7 +289,7 @@ const ExternalTokenLaunch: React.FC = () => {
               Creation fee: <strong>{creationFee} G</strong>
               {gPrice > 0 && (
                 <span className="text-muted-foreground ml-1">
-                  (≈ <UsdEquivalent gAmount={parseFloat(creationFee)} />)
+                  (≈ <UsdEquivalent amount={parseFloat(creationFee)} />)
                 </span>
               )}
             </AlertDescription>
