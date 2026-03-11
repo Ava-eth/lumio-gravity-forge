@@ -221,8 +221,9 @@ contract ExternalTokenLaunchpad is Ownable, ReentrancyGuard, Pausable {
         // --- Validate token ---
         if (cfg.token == address(0)) revert InvalidToken();
         // Basic code-size check (not foolproof, but filters out EOAs)
+        address tokenAddr = cfg.token;
         uint256 codeSize;
-        assembly { codeSize := extcodesize(cfg.token) } // solhint-disable-line no-inline-assembly
+        assembly { codeSize := extcodesize(tokenAddr) } // solhint-disable-line no-inline-assembly
         if (codeSize == 0) revert InvalidToken();
 
         // --- Validate caps ---
