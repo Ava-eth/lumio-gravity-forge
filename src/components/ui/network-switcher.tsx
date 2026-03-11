@@ -4,9 +4,10 @@ import { useAccount, useSwitchChain } from 'wagmi';
 import { useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { gravityChain, baseChain, isSupportedChain } from '@/config/chains';
+import { gravityChain, baseChain, monadChain, isSupportedChain } from '@/config/chains';
 import gravityLogo from '@/assets/gravity-logo.png';
 import baseLogo from '@/assets/base-logo.png';
+import monadLogo from '@/assets/monad-logo.png';
 import { AlertCircle, ChevronDown, Search } from 'lucide-react';
 import {
   Tooltip,
