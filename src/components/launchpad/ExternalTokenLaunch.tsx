@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAccount } from "wagmi";
+import { useAccount, usePublicClient } from "wagmi";
 import {
   Loader2,
   Rocket,
@@ -28,11 +28,13 @@ import {
   useExternalCreationFee,
   ExternalLaunchMode,
   EXTERNAL_LAUNCHPAD_ADDRESSES,
+  EXTERNAL_LAUNCHPAD_ABI,
 } from "@/hooks/useExternalLaunchpad";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
+import { decodeEventLog } from "viem";
 
 type SaleMode = "PRESALE" | "ICO" | "IEO";
 
@@ -46,8 +48,10 @@ const ExternalTokenLaunch: React.FC = () => {
   const { address, chain } = useAccount();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const publicClient = usePublicClient();
   const { usdPrice: gPrice } = useGTokenPrice();
-  const { creationFee } = useExternalCreationFee();
+  const { creationFee, isLoading: feeLoading } = useExternalCreationFee();
+  const feesLoaded = !feeLoading && parseFloat(creationFee) >= 0;
   const {
     createSale,
     hash,
@@ -105,6 +109,7 @@ const ExternalTokenLaunch: React.FC = () => {
   }, [hardCap, tokenPrice]);
 
   const canSubmit =
+    feesLoaded &&
     isValidAddress &&
     parseFloat(softCap) > 0 &&
     parseFloat(hardCap) >= parseFloat(softCap) &&
@@ -118,7 +123,7 @@ const ExternalTokenLaunch: React.FC = () => {
 
   // ── Submit ──────────────────────────────────────────────────
   const handleSubmit = async () => {
-    if (!address || !canSubmit) return;
+    if (!address || !canSubmit || !publicClient) return;
 
     try {
       const txHash = await createSale(
@@ -141,9 +146,31 @@ const ExternalTokenLaunch: React.FC = () => {
       );
 
       if (txHash) {
-        // Save to Supabase for discoverability
+        // Extract chain_project_id (saleId) from receipt logs
+        let chainProjectId: number | null = null;
         try {
-          await supabase.from("launchpad_projects").insert({
+          const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash });
+          for (const log of (receipt as any).logs) {
+            try {
+              const decoded = decodeEventLog({
+                abi: EXTERNAL_LAUNCHPAD_ABI,
+                data: log.data,
+                topics: log.topics,
+              });
+              if ((decoded as any).eventName === 'SaleCreated') {
+                chainProjectId = Number(((decoded as any).args).saleId);
+                break;
+              }
+            } catch { /* skip non-matching logs */ }
+          }
+        } catch (err) {
+          console.error("Failed to parse receipt:", err);
+        }
+
+        // Save to Supabase for discoverability
+        let insertedId: string | null = null;
+        try {
+          const { data: inserted } = await supabase.from("launchpad_projects").insert({
             token_name: tokenName,
             token_symbol: tokenSymbol,
             token_description: tokenDescription,
@@ -158,7 +185,7 @@ const ExternalTokenLaunch: React.FC = () => {
             max_contribution: parseFloat(maxContribution),
             token_price: parseFloat(tokenPrice),
             tokens_for_sale: parseFloat(hardCap) * parseFloat(tokenPrice),
-            total_supply: 0, // External token — supply tracked externally
+            total_supply: 0,
             start_time: new Date(startDate).toISOString(),
             end_time: new Date(endDate).toISOString(),
             whitelist_enabled: whitelistEnabled,
@@ -170,12 +197,19 @@ const ExternalTokenLaunch: React.FC = () => {
             telegram_url: telegramUrl || null,
             discord_url: discordUrl || null,
             factory_address: contractAddress || null,
-          });
+            chain_project_id: chainProjectId,
+          }).select('id').single();
+          insertedId = inserted?.id || null;
         } catch (dbErr) {
           console.error("Failed to save to Supabase:", dbErr);
         }
 
         setStep("success");
+
+        // Navigate to project detail if we got an ID
+        if (insertedId) {
+          setTimeout(() => navigate(`/launchpad/project/${insertedId}`), 2000);
+        }
       }
     } catch (err: any) {
       console.error("createSale error:", err);
