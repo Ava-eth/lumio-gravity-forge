@@ -8,7 +8,7 @@ import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAccount } from "wagmi";
+import { useAccount, usePublicClient } from "wagmi";
 import {
   Loader2,
   Rocket,
@@ -28,11 +28,13 @@ import {
   useExternalCreationFee,
   ExternalLaunchMode,
   EXTERNAL_LAUNCHPAD_ADDRESSES,
+  EXTERNAL_LAUNCHPAD_ABI,
 } from "@/hooks/useExternalLaunchpad";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
+import { decodeEventLog } from "viem";
 
 type SaleMode = "PRESALE" | "ICO" | "IEO";
 
@@ -46,8 +48,10 @@ const ExternalTokenLaunch: React.FC = () => {
   const { address, chain } = useAccount();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const publicClient = usePublicClient();
   const { usdPrice: gPrice } = useGTokenPrice();
-  const { creationFee } = useExternalCreationFee();
+  const { creationFee, isLoading: feeLoading } = useExternalCreationFee();
+  const feesLoaded = !feeLoading && parseFloat(creationFee) >= 0;
   const {
     createSale,
     hash,
