@@ -259,6 +259,23 @@ const Launchpad = () => {
                 <WalletSwitcher variant="default" size="lg" />
               </Card>}
           </div>;
+      case 'launch-existing':
+        return <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Launch Existing Token</h2>
+              <p className="text-muted-foreground mt-1">
+                Create a presale, ICO, or IEO for your already-deployed ERC-20 token
+              </p>
+            </div>
+            {isConnected ? <ExternalTokenLaunch /> : <Card className="py-20 text-center">
+                <Coins className="h-12 w-12 text-primary mx-auto mb-4" />
+                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
+                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+                  Connect your wallet to launch an existing token
+                </p>
+                <WalletSwitcher variant="default" size="lg" />
+              </Card>}
+          </div>;
       case 'deploy':
         return <div className="space-y-6">
             <div>
