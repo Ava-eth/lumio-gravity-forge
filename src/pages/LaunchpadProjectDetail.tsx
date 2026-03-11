@@ -375,30 +375,43 @@ const LaunchpadProjectDetail = () => {
   const handleDepositTokens = async () => {
     if (!hasChainId || !project?.token_address || !writeContractAsync || !publicClient) return;
 
-    const amount = requiredTokens; // deposit full required amount
+    const amount = effectiveRequiredTokens; // deposit full required amount
     if (Number(amount) <= 0) return;
+
+    // Determine which contract to approve for
+    const spenderAddress = isExternal
+      ? (externalContractAddress || project.factory_address) as `0x${string}`
+      : LAUNCHPAD_FACTORY_ADDRESS;
 
     try {
       setApproveLoading(true);
-      // Step 1: Approve factory to spend tokens
+      // Step 1: Approve contract to spend tokens
       const approveTx = await (writeContractAsync as any)({
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)]
+        args: [spenderAddress, parseEther(amount)]
       });
 
       toast.success("Approval submitted, waiting for confirmation...");
       await publicClient.waitForTransactionReceipt({ hash: approveTx });
       setApproveLoading(false);
 
-      // Step 2: Deposit tokens to escrow
+      // Step 2: Deposit tokens
       setDepositLoading(true);
-      await depositTokensToEscrow(chainProjectId, amount);
+      if (isExternal) {
+        await externalDepositTokens(Number(chainProjectId), amount);
+      } else {
+        await depositTokensToEscrow(chainProjectId, amount);
+      }
 
       toast.success("Tokens deposited to escrow!");
-      refetchRequired();
-      refetchEscrow();
+      if (isExternal) {
+        refetchExtRequired();
+      } else {
+        refetchRequired();
+        refetchEscrow();
+      }
       setDepositLoading(false);
     } catch (err: any) {
       console.error("Deposit error:", err);
