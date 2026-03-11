@@ -25,6 +25,12 @@ const config: HardhatUserConfig = {
       chainId: 8453,
       accounts: process.env.PRIVATE_KEY !== undefined ? [process.env.PRIVATE_KEY] : [],
     },
+    monad: {
+      type: "http" as const,
+      url: "https://rpc.monad.xyz/monad",
+      chainId: 143,
+      accounts: process.env.PRIVATE_KEY !== undefined ? [process.env.PRIVATE_KEY] : [],
+    },
     localhost: {
       type: "edr-simulated" as const,
     },

@@ -26,6 +26,7 @@ import { cn } from '@/lib/utils';
 const APP_CHAIN_CONFIG = [
   { id: gravityChain.id, logo: gravityLogo, label: 'Gravity' },
   { id: baseChain.id, logo: baseLogo, label: 'Base' },
+  { id: monadChain.id, logo: monadLogo, label: 'Monad' },
 ];
 
 /** Routes where all bridge chains should be available */

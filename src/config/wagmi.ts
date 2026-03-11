@@ -12,7 +12,7 @@ export { gravityChain, baseChain, monadChain } from './chains'
  * when users need to sign bridge transactions on other networks.
  * The rest of the app still uses isSupportedChain() to restrict to Gravity+Base.
  */
-const allChains = [gravityChain, baseChain, ...BRIDGE_ONLY_CHAINS] as const;
+const allChains = [gravityChain, baseChain, monadChain, ...BRIDGE_ONLY_CHAINS] as const;
 
 // Build transports map for all chains
 const transports: Record<number, ReturnType<typeof http>> = {};
