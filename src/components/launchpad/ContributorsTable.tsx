@@ -42,13 +42,24 @@ const ContributorsTable = ({ projectId, tokenPrice, tokenSymbol }: ContributorsT
     queryFn: async () => {
       const { data, error, count } = await supabase
         .from("launchpad_contributions")
-        .select("id, contributor_wallet, amount, tokens_allocated, created_at, network, refunded", { count: "exact" })
+        .select("*", { count: "exact" })
         .eq("project_id", projectId)
         .order("created_at", { ascending: false })
         .range(page * pageSize, (page + 1) * pageSize - 1);
 
       if (error) throw error;
-      return { rows: (data || []) as ContributionRow[], total: count || 0 };
+      return {
+        rows: (data || []).map((d: any) => ({
+          id: d.id,
+          contributor_wallet: d.contributor_wallet,
+          amount: d.amount,
+          tokens_allocated: d.tokens_allocated,
+          created_at: d.created_at,
+          network: d.network || null,
+          refunded: d.refunded,
+        })) as ContributionRow[],
+        total: count || 0,
+      };
     },
   });
 
