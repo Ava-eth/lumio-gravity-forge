@@ -79,7 +79,7 @@ const ContributorsTable = ({ projectId, tokenPrice, tokenSymbol }: ContributorsT
     // Fetch all contributions for CSV
     const { data: allData, error } = await supabase
       .from("launchpad_contributions")
-      .select("contributor_wallet, amount, tokens_allocated, created_at, network, refunded")
+      .select("*")
       .eq("project_id", projectId)
       .order("created_at", { ascending: false });
 
