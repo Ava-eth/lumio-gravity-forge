@@ -61,6 +61,7 @@ import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
+import ContributorsTable from "@/components/launchpad/ContributorsTable";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
