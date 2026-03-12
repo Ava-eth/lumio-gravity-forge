@@ -61,6 +61,7 @@ import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
+import ContributorsTable from "@/components/launchpad/ContributorsTable";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
@@ -581,10 +582,11 @@ const LaunchpadProjectDetail = () => {
           {/* Left - Details */}
           <div className="lg:col-span-2 space-y-6">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className={cn("grid w-full", isCreator ? "grid-cols-4" : "grid-cols-3")}>
+              <TabsList className={cn("grid w-full", isCreator ? "grid-cols-5" : "grid-cols-4")}>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
                 <TabsTrigger value="chart">Chart</TabsTrigger>
+                <TabsTrigger value="contributors">Contributors</TabsTrigger>
                 {isCreator && <TabsTrigger value="manage">Manage</TabsTrigger>}
               </TabsList>
               
@@ -857,6 +859,14 @@ const LaunchpadProjectDetail = () => {
                   softCap={project?.soft_cap || 0}
                   currentRaised={effectiveRaised} />
 
+              </TabsContent>
+
+              <TabsContent value="contributors" className="mt-6">
+                <ContributorsTable
+                  projectId={id || ''}
+                  tokenPrice={project?.token_price || 0}
+                  tokenSymbol={project?.token_symbol || 'TOKEN'}
+                />
               </TabsContent>
               
               {/* Creator Manage Tab */}
