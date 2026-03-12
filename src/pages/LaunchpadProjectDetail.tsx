@@ -581,10 +581,11 @@ const LaunchpadProjectDetail = () => {
           {/* Left - Details */}
           <div className="lg:col-span-2 space-y-6">
             <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className={cn("grid w-full", isCreator ? "grid-cols-4" : "grid-cols-3")}>
+              <TabsList className={cn("grid w-full", isCreator ? "grid-cols-5" : "grid-cols-4")}>
                 <TabsTrigger value="overview">Overview</TabsTrigger>
                 <TabsTrigger value="tokenomics">Tokenomics</TabsTrigger>
                 <TabsTrigger value="chart">Chart</TabsTrigger>
+                <TabsTrigger value="contributors">Contributors</TabsTrigger>
                 {isCreator && <TabsTrigger value="manage">Manage</TabsTrigger>}
               </TabsList>
               
