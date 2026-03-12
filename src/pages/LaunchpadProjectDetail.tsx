@@ -859,6 +859,14 @@ const LaunchpadProjectDetail = () => {
                   currentRaised={effectiveRaised} />
 
               </TabsContent>
+
+              <TabsContent value="contributors" className="mt-6">
+                <ContributorsTable
+                  projectId={id || ''}
+                  tokenPrice={project?.token_price || 0}
+                  tokenSymbol={project?.token_symbol || 'TOKEN'}
+                />
+              </TabsContent>
               
               {/* Creator Manage Tab */}
               {isCreator &&
