@@ -1443,20 +1443,20 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
       );
     }
 
-    const apiKey = Deno.env.get("GEMINI_API_KEY");
+    const apiKey = Deno.env.get("DEEPSEEK_API_KEY");
     if (!apiKey) {
-      throw new Error("GEMINI_API_KEY not configured");
+      throw new Error("DEEPSEEK_API_KEY not configured");
     }
 
-    // Use Google Gemini API via OpenAI-compatible endpoint
-    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/openai/chat/completions`, {
+    // Use DeepSeek API (OpenAI-compatible endpoint)
+    const response = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        model: "gemini-2.5-flash",
+        model: "deepseek-chat",
         messages: [
           { role: "system", content: systemContent },
           ...messages,
@@ -1468,14 +1468,17 @@ ${cc.custom_collections?.length ? `**Indexed Collections**: ${cc.custom_collecti
 
     if (!response.ok) {
       const errorText = await response.text();
-      console.error("Gemini API error:", response.status, errorText);
+      console.error("DeepSeek API error:", response.status, errorText);
       if (response.status === 429) {
         throw new Error("Rate limit exceeded, please try again later.");
       }
-      if (response.status === 403) {
-        throw new Error("Gemini API key invalid or quota exceeded.");
+      if (response.status === 402) {
+        throw new Error("DeepSeek API quota exceeded. Please check your balance.");
       }
-      throw new Error(`Gemini API returned ${response.status}`);
+      if (response.status === 401) {
+        throw new Error("DeepSeek API key invalid.");
+      }
+      throw new Error(`DeepSeek API returned ${response.status}`);
     }
 
     const data = await response.json();
