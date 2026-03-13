@@ -1271,6 +1271,7 @@ export type Database = {
           contributor_wallet: string
           created_at: string
           id: string
+          network: string | null
           project_id: string
           refunded: boolean | null
           tokens_allocated: number
@@ -1283,6 +1284,7 @@ export type Database = {
           contributor_wallet: string
           created_at?: string
           id?: string
+          network?: string | null
           project_id: string
           refunded?: boolean | null
           tokens_allocated?: number
@@ -1295,6 +1297,7 @@ export type Database = {
           contributor_wallet?: string
           created_at?: string
           id?: string
+          network?: string | null
           project_id?: string
           refunded?: boolean | null
           tokens_allocated?: number
