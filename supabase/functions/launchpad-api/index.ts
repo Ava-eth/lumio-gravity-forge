@@ -79,6 +79,8 @@ serve(async (req) => {
           contributions: "GET ?action=contributions&project_id=<uuid>&wallet=0x... — User contributions",
           stats: "GET ?action=stats — Platform-wide statistics",
           featured: "GET ?action=featured — Featured/verified projects",
+          check: "GET ?action=check&wallet=0x... — Galxe: Has wallet participated in any presale?",
+          credential: "GET ?action=credential&wallet=0x... — Galxe credential webhook response",
         },
       });
     }
@@ -198,6 +200,60 @@ serve(async (req) => {
       if (error) return err(error.message, 500);
 
       return json({ projects: data || [] });
+    }
+
+    // ─── ACTION: check (Galxe quest — has wallet participated?) ──────
+    if (action === "check") {
+      const wallet = (params.wallet || "").trim().toLowerCase();
+      if (!wallet || !/^0x[a-f0-9]{40}$/.test(wallet)) {
+        return err("Invalid or missing wallet address");
+      }
+
+      const { data, error } = await supabase
+        .from("launchpad_contributions")
+        .select("id, amount, project_id, created_at", { count: "exact" })
+        .eq("contributor_wallet", wallet);
+
+      if (error) return err(error.message, 500);
+
+      const participated = !!data && data.length > 0;
+      const totalContributed = (data || []).reduce((s: number, r: any) => s + (r.amount || 0), 0);
+
+      return json({
+        is_eligible: participated,
+        wallet,
+        total_contributions: data?.length || 0,
+        total_amount: totalContributed,
+      });
+    }
+
+    // ─── ACTION: credential (Galxe-compatible credential webhook) ─────
+    if (action === "credential") {
+      const wallet = (params.wallet || "").trim().toLowerCase();
+      if (!wallet || !/^0x[a-f0-9]{40}$/.test(wallet)) {
+        return err("Invalid or missing wallet address");
+      }
+
+      const { data, error } = await supabase
+        .from("launchpad_contributions")
+        .select("id, amount, project_id, created_at")
+        .eq("contributor_wallet", wallet);
+
+      if (error) return err(error.message, 500);
+
+      const participated = !!data && data.length > 0;
+      const totalContributed = (data || []).reduce((s: number, r: any) => s + (r.amount || 0), 0);
+      const uniqueProjects = new Set((data || []).map((r: any) => r.project_id)).size;
+
+      return json({
+        is_eligible: participated,
+        address: wallet,
+        score: totalContributed,
+        total_contributions: data?.length || 0,
+        unique_projects: uniqueProjects,
+        first_contribution: data && data.length > 0 ? data[data.length - 1].created_at : null,
+        last_contribution: data && data.length > 0 ? data[0].created_at : null,
+      });
     }
 
     return err(`Unknown action: ${action}`, 404);
