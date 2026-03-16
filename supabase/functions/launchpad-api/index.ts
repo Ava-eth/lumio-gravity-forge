@@ -206,24 +206,23 @@ serve(async (req) => {
     if (action === "check") {
       const wallet = (params.wallet || "").trim().toLowerCase();
       if (!wallet || !/^0x[a-f0-9]{40}$/.test(wallet)) {
-        return err("Invalid or missing wallet address");
+        return json({ count: 0, wallet_address: wallet || "", project_ids: [] });
       }
 
       const { data, error } = await supabase
         .from("launchpad_contributions")
-        .select("id, amount, project_id, created_at", { count: "exact" })
+        .select("id, amount, project_id, created_at")
         .eq("contributor_wallet", wallet);
 
-      if (error) return err(error.message, 500);
+      if (error) return json({ count: 0, wallet_address: wallet, project_ids: [] });
 
-      const participated = !!data && data.length > 0;
-      const totalContributed = (data || []).reduce((s: number, r: any) => s + (r.amount || 0), 0);
+      const count = data?.length || 0;
+      const projectIds = [...new Set((data || []).map((r: any) => r.project_id))];
 
       return json({
-        is_eligible: participated,
-        wallet,
-        total_contributions: data?.length || 0,
-        total_amount: totalContributed,
+        count,
+        wallet_address: wallet,
+        project_ids: projectIds,
       });
     }
 
