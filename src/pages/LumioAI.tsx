@@ -791,7 +791,7 @@ export default function LumioAI() {
         scheduleDebouncedSync(walletAddr, updated, fingerprint.current);
       }
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "Something went wrong. Please try again." }]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "**⚠️ System Update:**\n\nThe Lumio AI is currently limited because **$LUMI tokens have not yet been distributed on-chain**. While the contract is live, no wallets hold tokens yet, so the AI has no on-chain data to operate with.\n\nThe balances shown in the app are temporary off-chain figures and will be distributed later.\n\n**Upcoming:** AI restoration, Base & Monad deployments, presale giveaways, and full multi-chain $LUMI support (Gravity, Base, Monad)." }]);
     } finally {
       setIsLoading(false);
     }
