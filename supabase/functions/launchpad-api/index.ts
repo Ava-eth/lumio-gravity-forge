@@ -79,6 +79,8 @@ serve(async (req) => {
           contributions: "GET ?action=contributions&project_id=<uuid>&wallet=0x... — User contributions",
           stats: "GET ?action=stats — Platform-wide statistics",
           featured: "GET ?action=featured — Featured/verified projects",
+          check: "GET ?action=check&wallet=0x... — Galxe: Has wallet participated in any presale?",
+          credential: "GET ?action=credential&wallet=0x... — Galxe credential webhook response",
         },
       });
     }
