@@ -209,10 +209,17 @@ serve(async (req) => {
         return json({ count: 0, wallet_address: wallet || "", project_ids: [] });
       }
 
-      const { data, error } = await supabase
+      let query = supabase
         .from("launchpad_contributions")
         .select("id, amount, project_id, created_at")
         .eq("contributor_wallet", wallet);
+
+      const projectId = (params.project_id || "").trim();
+      if (projectId) {
+        query = query.eq("project_id", projectId);
+      }
+
+      const { data, error } = await query;
 
       if (error) return json({ count: 0, wallet_address: wallet, project_ids: [] });
 
