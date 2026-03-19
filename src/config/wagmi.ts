@@ -25,7 +25,7 @@ export const config = createConfig({
   connectors: [
     metaMask({
       dappMetadata: {
-        name: 'LUMIO NFT Marketplace',
+        name: 'LUMIO',
         url: window.location.origin,
       },
     }),
@@ -33,8 +33,8 @@ export const config = createConfig({
       projectId: "2f05a7cdc2674bb905d564890b415bb4",
       showQrModal: true,
       metadata: {
-        name: 'LUMIO NFT Marketplace',
-        description: 'NFT Marketplace on Gravity Chain',
+        name: 'LUMIO',
+        description: 'LUMIO — NFT Marketplace & Launchpad on Gravity Chain',
         url: window.location.origin,
         icons: [`${window.location.origin}/lumio-logo.png`],
       },
