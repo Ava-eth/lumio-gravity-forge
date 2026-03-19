@@ -3,9 +3,11 @@ import { useAccount, useReadContract, useWriteContract, useWaitForTransactionRec
 import { parseEther, formatEther, decodeEventLog, type Address } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
+import { gravityChain } from '@/config/chains';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
 export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
+const GRAVITY_CHAIN_ID = gravityChain.id;
 
 // ============================================================
 // ABI — Generated from the flattened LaunchpadFactory.sol
@@ -853,6 +855,7 @@ export function useLaunchpadStats() {
   const { data: projectCount } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'projectCount',
     query: {
       enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
@@ -863,6 +866,7 @@ export function useLaunchpadStats() {
   const { data: totalVolume } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'totalVolume',
     query: {
       enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
@@ -873,6 +877,7 @@ export function useLaunchpadStats() {
   const { data: deploymentFee } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'deploymentFee',
     query: {
       enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
@@ -882,6 +887,7 @@ export function useLaunchpadStats() {
   const { data: launchFeeData } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'launchFee',
     query: {
       enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
@@ -891,6 +897,7 @@ export function useLaunchpadStats() {
   const { data: platformFeePercent } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'platformFeePercent',
     query: {
       enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
@@ -924,6 +931,7 @@ export function useLaunchpadProject(projectId: number | undefined) {
   const { data, isLoading, refetch } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'getProject',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
@@ -972,6 +980,7 @@ export function useUserContribution(projectId: number | undefined, userAddress: 
   const { data, isLoading, refetch } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'getContribution',
     args: projectId !== undefined && userAddress ? [BigInt(projectId), userAddress] : undefined,
     query: {
@@ -1010,6 +1019,7 @@ export function useLaunchpadFactory() {
   const { data: deploymentFeeData } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'deploymentFee',
     query: { enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS) },
   });
@@ -1017,6 +1027,7 @@ export function useLaunchpadFactory() {
   const { data: launchFeeData } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'launchFee',
     query: { enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS) },
   });
@@ -1042,6 +1053,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'deployToken',
           args: [
             {
@@ -1160,6 +1172,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'createPresale',
           args: [tokenConfigArgs, presaleConfigArgs],
           value: totalFee,
@@ -1190,6 +1203,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'contribute',
           args: [BigInt(projectId)],
           value: parseEther(amount),
@@ -1215,6 +1229,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'claimTokens',
           args: [BigInt(projectId)],
         });
@@ -1238,6 +1253,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'requestRefund',
           args: [BigInt(projectId)],
         });
@@ -1261,6 +1277,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'swap',
           args: [tokenIn, tokenOut, parseEther(amountIn), parseEther(minAmountOut)],
         });
@@ -1284,6 +1301,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'withdrawRaisedFunds',
           args: [BigInt(projectId)],
         });
@@ -1307,6 +1325,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'adminWithdrawEscrow',
           args: [BigInt(projectId), withdrawTokens, withdrawG],
         });
@@ -1330,6 +1349,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'startPresale',
           args: [BigInt(projectId)],
         });
@@ -1353,6 +1373,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'depositTokensToEscrow',
           args: [BigInt(projectId), parseEther(amount)],
         });
@@ -1376,6 +1397,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'enableDegenMode',
           args: [BigInt(projectId), parseEther(initialPriceInG)],
         });
@@ -1399,6 +1421,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'finalizePresale',
           args: [BigInt(projectId)],
         });
@@ -1422,6 +1445,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'addLiquidity',
           args: [BigInt(projectId), parseEther(tokenAmount), BigInt(lockDays)],
           value: parseEther(gAmount),
@@ -1446,6 +1470,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'burnLiquidity',
           args: [BigInt(projectId)],
         });
@@ -1469,6 +1494,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'addToWhitelist',
           args: [BigInt(projectId), addresses as `0x${string}`[]],
         });
@@ -1492,6 +1518,7 @@ export function useLaunchpadFactory() {
         const hash = await writeContractAsync({
           address: LAUNCHPAD_FACTORY_ADDRESS,
           abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
           functionName: 'removeFromWhitelist',
           args: [BigInt(projectId), addresses as `0x${string}`[]],
         });
@@ -1543,6 +1570,7 @@ export function useLaunchpadEscrows() {
   const { data, isLoading, refetch } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'getAllEscrows',
     query: {
       enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
@@ -1569,6 +1597,7 @@ export function useEscrowInfo(projectId: number | undefined) {
   const { data, isLoading, refetch } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'getEscrowInfo',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
@@ -1595,6 +1624,7 @@ export function useCreatorWithdrawable(projectId: number | undefined) {
   const { data, isLoading, refetch } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'getCreatorWithdrawable',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
@@ -1618,6 +1648,7 @@ export function useRequiredTokens(projectId: number | undefined) {
   const { data, isLoading, refetch } = useReadContract({
     address: LAUNCHPAD_FACTORY_ADDRESS,
     abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: GRAVITY_CHAIN_ID,
     functionName: 'getRequiredTokens',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
