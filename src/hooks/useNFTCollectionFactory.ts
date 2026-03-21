@@ -291,10 +291,11 @@ export const useNFTCollectionFactory = () => {
   };
 
   return {
-    // Deployment fee in G tokens (formatted for display)
+    // Deployment fee (formatted for display)
     deploymentFee: deploymentFeeData ? formatEther(deploymentFeeData as bigint) : "1000",
     collectionFee: collectionFeeData ? formatEther(collectionFeeData as bigint) : "500",
     totalFee: formatEther(TOTAL_DEPLOYMENT_FEE),
+    feeCurrency: factoryConfig.nativeCurrency,
     deployedCollections: deployedCollections as string[] || [],
     
     // Transaction state
@@ -307,6 +308,10 @@ export const useNFTCollectionFactory = () => {
     
     // Deployed contract address
     deployedContractAddress,
+    
+    // Connected chain info
+    connectedChainId: chain?.id,
+    factoryAddress: factoryConfig.address,
     
     // Factory functions
     createCollection,
