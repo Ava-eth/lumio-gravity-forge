@@ -80,7 +80,7 @@ export const useNFTCollectionFactory = () => {
       const contractDeployedEvent = receipt.logs.find(log => {
         try {
           const decoded = decodeEventLog({
-            abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+            abi: factoryConfig.abi,
             data: log.data,
             topics: log.topics,
           });
@@ -94,7 +94,7 @@ export const useNFTCollectionFactory = () => {
 
       if (contractDeployedEvent) {
         const decoded = decodeEventLog({
-          abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+          abi: factoryConfig.abi,
           data: contractDeployedEvent.data,
           topics: contractDeployedEvent.topics,
         }) as any;
