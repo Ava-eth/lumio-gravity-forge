@@ -58,12 +58,12 @@ export function MobileMenu() {
           <Menu className="h-6 w-6" strokeWidth={2.5} />
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-background border-border">
+      <SheetContent side="right" className="w-[300px] sm:w-[400px] bg-background border-border overflow-y-auto max-h-screen">
         <SheetHeader>
           <SheetTitle>Menu</SheetTitle>
         </SheetHeader>
         
-        <div className="mt-6 space-y-6">
+        <div className="mt-6 space-y-6 pb-8">
           {/* Search */}
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
