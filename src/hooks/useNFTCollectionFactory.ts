@@ -24,6 +24,9 @@ export const useNFTCollectionFactory = () => {
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Determine factory config based on connected chain (Gravity default, Monad supported)
+  const factoryConfig = useMemo(() => getFactoryConfigForChain(chain?.id), [chain?.id]);
   
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
@@ -34,36 +37,35 @@ export const useNFTCollectionFactory = () => {
   });
 
   // Read actual fees from the deployed contract
-  // V2 uses deploymentFee/collectionFee, V1 used customDeploymentFee/customCollectionFee
-  // IMPORTANT: These must be defined BEFORE the useEffect that uses TOTAL_DEPLOYMENT_FEE
   const { data: deploymentFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'deploymentFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   const { data: collectionFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'collectionFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   // Calculate total fee from contract or use default
-  // IMPORTANT: This must be defined BEFORE any useEffect that references it
-  // Fallback is 1500 G (actual fees: 1000G deployment + 500G collection)
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : parseEther('1500'); // Fallback: 1000G deployment + 500G collection
+    : parseEther('1500'); // Fallback
 
   // Read user's deployed collections
   const { data: deployedCollections } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'getDeployedCollections',
+    chainId: chain?.id,
     args: undefined,
-    query: { enabled: !!address },
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   // Extract deployed contract address from transaction receipt
