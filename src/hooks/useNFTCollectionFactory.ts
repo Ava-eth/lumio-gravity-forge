@@ -273,7 +273,7 @@ export const useNFTCollectionFactory = () => {
       } else if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected by user";
       } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = `Insufficient G tokens. You need ${formatEther(TOTAL_DEPLOYMENT_FEE)}G + gas.`;
+        errorMessage = `Insufficient ${factoryConfig.nativeCurrency} tokens. You need ${formatEther(TOTAL_DEPLOYMENT_FEE)} ${factoryConfig.nativeCurrency} + gas.`;
       } else if (error?.message?.includes("network")) {
         errorMessage = "Network connection issue. Please try again.";
       } else if (error?.message) {
