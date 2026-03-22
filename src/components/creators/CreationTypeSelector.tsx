@@ -18,7 +18,8 @@ import { monadChain } from '@/config/chains';
 import { cn } from '@/lib/utils';
 export function CreationTypeSelector() {
   const {
-    address
+    address,
+    chain
   } = useWallet();
   const {
     toast
@@ -33,8 +34,8 @@ export function CreationTypeSelector() {
     requirements
   } = useDeploymentRequirements(userData);
 
-  // Factory version selection: V2 (standard) or V3 (multi-phase)
-  const [factoryVersion, setFactoryVersion] = useState<'V2' | 'V3'>('V2');
+  // Factory version selection: default to V3 on Monad, V2 elsewhere
+  const [factoryVersion, setFactoryVersion] = useState<'V2' | 'V3'>(chain?.id === monadChain.id ? 'V3' : 'V2');
 
   // Unified Collection Form
   const [collectionForm, setCollectionForm] = useState({
