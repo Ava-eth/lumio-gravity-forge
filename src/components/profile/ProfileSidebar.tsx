@@ -26,6 +26,7 @@ export function ProfileSidebar({
   const navigate = useNavigate();
   const {
     gTokenBalance,
+    currencySymbol,
     loading
   } = useWalletBalance();
 
@@ -76,19 +77,19 @@ export function ProfileSidebar({
           {isOwnProfile && <div className="bg-transparent backdrop-blur-sm p-3 rounded-lg border border-sidebar-border/30 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="relative shrink-0">
-                  <img src={gravityLogo} alt="Gravity" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
+                  <img src={gravityLogo} alt="Network" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-sidebar-background animate-pulse"></div>
                 </div>
                 <div>
-                  <div className="text-[11px] text-white/50 leading-tight">G Token Balance</div>
+                  <div className="text-[11px] text-white/50 leading-tight">{currencySymbol} Balance</div>
                   <div className="text-lg font-bold text-white leading-tight">
-                    {loading ? <div className="w-14 h-5 bg-sidebar-accent animate-pulse rounded"></div> : `${gTokenBalance}G`}
+                    {loading ? <div className="w-14 h-5 bg-sidebar-accent animate-pulse rounded"></div> : `${gTokenBalance} ${currencySymbol}`}
                   </div>
                 </div>
               </div>
               <div className="flex items-center gap-1.5 text-[10px] text-white/40 mt-2 pt-2 border-t border-sidebar-border/20">
                 <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                <span>Gravity Chain Network</span>
+                <span>{currencySymbol === 'MON' ? 'Monad Network' : 'Gravity Chain Network'}</span>
               </div>
             </div>}
         </div>
