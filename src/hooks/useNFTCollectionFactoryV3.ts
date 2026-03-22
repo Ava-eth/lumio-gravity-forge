@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
-import { NFT_COLLECTION_FACTORY_V3_CONFIG } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { NFT_COLLECTION_FACTORY_V3_CONFIG, getFactoryV3ConfigForChain } from '@/config/contracts';
+import { gravityChain, monadChain, isSupportedChain } from '@/config/chains';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -32,6 +32,9 @@ export const useNFTCollectionFactoryV3 = () => {
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Determine factory config based on connected chain
+  const factoryConfig = useMemo(() => getFactoryV3ConfigForChain(chain?.id), [chain?.id]);
   
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
@@ -43,47 +46,52 @@ export const useNFTCollectionFactoryV3 = () => {
 
   // Read actual fees from the deployed V3 contract
   const { data: deploymentFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'deploymentFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   const { data: collectionFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'collectionFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   const { data: nftFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'nftFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   // Calculate total fee from contract or use default
-  // V3: 50G deployment + 500G collection = 550G total (nftFee is per-mint, not for deployment)
+  // V3: 50 deployment + 500 collection = 550 total (nftFee is per-mint, not for deployment)
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : parseEther('550'); // Fallback: 50G deployment + 500G collection
+    : parseEther('550'); // Fallback
 
   // Read user's deployed collections from V3 factory
   const { data: deployedCollections } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'getDeployedCollections',
     args: undefined,
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   // Read deployed collections count
   const { data: collectionsCount } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'getDeployedCollectionsCount',
-    query: { enabled: true },
+    chainId: chain?.id,
+    query: { enabled: isSupportedChain(chain?.id) },
   });
 
   // Extract deployed contract address from transaction receipt
@@ -98,7 +106,7 @@ export const useNFTCollectionFactoryV3 = () => {
       const contractDeployedEvent = receipt.logs.find(log => {
         try {
           const decoded = decodeEventLog({
-            abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+            abi: factoryConfig.abi,
             data: log.data,
             topics: log.topics,
           });
@@ -112,7 +120,7 @@ export const useNFTCollectionFactoryV3 = () => {
 
       if (contractDeployedEvent) {
         const decoded = decodeEventLog({
-          abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+          abi: factoryConfig.abi,
           data: contractDeployedEvent.data,
           topics: contractDeployedEvent.topics,
         }) as any;
@@ -130,7 +138,7 @@ export const useNFTCollectionFactoryV3 = () => {
     }
     
     return null;
-  }, [receipt, isSuccess]);
+  }, [receipt, isSuccess, factoryConfig.abi]);
 
   // Track deployment fee and record activity when deployment succeeds
   useEffect(() => {
@@ -161,7 +169,7 @@ export const useNFTCollectionFactoryV3 = () => {
           total_sale_amount: null,
           seller_address: address.toLowerCase(),
           buyer_address: null,
-          currency: 'G'
+          currency: factoryConfig.nativeCurrency
         });
         
         if (feeError) {
@@ -217,8 +225,9 @@ export const useNFTCollectionFactoryV3 = () => {
       return;
     }
 
-    // Check if user is on Gravity network
-    if (chain?.id !== gravityChain.id) {
+    // Check if user is on a supported chain (Gravity or Monad)
+    if (!isSupportedChain(chain?.id) || chain?.id === 8453) {
+      // Base uses different factory with $G token - default to Gravity
       toast({
         title: "Switching to Gravity Network",
         description: "Please approve the network switch in your wallet",
@@ -230,12 +239,12 @@ export const useNFTCollectionFactoryV3 = () => {
           title: "Network Switched",
           description: "You're now on Gravity network. Click Deploy again to continue.",
         });
-        return; // Stop here and let user click deploy again
+        return;
       } catch (error) {
         DEBUG && console.error('[V3] Failed to switch network:', error);
         toast({
           title: "Switch Failed",
-          description: "Please manually switch to Gravity network in your wallet",
+          description: "Please manually switch to Gravity or Monad network in your wallet",
           variant: "destructive",
         });
         return;
@@ -246,14 +255,15 @@ export const useNFTCollectionFactoryV3 = () => {
       setIsLoading(true);
       
       // Validate factory address
-      if (!NFT_COLLECTION_FACTORY_V3_CONFIG.address) {
-        throw new Error("V3 Factory address not configured. Please check contracts.ts");
+      if (!factoryConfig.address) {
+        throw new Error("V3 Factory address not configured for this chain.");
       }
       
       const totalFee = TOTAL_DEPLOYMENT_FEE;
+      const currencySymbol = factoryConfig.nativeCurrency;
       
       DEBUG && console.log('[V3] Creating collection with:', {
-        factoryAddress: NFT_COLLECTION_FACTORY_V3_CONFIG.address,
+        factoryAddress: factoryConfig.address,
         params: {
           name: params.name,
           symbol: params.symbol,
@@ -264,14 +274,15 @@ export const useNFTCollectionFactoryV3 = () => {
           transferable: params.transferable ?? true,
         },
         value: totalFee.toString(),
-        valueInG: formatEther(totalFee),
+        valueFormatted: formatEther(totalFee),
+        currency: currencySymbol,
         chainId: chain?.id
       });
       
       // V3 Factory createCollection: no mintPrice parameter (phases handle pricing)
       const txConfig = {
-        address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-        abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+        address: factoryConfig.address,
+        abi: factoryConfig.abi,
         functionName: 'createCollection',
         args: [
           params.name,
@@ -280,7 +291,7 @@ export const useNFTCollectionFactoryV3 = () => {
           BigInt(params.royaltyFee),
           params.royaltyRecipient as `0x${string}`,
           BigInt(params.maxSupply),
-          params.transferable ?? true, // NFTs are transferable by default
+          params.transferable ?? true,
         ],
         value: totalFee,
       };
@@ -288,14 +299,15 @@ export const useNFTCollectionFactoryV3 = () => {
       DEBUG && console.log('[V3] Transaction config:', {
         ...txConfig,
         value: txConfig.value.toString(),
-        valueInG: formatEther(txConfig.value)
+        valueFormatted: formatEther(txConfig.value)
       });
       
       writeContract(txConfig as any);
 
+      const chainName = chain?.id === monadChain.id ? 'Monad' : 'Gravity';
       toast({
         title: "V3 Collection creation initiated",
-        description: `Deploying multi-phase collection on Gravity. Fee: ${formatEther(totalFee)}G. Approve in wallet.`,
+        description: `Deploying multi-phase collection on ${chainName}. Fee: ${formatEther(totalFee)} ${currencySymbol}. Approve in wallet.`,
       });
     } catch (error: any) {
       DEBUG && console.error('[V3] Collection creation error:', error);
@@ -307,7 +319,7 @@ export const useNFTCollectionFactoryV3 = () => {
       } else if (error?.message?.includes("User rejected")) {
         errorMessage = "Transaction was rejected by user";
       } else if (error?.message?.includes("insufficient funds")) {
-        errorMessage = `Insufficient G tokens. You need ${formatEther(TOTAL_DEPLOYMENT_FEE)}G + gas.`;
+        errorMessage = `Insufficient ${factoryConfig.nativeCurrency} tokens. You need ${formatEther(TOTAL_DEPLOYMENT_FEE)} ${factoryConfig.nativeCurrency} + gas.`;
       } else if (error?.message?.includes("network")) {
         errorMessage = "Network connection issue. Please try again.";
       } else if (error?.message) {
@@ -353,6 +365,6 @@ export const useNFTCollectionFactoryV3 = () => {
     createCollection,
     
     // Factory address (for reference)
-    factoryAddress: NFT_COLLECTION_FACTORY_V3_CONFIG.address,
+    factoryAddress: factoryConfig.address,
   };
 };
