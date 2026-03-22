@@ -4977,6 +4977,25 @@ export function getFactoryConfigForChain(chainId: number | undefined) {
   }
 }
 
+/** Get NFT Collection Factory V3 config for a given chain */
+export function getFactoryV3ConfigForChain(chainId: number | undefined) {
+  switch (chainId) {
+    case monadChain.id:
+      return {
+        address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY as `0x${string}`,
+        abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+        nativeCurrency: 'MON',
+      };
+    case gravityChain.id:
+    default:
+      return {
+        address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
+        abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+        nativeCurrency: 'G',
+      };
+  }
+}
+
 /** Get Marketplace config for a given chain */
 export function getMarketplaceConfigForChain(chainId: number | undefined) {
   switch (chainId) {

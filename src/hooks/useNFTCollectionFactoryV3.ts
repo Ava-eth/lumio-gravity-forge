@@ -1,8 +1,8 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, useSwitchChain } from 'wagmi';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
-import { NFT_COLLECTION_FACTORY_V3_CONFIG } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { NFT_COLLECTION_FACTORY_V3_CONFIG, getFactoryV3ConfigForChain } from '@/config/contracts';
+import { gravityChain, monadChain, isSupportedChain } from '@/config/chains';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
