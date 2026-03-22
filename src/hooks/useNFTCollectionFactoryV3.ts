@@ -365,6 +365,6 @@ export const useNFTCollectionFactoryV3 = () => {
     createCollection,
     
     // Factory address (for reference)
-    factoryAddress: NFT_COLLECTION_FACTORY_V3_CONFIG.address,
+    factoryAddress: factoryConfig.address,
   };
 };
