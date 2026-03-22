@@ -76,6 +76,12 @@ export function CreationTypeSelector() {
   const createSuccess = factoryVersion === 'V3' ? createSuccessV3 : createSuccessV2;
   const createHash = factoryVersion === 'V3' ? createHashV3 : createHashV2;
 
+  useEffect(() => {
+    if (chain?.id === monadChain.id) {
+      setFactoryVersion('V3');
+    }
+  }, [chain?.id]);
+
   const handleCreateCollection = async () => {
     if (!address) {
       toast({
