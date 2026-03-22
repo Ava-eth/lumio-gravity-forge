@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,10 +14,12 @@ import { useWallet } from '@/hooks/useWallet';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Award, Palette, ShieldCheck, Layers, Sparkles, Check } from 'lucide-react';
 import { useUserData, useDeploymentRequirements } from '@/hooks/useUserData';
+import { monadChain } from '@/config/chains';
 import { cn } from '@/lib/utils';
 export function CreationTypeSelector() {
   const {
-    address
+    address,
+    chain
   } = useWallet();
   const {
     toast
@@ -32,8 +34,8 @@ export function CreationTypeSelector() {
     requirements
   } = useDeploymentRequirements(userData);
 
-  // Factory version selection: V2 (standard) or V3 (multi-phase)
-  const [factoryVersion, setFactoryVersion] = useState<'V2' | 'V3'>('V2');
+  // Factory version selection: default to V3 on Monad, V2 elsewhere
+  const [factoryVersion, setFactoryVersion] = useState<'V2' | 'V3'>(chain?.id === monadChain.id ? 'V3' : 'V2');
 
   // Unified Collection Form
   const [collectionForm, setCollectionForm] = useState({
@@ -73,6 +75,12 @@ export function CreationTypeSelector() {
   const isCreating = factoryVersion === 'V3' ? isCreatingV3 : isCreatingV2;
   const createSuccess = factoryVersion === 'V3' ? createSuccessV3 : createSuccessV2;
   const createHash = factoryVersion === 'V3' ? createHashV3 : createHashV2;
+
+  useEffect(() => {
+    if (chain?.id === monadChain.id) {
+      setFactoryVersion('V3');
+    }
+  }, [chain?.id]);
 
   const handleCreateCollection = async () => {
     if (!address) {

@@ -1,25 +1,26 @@
-import { useState, useEffect } from 'react';
+import { useMemo } from 'react';
 import { useAccount, useBalance } from 'wagmi';
-import { GRAVITY_CHAIN_CONFIG } from '@/config/contracts';
+import { gravityChain, monadChain } from '@/config/chains';
 
 export const useWalletBalance = () => {
-  const { address, isConnected } = useAccount();
-  const [gTokenBalance, setGTokenBalance] = useState<string>('0');
-  const [loading, setLoading] = useState(false);
+  const { address, isConnected, chain } = useAccount();
 
-  // Get native G Token balance (G is the native currency on Gravity Chain)
-  // Only fetch when wallet is connected
+  const targetChainId = useMemo(() => {
+    if (chain?.id === monadChain.id) return monadChain.id;
+    return gravityChain.id;
+  }, [chain?.id]);
+
   const { data: nativeBalance, isLoading: nativeLoading } = useBalance({
-    address: address,
-    chainId: GRAVITY_CHAIN_CONFIG.chainId,
+    address,
+    chainId: targetChainId,
     query: { enabled: !!address && isConnected },
   });
 
-  useEffect(() => {
-    if (nativeBalance) {
-      setGTokenBalance(parseFloat(nativeBalance.formatted).toFixed(2));
-    }
-  }, [nativeBalance]);
+  const gTokenBalance = nativeBalance
+    ? parseFloat(nativeBalance.formatted).toFixed(2)
+    : '0';
+
+  const currencySymbol = chain?.id === monadChain.id ? 'MON' : 'G';
 
   const refreshBalances = async () => {
     // Balances are automatically refreshed by wagmi
@@ -29,6 +30,7 @@ export const useWalletBalance = () => {
     address,
     isConnected,
     gTokenBalance,
+    currencySymbol,
     loading: nativeLoading,
     refreshBalances,
   };
