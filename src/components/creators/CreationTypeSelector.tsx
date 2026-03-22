@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,6 +14,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Plus, Award, Palette, ShieldCheck, Layers, Sparkles, Check } from 'lucide-react';
 import { useUserData, useDeploymentRequirements } from '@/hooks/useUserData';
+import { monadChain } from '@/config/chains';
 import { cn } from '@/lib/utils';
 export function CreationTypeSelector() {
   const {
