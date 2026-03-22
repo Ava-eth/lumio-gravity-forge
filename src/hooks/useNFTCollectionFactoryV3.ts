@@ -106,7 +106,7 @@ export const useNFTCollectionFactoryV3 = () => {
       const contractDeployedEvent = receipt.logs.find(log => {
         try {
           const decoded = decodeEventLog({
-            abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+            abi: factoryConfig.abi,
             data: log.data,
             topics: log.topics,
           });
@@ -120,7 +120,7 @@ export const useNFTCollectionFactoryV3 = () => {
 
       if (contractDeployedEvent) {
         const decoded = decodeEventLog({
-          abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+          abi: factoryConfig.abi,
           data: contractDeployedEvent.data,
           topics: contractDeployedEvent.topics,
         }) as any;
@@ -138,7 +138,7 @@ export const useNFTCollectionFactoryV3 = () => {
     }
     
     return null;
-  }, [receipt, isSuccess]);
+  }, [receipt, isSuccess, factoryConfig.abi]);
 
   // Track deployment fee and record activity when deployment succeeds
   useEffect(() => {
