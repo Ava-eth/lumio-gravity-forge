@@ -62,7 +62,7 @@ export const monadChain = {
   },
   rpcUrls: {
     default: {
-      http: ['https://rpc.monad.xyz/monad'],
+      http: ['https://rpc.monad.xyz'],
     },
   },
   blockExplorers: {
