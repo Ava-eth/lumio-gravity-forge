@@ -32,6 +32,9 @@ export const useNFTCollectionFactoryV3 = () => {
   const { switchChain } = useSwitchChain();
   const { toast } = useToast();
   const [isLoading, setIsLoading] = useState(false);
+
+  // Determine factory config based on connected chain
+  const factoryConfig = useMemo(() => getFactoryV3ConfigForChain(chain?.id), [chain?.id]);
   
   // Contract write hook
   const { writeContract, data: hash, isPending, error } = useWriteContract();
@@ -43,47 +46,52 @@ export const useNFTCollectionFactoryV3 = () => {
 
   // Read actual fees from the deployed V3 contract
   const { data: deploymentFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'deploymentFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   const { data: collectionFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'collectionFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   const { data: nftFeeData } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'nftFee',
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   // Calculate total fee from contract or use default
-  // V3: 50G deployment + 500G collection = 550G total (nftFee is per-mint, not for deployment)
+  // V3: 50 deployment + 500 collection = 550 total (nftFee is per-mint, not for deployment)
   const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
-    : parseEther('550'); // Fallback: 50G deployment + 500G collection
+    : parseEther('550'); // Fallback
 
   // Read user's deployed collections from V3 factory
   const { data: deployedCollections } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'getDeployedCollections',
     args: undefined,
-    query: { enabled: !!address },
+    chainId: chain?.id,
+    query: { enabled: !!address && isSupportedChain(chain?.id) },
   });
 
   // Read deployed collections count
   const { data: collectionsCount } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+    address: factoryConfig.address,
+    abi: factoryConfig.abi,
     functionName: 'getDeployedCollectionsCount',
-    query: { enabled: true },
+    chainId: chain?.id,
+    query: { enabled: isSupportedChain(chain?.id) },
   });
 
   // Extract deployed contract address from transaction receipt
