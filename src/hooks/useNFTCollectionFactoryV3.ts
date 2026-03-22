@@ -169,7 +169,7 @@ export const useNFTCollectionFactoryV3 = () => {
           total_sale_amount: null,
           seller_address: address.toLowerCase(),
           buyer_address: null,
-          currency: 'G'
+          currency: factoryConfig.nativeCurrency
         });
         
         if (feeError) {
