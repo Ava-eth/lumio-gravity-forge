@@ -666,6 +666,21 @@ DeepSearch auto-activates when users:
 | TheOpenMarket V2 | 0x041e455Ab27EDc47b46592dBCEF4f43415029daD |
 | SBT Factory | 0xcbE5ac297A0f2cF14D1D1587b887dd91b63ba748 |
 
+## Smart Contracts (Monad — chainId: 143)
+| Contract | Address |
+|----------|---------|
+| NFT Collection Factory (V3) | 0xbCB77542c7112bBa84d72b9feb51F547c00DE946 |
+| Marketplace | 0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc |
+| Launchpad | 0x2Bf7EB0228f894785289E621cb777B3252Ea359B |
+
+**Monad-specific notes:**
+- Monad only supports V3 factory (multi-phase NFT collections)
+- Deployment fee on Monad: 1,000 MON (native currency)
+- Mint fee on Monad: 50 MON per NFT
+- Monad RPC: https://rpc.monad.xyz
+- Monad Explorer: https://monadscan.com
+- When user is on Monad, all fees are in MON (not G)
+
 ## NFT Collection Listing Requirements
 - Contract must be ERC721 or ERC1155 on Gravity Chain
 - Must implement tokenURI() or uri() function
