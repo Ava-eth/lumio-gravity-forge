@@ -96,7 +96,7 @@ export function ProfileSidebar({
               </div>
               <div className="flex items-center gap-1.5 text-[10px] text-white/40 mt-2 pt-2 border-t border-sidebar-border/20">
                 <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                <span>{currencySymbol === 'MON' ? 'Monad Network' : 'Gravity Chain Network'}</span>
+                <span>{networkName}</span>
               </div>
             </div>}
         </div>
