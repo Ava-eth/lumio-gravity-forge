@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useReadContract } from 'wagmi';
 
 import { useActivity } from "@/hooks/useActivity";
-import { gravityChain } from "@/config/wagmi";
+import { gravityChain, monadChain, isSupportedChain } from "@/config/chains";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
