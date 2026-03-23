@@ -891,24 +891,24 @@ const { data: deployedCollections, refetch } = useReadContract({
               ) : currentIsConfirming ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deploying {factoryVersion} Collection on Gravity...
+                  Deploying {factoryVersion} Collection on {chain?.id === monadChain.id ? 'Monad' : 'Gravity'}...
                 </>
-              ) : chain?.id !== gravityChain.id ? (
+              ) : (chain?.id !== gravityChain.id && chain?.id !== monadChain.id) ? (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Switch to Gravity & Deploy ({currentTotalFee}G + gas)
+                  Switch Network & Deploy ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </>
               ) : (
                 <>
                   {factoryVersion === 'V3' ? <Layers className="w-4 h-4 mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
-                  Deploy {factoryVersion} Collection ({currentTotalFee}G + gas)
+                  Deploy {factoryVersion} Collection ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: {currentTotalFee}G ({currentDeploymentFee}G + {currentCollectionFee}G) • Gas fees additional • All fees paid in G tokens
+            Platform fee: {currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({currentDeploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {currentCollectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'}) • Gas fees additional • All fees paid in {chain?.id === monadChain.id ? 'MON' : 'G'} tokens
             {factoryVersion === 'V3' && ' • Configure mint phases after deployment'}
           </p>
         </div>
