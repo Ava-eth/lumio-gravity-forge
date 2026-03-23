@@ -373,7 +373,7 @@ export function CreationTypeSelector() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {factoryVersion === 'V2' && (
               <div className="space-y-2">
-                <Label htmlFor="mint-price">Mint Price (G)</Label>
+                <Label htmlFor="mint-price">Mint Price ({currencySymbol})</Label>
                 <Input id="mint-price" type="number" step="0.01" placeholder="0.1" value={collectionForm.mintPrice} onChange={e => setCollectionForm({
                 ...collectionForm,
                 mintPrice: e.target.value
