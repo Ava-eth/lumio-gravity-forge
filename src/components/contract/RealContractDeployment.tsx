@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useReadContract } from 'wagmi';
 
 import { useActivity } from "@/hooks/useActivity";
-import { gravityChain } from "@/config/wagmi";
+import { gravityChain, monadChain, isSupportedChain } from "@/config/chains";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useQueryClient } from '@tanstack/react-query';
 import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
@@ -51,9 +51,15 @@ export function RealContractDeployment() {
   const { switchChain } = useSwitchChain();
   const queryClient = useQueryClient();
   
-  // Factory version selection - V3 offers multi-phase minting
-  const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>('V2');
+  // Factory version selection - V3 offers multi-phase minting; Monad only supports V3
+  const isMonad = chain?.id === monadChain.id;
+  const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>(isMonad ? 'V3' : 'V2');
   
+  // Auto-switch to V3 when on Monad
+  useEffect(() => {
+    if (isMonad) setFactoryVersion('V3');
+  }, [isMonad]);
+
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
   const { canDeploy, requirements } = useDeploymentRequirements(userData);
@@ -159,25 +165,27 @@ const { data: deployedCollections, refetch } = useReadContract({
       return;
     }
 
-    // Check if user is on Gravity network and switch if needed
-    if (chain?.id !== gravityChain.id) {
+    // Check if user is on a supported network (Gravity or Monad)
+    const isOnSupportedChain = chain?.id === gravityChain.id || chain?.id === monadChain.id;
+    if (!isOnSupportedChain) {
+      const targetChain = gravityChain; // Default to Gravity for unsupported chains
       toast({
-        title: "Switching to Gravity Network",
+        title: `Switching to ${targetChain.name}`,
         description: "Please approve the network switch in your wallet",
       });
       
       try {
-        await switchChain({ chainId: gravityChain.id });
+        await switchChain({ chainId: targetChain.id });
         toast({
           title: "Network Switched",
-          description: "You're now on Gravity network. Click Deploy again to continue.",
+          description: `You're now on ${targetChain.name}. Click Deploy again to continue.`,
         });
-        return; // Stop here - user needs to click Deploy button again
+        return;
       } catch (error) {
         console.error('Failed to switch network:', error);
         toast({
           title: "Network Switch Failed",
-          description: "Please manually switch to Gravity network in your wallet",
+          description: "Please manually switch to Gravity or Monad network in your wallet",
           variant: "destructive",
         });
         return;
@@ -561,11 +569,26 @@ const { data: deployedCollections, refetch } = useReadContract({
           Deploy Your {contractData.isSoulbound ? 'SBT' : 'NFT'} Collection
         </CardTitle>
         <p className="text-muted-foreground">
-          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on Gravity Chain. You'll pay gas fees with your G tokens.
+          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}. You'll pay gas fees with your {chain?.id === monadChain.id ? 'MON' : 'G'} tokens.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Factory Version Selector */}
+        {/* Factory Version Selector - hide V2 on Monad */}
+        {isMonad ? (
+          <div className="p-4 rounded-lg border-2 border-primary bg-primary/5">
+            <div className="flex items-center gap-2 mb-1">
+              <Layers className="w-5 h-5" />
+              <span className="font-medium">Multi-Phase (V3)</span>
+              <Badge variant="secondary" className="text-xs">Monad</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Multiple mint phases: OG, Whitelist, Public with different prices & limits.
+            </p>
+            <div className="text-xs text-muted-foreground mt-2">
+              Fee: {totalFeeV3}MON ({deploymentFeeV3}MON + {collectionFeeV3}MON)
+            </div>
+          </div>
+        ) : (
         <div className="space-y-3">
           <Label className="text-base font-semibold flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
@@ -614,6 +637,7 @@ const { data: deployedCollections, refetch } = useReadContract({
             </div>
           </RadioGroup>
         </div>
+        )}
 
         {/* V3 Info Banner */}
         {factoryVersion === 'V3' && (
@@ -831,7 +855,7 @@ const { data: deployedCollections, refetch } = useReadContract({
               <div>
                 <h4 className="font-medium text-blue-900">📋 {factoryVersion} Contract Deployment in Progress</h4>
                 <p className="text-sm text-blue-700">
-                  You are deploying a {contractData.isSoulbound ? 'Soulbound Token (SBT)' : 'NFT'} Collection Contract to Gravity Chain.
+                  You are deploying a {contractData.isSoulbound ? 'Soulbound Token (SBT)' : 'NFT'} Collection Contract to {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}.
                   <br />
                   <strong>Contract:</strong> {contractData.name} ({contractData.symbol})
                   <br />
@@ -839,7 +863,7 @@ const { data: deployedCollections, refetch } = useReadContract({
                   <br />
                   <strong>Type:</strong> {contractData.isSoulbound ? 'Non-Transferable (Soulbound)' : 'Transferable (Standard NFT)'}
                   <br />
-                  <strong>Network:</strong> Gravity Chain (Secure & Verified)
+                  <strong>Network:</strong> {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'} (Secure & Verified)
                 </p>
               </div>
             </div>
@@ -853,7 +877,7 @@ const { data: deployedCollections, refetch } = useReadContract({
               <div>
                 <h4 className="font-medium text-yellow-900">⏳ Confirming {factoryVersion} Contract Deployment</h4>
                 <p className="text-sm text-yellow-700">
-                  Your {factoryVersion} contract deployment transaction is being confirmed on Gravity Chain.
+                  Your {factoryVersion} contract deployment transaction is being confirmed on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}.
                   <br />
                   This may take a few moments. Please do not close this page.
                   {factoryVersion === 'V3' && (
@@ -889,24 +913,24 @@ const { data: deployedCollections, refetch } = useReadContract({
               ) : currentIsConfirming ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Deploying {factoryVersion} Collection on Gravity...
+                  Deploying {factoryVersion} Collection on {chain?.id === monadChain.id ? 'Monad' : 'Gravity'}...
                 </>
-              ) : chain?.id !== gravityChain.id ? (
+              ) : (chain?.id !== gravityChain.id && chain?.id !== monadChain.id) ? (
                 <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Switch to Gravity & Deploy ({currentTotalFee}G + gas)
+                  Switch Network & Deploy ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </>
               ) : (
                 <>
                   {factoryVersion === 'V3' ? <Layers className="w-4 h-4 mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
-                  Deploy {factoryVersion} Collection ({currentTotalFee}G + gas)
+                  Deploy {factoryVersion} Collection ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </>
               )}
             </Button>
           )}
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: {currentTotalFee}G ({currentDeploymentFee}G + {currentCollectionFee}G) • Gas fees additional • All fees paid in G tokens
+            Platform fee: {currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({currentDeploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {currentCollectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'}) • Gas fees additional • All fees paid in {chain?.id === monadChain.id ? 'MON' : 'G'} tokens
             {factoryVersion === 'V3' && ' • Configure mint phases after deployment'}
           </p>
         </div>

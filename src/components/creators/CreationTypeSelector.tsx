@@ -21,6 +21,8 @@ export function CreationTypeSelector() {
     address,
     chain
   } = useWallet();
+  const isMonad = chain?.id === monadChain.id;
+  const currencySymbol = isMonad ? 'MON' : 'G';
   const {
     toast
   } = useToast();
@@ -165,7 +167,29 @@ export function CreationTypeSelector() {
         </p>
       </div>
 
-      {/* Factory Version Selection */}
+      {/* Factory Version Selection - Monad only supports V3 */}
+      {isMonad ? (
+        <Card className="border-primary ring-2 ring-primary/20">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Layers className="w-5 h-5" />
+                Multi-Phase Collection
+              </CardTitle>
+              <Check className="w-5 h-5 text-primary" />
+            </div>
+            <CardDescription>OG, Whitelist, Public phases on Monad</CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <ul className="text-sm text-muted-foreground space-y-1">
+              <li>• Multiple mint phases (OG, WL, Public)</li>
+              <li>• Different prices per phase</li>
+              <li>• Phase-specific allowlists</li>
+              <li className="text-xs opacity-70">Deployment: 550 MON</li>
+            </ul>
+          </CardContent>
+        </Card>
+      ) : (
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <Card 
           className={cn(
@@ -225,6 +249,7 @@ export function CreationTypeSelector() {
           </CardContent>
         </Card>
       </div>
+      )}
 
       {factoryVersion === 'V3' && (
         <Alert className="bg-purple-500/10 border-purple-500/30">
@@ -348,7 +373,7 @@ export function CreationTypeSelector() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {factoryVersion === 'V2' && (
               <div className="space-y-2">
-                <Label htmlFor="mint-price">Mint Price (G)</Label>
+                <Label htmlFor="mint-price">Mint Price ({currencySymbol})</Label>
                 <Input id="mint-price" type="number" step="0.01" placeholder="0.1" value={collectionForm.mintPrice} onChange={e => setCollectionForm({
                 ...collectionForm,
                 mintPrice: e.target.value

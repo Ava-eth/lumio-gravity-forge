@@ -5,6 +5,9 @@ import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
 import { Settings, Gavel, Plus, User, Package, BadgeCheck, Coins } from 'lucide-react';
 import gravityLogo from '@/assets/gravity-logo.png';
+import monadLogo from '@/assets/monad-logo.png';
+import { useAccount } from 'wagmi';
+import { monadChain } from '@/config/chains';
 interface ProfileSidebarProps {
   activeView: string;
   onViewChange: (view: string) => void;
@@ -24,11 +27,15 @@ export function ProfileSidebar({
   hasGalxePassport = false
 }: ProfileSidebarProps) {
   const navigate = useNavigate();
+  const { chain } = useAccount();
   const {
     gTokenBalance,
     currencySymbol,
     loading
   } = useWalletBalance();
+  const isMonad = chain?.id === monadChain.id;
+  const networkLogo = isMonad ? monadLogo : gravityLogo;
+  const networkName = isMonad ? 'Monad Network' : 'Gravity Chain Network';
 
   const menuItems = [{
     id: 'overview',
@@ -77,7 +84,7 @@ export function ProfileSidebar({
           {isOwnProfile && <div className="bg-transparent backdrop-blur-sm p-3 rounded-lg border border-sidebar-border/30 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="relative shrink-0">
-                  <img src={gravityLogo} alt="Network" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
+                  <img src={networkLogo} alt="Network" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-sidebar-background animate-pulse"></div>
                 </div>
                 <div>
@@ -89,7 +96,7 @@ export function ProfileSidebar({
               </div>
               <div className="flex items-center gap-1.5 text-[10px] text-white/40 mt-2 pt-2 border-t border-sidebar-border/20">
                 <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                <span>{currencySymbol === 'MON' ? 'Monad Network' : 'Gravity Chain Network'}</span>
+                <span>{networkName}</span>
               </div>
             </div>}
         </div>
@@ -141,7 +148,7 @@ export function ProfileSidebar({
           <div className="h-px bg-sidebar-border"></div>
           <div className="mt-4 text-center">
             <div className="text-xs text-white/40">
-              Powered by Gravity Chain
+              Powered by {isMonad ? 'Monad' : 'Gravity Chain'}
             </div>
           </div>
         </div>

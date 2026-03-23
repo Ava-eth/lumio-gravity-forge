@@ -62,7 +62,13 @@ export const monadChain = {
   },
   rpcUrls: {
     default: {
-      http: ['https://rpc.monad.xyz'],
+      http: ['https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9'],
+    },
+    public: {
+      http: [
+        'https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9',
+        'https://rpc.monad.xyz',
+      ],
     },
   },
   blockExplorers: {
