@@ -84,7 +84,7 @@ export function ProfileSidebar({
           {isOwnProfile && <div className="bg-transparent backdrop-blur-sm p-3 rounded-lg border border-sidebar-border/30 shadow-sm">
               <div className="flex items-center gap-3">
                 <div className="relative shrink-0">
-                  <img src={gravityLogo} alt="Network" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
+                  <img src={networkLogo} alt="Network" className="w-8 h-8 rounded-full ring-2 ring-sidebar-primary/20" />
                    <div className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-sidebar-background animate-pulse"></div>
                 </div>
                 <div>
