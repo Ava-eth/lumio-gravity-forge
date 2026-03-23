@@ -590,7 +590,7 @@ const { data: deployedCollections, refetch } = useReadContract({
                   Simple fixed price minting. Best for straightforward launches.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFee}G ({deploymentFee}G + {collectionFee}G)
+                  Fee: {totalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'})
                 </div>
               </Label>
             </div>
