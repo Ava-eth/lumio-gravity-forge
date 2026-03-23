@@ -27,11 +27,15 @@ export function ProfileSidebar({
   hasGalxePassport = false
 }: ProfileSidebarProps) {
   const navigate = useNavigate();
+  const { chain } = useAccount();
   const {
     gTokenBalance,
     currencySymbol,
     loading
   } = useWalletBalance();
+  const isMonad = chain?.id === monadChain.id;
+  const networkLogo = isMonad ? monadLogo : gravityLogo;
+  const networkName = isMonad ? 'Monad Network' : 'Gravity Chain Network';
 
   const menuItems = [{
     id: 'overview',
