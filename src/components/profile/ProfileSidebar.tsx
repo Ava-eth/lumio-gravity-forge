@@ -5,6 +5,9 @@ import { useWalletBalance } from '@/hooks/useWalletBalance';
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarHeader } from '@/components/ui/sidebar';
 import { Settings, Gavel, Plus, User, Package, BadgeCheck, Coins } from 'lucide-react';
 import gravityLogo from '@/assets/gravity-logo.png';
+import monadLogo from '@/assets/monad-logo.png';
+import { useAccount } from 'wagmi';
+import { monadChain } from '@/config/chains';
 interface ProfileSidebarProps {
   activeView: string;
   onViewChange: (view: string) => void;
