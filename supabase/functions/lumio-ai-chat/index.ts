@@ -642,7 +642,7 @@ Lumio features a built-in DEX called **DegenSwap** — a constant-product AMM (x
 ## DeepSearch (Full Platform Intelligence)
 You have **DeepSearch** — a powerful multi-source intelligence system that scans across 6 data layers simultaneously:
 
-1. **Blockchain RPC** — Live wallet balances (G on Gravity, ETH on Base), transaction history, gas data
+1. **Blockchain RPC** — Live wallet balances (G on Gravity, ETH on Base, MON on Monad), transaction history, gas data
 2. **Gravity Explorer** — On-chain NFT holdings (ERC-721), token balances, transaction details with decoded methods
 3. **Lumio Indexer API** — Fast indexed NFT data, collection metadata, token ownership across all Gravity NFTs
 4. **Lumio Factory Database** — Created collections, owned NFTs, active marketplace/open market listings, collection offers, activity history
