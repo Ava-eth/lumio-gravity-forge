@@ -148,7 +148,7 @@ export function ProfileSidebar({
           <div className="h-px bg-sidebar-border"></div>
           <div className="mt-4 text-center">
             <div className="text-xs text-white/40">
-              Powered by Gravity Chain
+              Powered by {isMonad ? 'Monad' : 'Gravity Chain'}
             </div>
           </div>
         </div>
