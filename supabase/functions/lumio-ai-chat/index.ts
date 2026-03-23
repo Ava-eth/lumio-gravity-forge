@@ -626,6 +626,7 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 ## Supported Networks
 - **Gravity Chain** (chainId: 1625) — Primary network, native currency: G token
 - **Base Network** (chainId: 8453) — Secondary network, supports G token (0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649) and USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913)
+- **Monad** (chainId: 143) — High-performance EVM chain, native currency: MON. Supports NFT collection deployment (V3 factory only) and marketplace trading.
 
 ## DegenSwap (On-Chain DEX)
 Lumio features a built-in DEX called **DegenSwap** — a constant-product AMM (x*y=k) on Gravity Chain for trading ERC-20 tokens.
