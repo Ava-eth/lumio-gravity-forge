@@ -13,6 +13,8 @@ const GRAVITY_EXPLORER = "https://explorer.gravity.xyz/api/v2";
 const GRAVITY_RPC = "https://rpc.gravity.xyz";
 const BASE_RPC = "https://mainnet.base.org";
 const BASE_EXPLORER = "https://base.blockscout.com/api/v2";
+const MONAD_RPC = "https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9";
+const MONAD_EXPLORER = "https://monadscan.com/api/v2";
 const LUMIO_INDEXER = "https://lumio-nft-api.possibleorieke.workers.dev/v1";
 
 async function rpcCall(rpcUrl: string, method: string, params: unknown[] = []): Promise<unknown> {
