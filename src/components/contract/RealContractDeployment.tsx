@@ -51,8 +51,9 @@ export function RealContractDeployment() {
   const { switchChain } = useSwitchChain();
   const queryClient = useQueryClient();
   
-  // Factory version selection - V3 offers multi-phase minting
-  const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>('V2');
+  // Factory version selection - V3 offers multi-phase minting; Monad only supports V3
+  const isMonad = chain?.id === monadChain.id;
+  const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>(isMonad ? 'V3' : 'V2');
   
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
