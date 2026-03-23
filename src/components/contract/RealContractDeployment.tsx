@@ -563,7 +563,7 @@ const { data: deployedCollections, refetch } = useReadContract({
           Deploy Your {contractData.isSoulbound ? 'SBT' : 'NFT'} Collection
         </CardTitle>
         <p className="text-muted-foreground">
-          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on Gravity Chain. You'll pay gas fees with your G tokens.
+          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}. You'll pay gas fees with your {chain?.id === monadChain.id ? 'MON' : 'G'} tokens.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
