@@ -136,6 +136,27 @@ async function deepSearchWallet(address: string): Promise<string[]> {
     sections.push(`[Recent Base Transactions (last ${txItems.length})]:\n${txLines.join("\n")}`);
   }
 
+  // Monad chain data
+  const mBalance = await rpcCall(MONAD_RPC, "eth_getBalance", [addr, "latest"]);
+  if (mBalance) {
+    const bal = formatWei(String(BigInt(mBalance as string)));
+    sections.push(`[Monad Chain — Wallet ${addr}]: MON Balance = ${bal} MON`);
+  }
+
+  // Monad NFT collections owned (via factory contract)
+  try {
+    const monadFactoryAddr = "0xbCB77542c7112bBa84d72b9feb51F547c00DE946";
+    const getUserCollectionsSelector = "0xf3f43703"; // getUserCollections(address)
+    const paddedAddr = addr.replace("0x", "").padStart(64, "0");
+    const monadCollections = await rpcCall(MONAD_RPC, "eth_call", [
+      { data: `${getUserCollectionsSelector}${paddedAddr}`, to: monadFactoryAddr },
+      "latest"
+    ]);
+    if (monadCollections && typeof monadCollections === "string" && monadCollections.length > 66) {
+      sections.push(`[Monad — Factory V3 collections data available for ${addr}]`);
+    }
+  } catch { /* non-fatal */ }
+
   return sections;
 }
 
