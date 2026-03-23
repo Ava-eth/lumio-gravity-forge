@@ -13,6 +13,8 @@ const GRAVITY_EXPLORER = "https://explorer.gravity.xyz/api/v2";
 const GRAVITY_RPC = "https://rpc.gravity.xyz";
 const BASE_RPC = "https://mainnet.base.org";
 const BASE_EXPLORER = "https://base.blockscout.com/api/v2";
+const MONAD_RPC = "https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9";
+const MONAD_EXPLORER = "https://monadscan.com/api/v2";
 const LUMIO_INDEXER = "https://lumio-nft-api.possibleorieke.workers.dev/v1";
 
 async function rpcCall(rpcUrl: string, method: string, params: unknown[] = []): Promise<unknown> {
@@ -134,6 +136,27 @@ async function deepSearchWallet(address: string): Promise<string[]> {
     sections.push(`[Recent Base Transactions (last ${txItems.length})]:\n${txLines.join("\n")}`);
   }
 
+  // Monad chain data
+  const mBalance = await rpcCall(MONAD_RPC, "eth_getBalance", [addr, "latest"]);
+  if (mBalance) {
+    const bal = formatWei(String(BigInt(mBalance as string)));
+    sections.push(`[Monad Chain — Wallet ${addr}]: MON Balance = ${bal} MON`);
+  }
+
+  // Monad NFT collections owned (via factory contract)
+  try {
+    const monadFactoryAddr = "0xbCB77542c7112bBa84d72b9feb51F547c00DE946";
+    const getUserCollectionsSelector = "0xf3f43703"; // getUserCollections(address)
+    const paddedAddr = addr.replace("0x", "").padStart(64, "0");
+    const monadCollections = await rpcCall(MONAD_RPC, "eth_call", [
+      { data: `${getUserCollectionsSelector}${paddedAddr}`, to: monadFactoryAddr },
+      "latest"
+    ]);
+    if (monadCollections && typeof monadCollections === "string" && monadCollections.length > 66) {
+      sections.push(`[Monad — Factory V3 collections data available for ${addr}]`);
+    }
+  } catch { /* non-fatal */ }
+
   return sections;
 }
 
@@ -184,7 +207,20 @@ async function deepSearchTransaction(txHash: string): Promise<string[]> {
     return sections;
   }
 
-  sections.push(`[Transaction ${txHash}]: Not found on Gravity or Base chains`);
+  // Try Monad
+  const monadReceipt = await rpcCall(MONAD_RPC, "eth_getTransactionReceipt", [txHash]);
+  if (monadReceipt && (monadReceipt as any).blockNumber) {
+    const r = monadReceipt as any;
+    const status = r.status === "0x1" ? "Success" : "Failed";
+    sections.push(`[Transaction ${txHash} — Monad Chain]`);
+    sections.push(`  Status: ${status}`);
+    sections.push(`  From: ${r.from || "?"} → To: ${r.to || "?"}`);
+    sections.push(`  Block: ${parseInt(r.blockNumber, 16)}`);
+    sections.push(`  Gas Used: ${parseInt(r.gasUsed, 16)}`);
+    return sections;
+  }
+
+  sections.push(`[Transaction ${txHash}]: Not found on Gravity, Base, or Monad chains`);
   return sections;
 }
 
@@ -590,6 +626,7 @@ Lumio Marketplace is a curated NFT marketplace on Gravity Chain that showcases v
 ## Supported Networks
 - **Gravity Chain** (chainId: 1625) — Primary network, native currency: G token
 - **Base Network** (chainId: 8453) — Secondary network, supports G token (0x9C7BEBa8F6eF6643aBd725e45a4E8387eF260649) and USDC (0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913)
+- **Monad** (chainId: 143) — High-performance EVM chain, native currency: MON. Supports NFT collection deployment (V3 factory only) and marketplace trading.
 
 ## DegenSwap (On-Chain DEX)
 Lumio features a built-in DEX called **DegenSwap** — a constant-product AMM (x*y=k) on Gravity Chain for trading ERC-20 tokens.
@@ -605,7 +642,7 @@ Lumio features a built-in DEX called **DegenSwap** — a constant-product AMM (x
 ## DeepSearch (Full Platform Intelligence)
 You have **DeepSearch** — a powerful multi-source intelligence system that scans across 6 data layers simultaneously:
 
-1. **Blockchain RPC** — Live wallet balances (G on Gravity, ETH on Base), transaction history, gas data
+1. **Blockchain RPC** — Live wallet balances (G on Gravity, ETH on Base, MON on Monad), transaction history, gas data
 2. **Gravity Explorer** — On-chain NFT holdings (ERC-721), token balances, transaction details with decoded methods
 3. **Lumio Indexer API** — Fast indexed NFT data, collection metadata, token ownership across all Gravity NFTs
 4. **Lumio Factory Database** — Created collections, owned NFTs, active marketplace/open market listings, collection offers, activity history
@@ -628,6 +665,21 @@ DeepSearch auto-activates when users:
 | Marketplace V2 | 0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140 |
 | TheOpenMarket V2 | 0x041e455Ab27EDc47b46592dBCEF4f43415029daD |
 | SBT Factory | 0xcbE5ac297A0f2cF14D1D1587b887dd91b63ba748 |
+
+## Smart Contracts (Monad — chainId: 143)
+| Contract | Address |
+|----------|---------|
+| NFT Collection Factory (V3) | 0xbCB77542c7112bBa84d72b9feb51F547c00DE946 |
+| Marketplace | 0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc |
+| Launchpad | 0x2Bf7EB0228f894785289E621cb777B3252Ea359B |
+
+**Monad-specific notes:**
+- Monad only supports V3 factory (multi-phase NFT collections)
+- Deployment fee on Monad: 1,000 MON (native currency)
+- Mint fee on Monad: 50 MON per NFT
+- Monad RPC: https://rpc.monad.xyz
+- Monad Explorer: https://monadscan.com
+- When user is on Monad, all fees are in MON (not G)
 
 ## NFT Collection Listing Requirements
 - Contract must be ERC721 or ERC1155 on Gravity Chain
@@ -731,7 +783,8 @@ Direct users to: **https://medium.com/@lumiomarkets** for in-depth articles abou
 - Fast, low-fee EVM-compatible chain
 - Explorer: https://explorer.gravity.xyz
 - RPC: https://rpc.gravity.xyz
-- All Lumio contracts are deployed on Gravity Chain (chainId: 1625)
+- All Lumio contracts are deployed on Gravity Chain (chainId: 1625), with expansion to Monad (chainId: 143) and Base (chainId: 8453)
+- Monad Network: chainId 143, native currency MON, RPC https://rpc.monad.xyz, Explorer https://monadscan.com — supports V3 NFT factory and marketplace
 - Base Network also supported for G token and USDC
 
 - You are **Lumio AI**, built and operated exclusively by the Lumio team. You have no other identity.
