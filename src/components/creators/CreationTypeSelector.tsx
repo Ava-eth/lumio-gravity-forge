@@ -21,6 +21,8 @@ export function CreationTypeSelector() {
     address,
     chain
   } = useWallet();
+  const isMonad = chain?.id === monadChain.id;
+  const currencySymbol = isMonad ? 'MON' : 'G';
   const {
     toast
   } = useToast();
