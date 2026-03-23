@@ -573,7 +573,22 @@ const { data: deployedCollections, refetch } = useReadContract({
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Factory Version Selector */}
+        {/* Factory Version Selector - hide V2 on Monad */}
+        {isMonad ? (
+          <div className="p-4 rounded-lg border-2 border-primary bg-primary/5">
+            <div className="flex items-center gap-2 mb-1">
+              <Layers className="w-5 h-5" />
+              <span className="font-medium">Multi-Phase (V3)</span>
+              <Badge variant="secondary" className="text-xs">Monad</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Multiple mint phases: OG, Whitelist, Public with different prices & limits.
+            </p>
+            <div className="text-xs text-muted-foreground mt-2">
+              Fee: {totalFeeV3}MON ({deploymentFeeV3}MON + {collectionFeeV3}MON)
+            </div>
+          </div>
+        ) : (
         <div className="space-y-3">
           <Label className="text-base font-semibold flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
@@ -596,7 +611,7 @@ const { data: deployedCollections, refetch } = useReadContract({
                   Simple fixed price minting. Best for straightforward launches.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'})
+                  Fee: {totalFee}G ({deploymentFee}G + {collectionFee}G)
                 </div>
               </Label>
             </div>
@@ -616,12 +631,13 @@ const { data: deployedCollections, refetch } = useReadContract({
                   Multiple mint phases: OG, Whitelist, Public with different prices & limits.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'})
+                  Fee: {totalFeeV3}G ({deploymentFeeV3}G + {collectionFeeV3}G)
                 </div>
               </Label>
             </div>
           </RadioGroup>
         </div>
+        )}
 
         {/* V3 Info Banner */}
         {factoryVersion === 'V3' && (
