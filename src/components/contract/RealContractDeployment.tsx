@@ -833,7 +833,7 @@ const { data: deployedCollections, refetch } = useReadContract({
               <div>
                 <h4 className="font-medium text-blue-900">📋 {factoryVersion} Contract Deployment in Progress</h4>
                 <p className="text-sm text-blue-700">
-                  You are deploying a {contractData.isSoulbound ? 'Soulbound Token (SBT)' : 'NFT'} Collection Contract to Gravity Chain.
+                  You are deploying a {contractData.isSoulbound ? 'Soulbound Token (SBT)' : 'NFT'} Collection Contract to {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}.
                   <br />
                   <strong>Contract:</strong> {contractData.name} ({contractData.symbol})
                   <br />
@@ -841,7 +841,7 @@ const { data: deployedCollections, refetch } = useReadContract({
                   <br />
                   <strong>Type:</strong> {contractData.isSoulbound ? 'Non-Transferable (Soulbound)' : 'Transferable (Standard NFT)'}
                   <br />
-                  <strong>Network:</strong> Gravity Chain (Secure & Verified)
+                  <strong>Network:</strong> {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'} (Secure & Verified)
                 </p>
               </div>
             </div>
