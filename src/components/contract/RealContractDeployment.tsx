@@ -55,6 +55,11 @@ export function RealContractDeployment() {
   const isMonad = chain?.id === monadChain.id;
   const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>(isMonad ? 'V3' : 'V2');
   
+  // Auto-switch to V3 when on Monad
+  useEffect(() => {
+    if (isMonad) setFactoryVersion('V3');
+  }, [isMonad]);
+
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
   const { canDeploy, requirements } = useDeploymentRequirements(userData);
