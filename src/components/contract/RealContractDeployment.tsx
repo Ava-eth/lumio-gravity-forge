@@ -855,7 +855,7 @@ const { data: deployedCollections, refetch } = useReadContract({
               <div>
                 <h4 className="font-medium text-yellow-900">⏳ Confirming {factoryVersion} Contract Deployment</h4>
                 <p className="text-sm text-yellow-700">
-                  Your {factoryVersion} contract deployment transaction is being confirmed on Gravity Chain.
+                  Your {factoryVersion} contract deployment transaction is being confirmed on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}.
                   <br />
                   This may take a few moments. Please do not close this page.
                   {factoryVersion === 'V3' && (
