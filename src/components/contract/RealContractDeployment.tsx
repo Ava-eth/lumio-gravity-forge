@@ -159,25 +159,27 @@ const { data: deployedCollections, refetch } = useReadContract({
       return;
     }
 
-    // Check if user is on Gravity network and switch if needed
-    if (chain?.id !== gravityChain.id) {
+    // Check if user is on a supported network (Gravity or Monad)
+    const isOnSupportedChain = chain?.id === gravityChain.id || chain?.id === monadChain.id;
+    if (!isOnSupportedChain) {
+      const targetChain = gravityChain; // Default to Gravity for unsupported chains
       toast({
-        title: "Switching to Gravity Network",
+        title: `Switching to ${targetChain.name}`,
         description: "Please approve the network switch in your wallet",
       });
       
       try {
-        await switchChain({ chainId: gravityChain.id });
+        await switchChain({ chainId: targetChain.id });
         toast({
           title: "Network Switched",
-          description: "You're now on Gravity network. Click Deploy again to continue.",
+          description: `You're now on ${targetChain.name}. Click Deploy again to continue.`,
         });
-        return; // Stop here - user needs to click Deploy button again
+        return;
       } catch (error) {
         console.error('Failed to switch network:', error);
         toast({
           title: "Network Switch Failed",
-          description: "Please manually switch to Gravity network in your wallet",
+          description: "Please manually switch to Gravity or Monad network in your wallet",
           variant: "destructive",
         });
         return;
