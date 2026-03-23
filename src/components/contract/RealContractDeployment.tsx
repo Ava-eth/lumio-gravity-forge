@@ -610,7 +610,7 @@ const { data: deployedCollections, refetch } = useReadContract({
                   Multiple mint phases: OG, Whitelist, Public with different prices & limits.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFeeV3}G ({deploymentFeeV3}G + {collectionFeeV3}G)
+                  Fee: {totalFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'})
                 </div>
               </Label>
             </div>
