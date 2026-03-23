@@ -207,7 +207,20 @@ async function deepSearchTransaction(txHash: string): Promise<string[]> {
     return sections;
   }
 
-  sections.push(`[Transaction ${txHash}]: Not found on Gravity or Base chains`);
+  // Try Monad
+  const monadReceipt = await rpcCall(MONAD_RPC, "eth_getTransactionReceipt", [txHash]);
+  if (monadReceipt && (monadReceipt as any).blockNumber) {
+    const r = monadReceipt as any;
+    const status = r.status === "0x1" ? "Success" : "Failed";
+    sections.push(`[Transaction ${txHash} — Monad Chain]`);
+    sections.push(`  Status: ${status}`);
+    sections.push(`  From: ${r.from || "?"} → To: ${r.to || "?"}`);
+    sections.push(`  Block: ${parseInt(r.blockNumber, 16)}`);
+    sections.push(`  Gas Used: ${parseInt(r.gasUsed, 16)}`);
+    return sections;
+  }
+
+  sections.push(`[Transaction ${txHash}]: Not found on Gravity, Base, or Monad chains`);
   return sections;
 }
 
