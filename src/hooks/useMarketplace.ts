@@ -27,7 +27,7 @@ export const useMarketplace = () => {
 
   // Determine current chain context
   const isMonad = chain?.id === monadChain.id;
-  const currentChainConfig = getMarketplaceConfigForChain(chain?.id);
+  const currentChainConfig = getMarketplaceConfigForChain(chain?.id as number | undefined);
   const currentChain = isMonad ? monadChain : gravityChain;
   const currentCurrency = currentChainConfig.nativeCurrency;
   const currentMarketplaceAddress = currentChainConfig.address;
