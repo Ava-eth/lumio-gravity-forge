@@ -138,7 +138,7 @@ export const UnifiedNFTCreationInterface = () => {
                             )}
                           </Button>
                           <a
-                            href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                            href={`${explorerBaseUrl}/address/${contract.contract_address}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="hover:text-primary"
