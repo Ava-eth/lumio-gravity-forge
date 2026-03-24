@@ -15,8 +15,13 @@ import { toast } from "sonner";
 
 export const UnifiedNFTCreationInterface = () => {
   const { address } = useWallet();
+  const { chain } = useAccount();
   const { contracts, isLoading } = useUserContracts();
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
+  
+  const isMonad = chain?.id === monadChain.id;
+  const explorerBaseUrl = isMonad ? 'https://monadscan.com' : 'https://explorer.gravity.xyz';
+  const currencySymbol = isMonad ? 'MON' : 'G';
 
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);

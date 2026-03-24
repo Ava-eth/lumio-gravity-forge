@@ -94,7 +94,7 @@ export const useMarketplace = () => {
     }
     
     // Use the NFT's chain_id if available, otherwise use current chain
-    const nftChainId = nftData?.chain_id || chain?.id;
+    const nftChainId = nftData?.chain_id || chain?.id || gravityChain.id;
     const config = getMarketplaceConfigForChain(nftChainId);
     const targetChain = nftChainId === monadChain.id ? monadChain : gravityChain;
     
