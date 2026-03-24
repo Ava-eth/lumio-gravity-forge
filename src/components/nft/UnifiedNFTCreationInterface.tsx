@@ -9,6 +9,8 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
 import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 import { toast } from "sonner";
 
 export const UnifiedNFTCreationInterface = () => {
