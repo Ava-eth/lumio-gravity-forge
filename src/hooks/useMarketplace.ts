@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react'
 import { useWriteContract, useWaitForTransactionReceipt, useAccount, useReadContract, useSwitchChain } from 'wagmi'
 import { useQueryClient } from '@tanstack/react-query'
 import { gravityChain } from '@/config/wagmi'
+import { monadChain } from '@/config/chains'
 import { useToast } from '@/components/ui/use-toast'
 import { 
   MARKETPLACE_CONTRACT_ADDRESS, 
   MARKETPLACE_ABI,
   MARKETPLACE_V1_CONTRACT_ADDRESS,
-  MARKETPLACE_V1_ABI 
+  MARKETPLACE_V1_ABI,
+  getMarketplaceConfigForChain,
 } from '@/config/contracts'
 import { nftCache } from '@/lib/indexeddb-cache'
 
@@ -23,10 +25,18 @@ export const useMarketplace = () => {
 
   const [pendingWithdrawal, setPendingWithdrawal] = useState<bigint>(BigInt(0))
 
+  // Determine current chain context
+  const isMonad = chain?.id === monadChain.id;
+  const currentChainConfig = getMarketplaceConfigForChain(chain?.id);
+  const currentChain = isMonad ? monadChain : gravityChain;
+  const currentCurrency = currentChainConfig.nativeCurrency;
+  const currentMarketplaceAddress = currentChainConfig.address;
+  const currentMarketplaceAbi = currentChainConfig.abi;
+
   // Read pending withdrawals
   const { data: pendingAmount } = useReadContract({
-    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-    abi: MARKETPLACE_ABI,
+    address: currentMarketplaceAddress,
+    abi: currentMarketplaceAbi,
     functionName: 'pendingWithdrawals',
     args: address ? [address] : undefined,
   })
@@ -37,23 +47,63 @@ export const useMarketplace = () => {
     }
   }, [pendingAmount])
 
-  // Helper function to ensure user is on Gravity chain
-  const ensureGravityChain = async () => {
-    if (chain?.id !== gravityChain.id) {
+  // Helper function to ensure user is on a supported chain (Gravity or Monad)
+  const ensureSupportedChain = async () => {
+    const supportedChainIds = [gravityChain.id, monadChain.id];
+    if (chain?.id && !supportedChainIds.includes(chain.id)) {
       toast({
         title: "Switching Network",
-        description: "Please approve the network switch to Gravity Chain",
+        description: "Please approve the network switch to a supported chain",
       })
       try {
         await switchChainAsync({ chainId: gravityChain.id })
       } catch (error: any) {
         toast({
           title: "Network Switch Required",
-          description: "You must be on Gravity Chain to perform this action",
+          description: "You must be on Gravity or Monad chain to perform this action",
           variant: "destructive",
         })
         throw new Error("Network switch required")
       }
+    }
+  }
+
+  // Get the marketplace config for the NFT's chain (check DB or use current chain)
+  const getMarketplaceForNFT = async (collectionAddress: string, tokenId: bigint) => {
+    const { supabase } = await import('@/integrations/supabase/client')
+    
+    // Check nft_metadata for chain_id and marketplace_contract
+    const { data: nftData } = await supabase
+      .from('nft_metadata')
+      .select('marketplace_contract, chain_id')
+      .eq('collection_address', collectionAddress.toLowerCase())
+      .eq('token_id', Number(tokenId))
+      .maybeSingle()
+    
+    // Determine if V1 listing (only possible on Gravity)
+    const isV1Listing = nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
+    
+    if (isV1Listing) {
+      return {
+        address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
+        abi: MARKETPLACE_V1_ABI,
+        chain: gravityChain,
+        currency: 'G',
+        isV1: true,
+      }
+    }
+    
+    // Use the NFT's chain_id if available, otherwise use current chain
+    const nftChainId = nftData?.chain_id || chain?.id;
+    const config = getMarketplaceConfigForChain(nftChainId);
+    const targetChain = nftChainId === monadChain.id ? monadChain : gravityChain;
+    
+    return {
+      address: config.address,
+      abi: config.abi,
+      chain: targetChain,
+      currency: config.nativeCurrency,
+      isV1: false,
     }
   }
 
@@ -66,24 +116,23 @@ export const useMarketplace = () => {
     allowedBuyer: string = '0x0000000000000000000000000000000000000000'
   ) => {
     try {
+      await ensureSupportedChain()
+      
       DEBUG && console.log('🏷️ LIST NFT DEBUG - ACTUAL CONTRACT CALL:', {
         collectionAddress,
         tokenId: tokenId.toString(),
-        priceParam: price.toString(),
-        priceParamType: typeof price,
         priceInWei: price.toString(),
-        priceInG: (Number(price) / 1e18).toFixed(6),
-        isPrivate,
-        allowedBuyer,
-        note: '⚠️ THIS IS THE EXACT PRICE BEING STORED IN THE LISTINGS MAPPING'
+        priceInNative: (Number(price) / 1e18).toFixed(6),
+        chain: currentChain.name,
+        marketplace: currentMarketplaceAddress,
       })
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'listNFT',
         args: [collectionAddress as `0x${string}`, tokenId, price, isPrivate, allowedBuyer as `0x${string}`],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       
@@ -98,17 +147,14 @@ export const useMarketplace = () => {
         .eq('token_id', Number(tokenId))
         .maybeSingle()
       
-      // CRITICAL: Set seller_address to current owner (YOU) before changing owner_address to contract
-      // This ensures the trigger can track who the actual seller is
-      // Also record marketplace_contract for V1/V2 delist detection
       await supabase
         .from('nft_metadata')
         .update({ 
-          seller_address: address?.toLowerCase(), // ← Store seller FIRST
-          owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+          seller_address: address?.toLowerCase(),
+          owner_address: currentMarketplaceAddress.toLowerCase(),
           is_listed: true,
           price: Number(price) / 1e18,
-          marketplace_contract: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(), // ← Track which marketplace
+          marketplace_contract: currentMarketplaceAddress.toLowerCase(),
           last_synced_at: new Date().toISOString(),
         })
         .eq('collection_address', collectionAddress.toLowerCase())
@@ -132,7 +178,7 @@ export const useMarketplace = () => {
         nft_name: metadata?.name,
         nft_image_url: metadata?.image_url,
         price: Number(price) / 1e18,
-        currency: 'G',
+        currency: currentCurrency,
         transaction_hash: txHash,
         title: '📝 Listed for Sale',
         message: metadata?.name ? `${metadata.name} is now listed` : 'Your NFT is now listed',
@@ -141,21 +187,18 @@ export const useMarketplace = () => {
       
       // Invalidate all caches to trigger refresh
       if (address) {
-        // Invalidate React Query cache for wallet NFTs
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', address.toLowerCase()] 
         })
-        // Invalidate marketplace listings cache so new listing appears
         queryClient.invalidateQueries({ 
           queryKey: ['all-marketplace-listings-optimized'] 
         })
-        // Invalidate IndexedDB cache
         await nftCache.invalidateWallet(address)
       }
       
       toast({
         title: "NFT Listed",
-        description: "Your NFT has been listed on the marketplace",
+        description: `Your NFT has been listed on the ${isMonad ? 'Monad' : 'Gravity'} marketplace`,
       })
     } catch (error: any) {
       DEBUG && console.error('List NFT error:', error)
@@ -169,48 +212,30 @@ export const useMarketplace = () => {
 
   const delistNFT = async (collectionAddress: string, tokenId: bigint) => {
     try {
-      const userAddress = address // Save current user address before async operations
-      const { supabase } = await import('@/integrations/supabase/client')
+      const userAddress = address
       
-      // Check which marketplace the NFT is listed on (V1 or V2)
-      const { data: nftData } = await supabase
-        .from('nft_metadata')
-        .select('marketplace_contract')
-        .eq('collection_address', collectionAddress.toLowerCase())
-        .eq('token_id', Number(tokenId))
-        .maybeSingle()
-      
-      // Determine which marketplace to use for delisting
-      const isV1Listing = nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
-      const marketplaceAddress = isV1Listing ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
-      const marketplaceAbi = isV1Listing ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
+      const marketplace = await getMarketplaceForNFT(collectionAddress, tokenId)
       
       DEBUG && console.log('🔄 Delist NFT - Marketplace Detection:', {
         collection: collectionAddress,
         tokenId: tokenId.toString(),
-        storedMarketplace: nftData?.marketplace_contract,
-        isV1Listing,
-        usingMarketplace: marketplaceAddress
+        isV1: marketplace.isV1,
+        usingMarketplace: marketplace.address,
+        chain: marketplace.chain.name,
       })
       
       const txHash = await writeContractAsync({
-        abi: marketplaceAbi,
-        address: marketplaceAddress as `0x${string}`,
+        abi: marketplace.abi,
+        address: marketplace.address,
         functionName: 'delistNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
-        chain: gravityChain,
+        chain: marketplace.chain,
         account: address,
       })
       
       // Sync ownership back to user after successful delisting
       if (userAddress) {
-        // Get NFT metadata for activity recording
-        const { data: metadata } = await supabase
-          .from('nft_metadata')
-          .select('name, image_url')
-          .eq('collection_address', collectionAddress.toLowerCase())
-          .eq('token_id', Number(tokenId))
-          .maybeSingle()
+        const { supabase } = await import('@/integrations/supabase/client')
         
         await supabase
           .from('nft_metadata')
@@ -218,16 +243,12 @@ export const useMarketplace = () => {
             owner_address: userAddress.toLowerCase(),
             is_listed: false,
             price: null,
-            marketplace_contract: null, // Clear marketplace reference
+            marketplace_contract: null,
             last_synced_at: new Date().toISOString(),
           })
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
         
-        // Note: Delist activity is recorded by useMarketplaceEventListener from blockchain events
-        // to prevent duplicate notifications
-        
-        // Invalidate all caches to trigger refresh
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', userAddress.toLowerCase()] 
         })
@@ -250,99 +271,44 @@ export const useMarketplace = () => {
 
   const buyNFT = async (collectionAddress: string, tokenId: bigint, price: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      DEBUG && console.log('🔍 BUY NFT DEBUG - INPUT PARAMETERS:', {
+      const marketplace = await getMarketplaceForNFT(collectionAddress, tokenId)
+      
+      DEBUG && console.log('🔍 BUY NFT DEBUG:', {
         collectionAddress,
         tokenId: tokenId.toString(),
-        priceParam: price.toString(),
-        priceParamType: typeof price,
         priceInWei: price.toString(),
-        priceInG: (Number(price) / 1e18).toFixed(6),
+        marketplace: marketplace.address,
+        chain: marketplace.chain.name,
+        currency: marketplace.currency,
       })
       
-      // Check which marketplace the NFT is listed on (V1 or V2)
-      // First try database for faster lookup
-      const { supabase } = await import('@/integrations/supabase/client')
-      const { data: nftData, error: nftError } = await supabase
-        .from('nft_metadata')
-        .select('marketplace_contract, owner_address')
-        .eq('collection_address', collectionAddress.toLowerCase())
-        .eq('token_id', Number(tokenId))
-        .single()
-      
-      // Determine marketplace version: check marketplace_contract column or owner_address
-      const isV1Listing = 
-        nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase() ||
-        nftData?.owner_address?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
-      
-      const marketplaceAddress = isV1Listing ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
-      const marketplaceAbi = isV1Listing ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
-      
-      DEBUG && console.log('🔍 BUY NFT - MARKETPLACE DETECTION:', {
-        isV1Listing,
-        marketplaceAddress,
-        marketplaceContract: nftData?.marketplace_contract,
-        ownerAddress: nftData?.owner_address,
-        v1Address: MARKETPLACE_V1_CONTRACT_ADDRESS,
-        v2Address: MARKETPLACE_CONTRACT_ADDRESS,
-      })
-      
-      const priceInG = Number(price) / 1e18
-      const platformFeeAmount = priceInG * 0.025
-      const sellerReceives = priceInG - platformFeeAmount
+      const priceInNative = Number(price) / 1e18
+      const platformFeeAmount = priceInNative * 0.025
+      const sellerReceives = priceInNative - platformFeeAmount
 
       toast({
         title: "Confirm Purchase",
-        description: `Total: ${priceInG.toFixed(4)} G (You pay the full price). Breakdown: Seller receives ${sellerReceives.toFixed(4)} G, Platform fee ${platformFeeAmount.toFixed(4)} G (2.5%). Royalties may apply.`,
-      })
-      
-      // 🚨 CRITICAL VERIFICATION: Ensure we're sending the FULL listing price
-      DEBUG && console.warn('🚨 CRITICAL - BUYER PAYS FULL PRICE:', {
-        YOU_PAY_TOTAL: `${priceInG} G`,
-        msgValueInWei: price.toString(),
-        msgValueInG: priceInG.toFixed(6),
-        marketplaceVersion: isV1Listing ? 'V1' : 'V2',
-        breakdownInfo: {
-          sellerReceives: `${sellerReceives.toFixed(4)} G (after 2.5% fee)`,
-          platformFee: `${platformFeeAmount.toFixed(4)} G`,
-          royalties: 'May apply (deducted by contract)'
-        },
-        IMPORTANT: '⚠️ Wallet MUST deduct FULL price + gas fee separately',
-        expectedWalletDeduction: `${priceInG} G + gas fees`,
-        NOTE: 'If wallet shows less than this, there is a BUG'
+        description: `Total: ${priceInNative.toFixed(4)} ${marketplace.currency}. Seller receives ${sellerReceives.toFixed(4)} ${marketplace.currency}, Platform fee ${platformFeeAmount.toFixed(4)} ${marketplace.currency} (2.5%).`,
       })
       
       const txHash = await writeContractAsync({
-        abi: marketplaceAbi,
-        address: marketplaceAddress as `0x${string}`,
+        abi: marketplace.abi,
+        address: marketplace.address,
         functionName: 'buyNFT',
         args: [collectionAddress as `0x${string}`, tokenId],
-        value: price, // 🚨 MUST BE FULL PRICE - Contract handles fee distribution
-        chain: gravityChain,
+        value: price,
+        chain: marketplace.chain,
         account: address,
-      })
-      
-      DEBUG && console.log('✅ BUY NFT DEBUG - TRANSACTION SENT:', {
-        txHash,
-        sentValue: price.toString(),
-        sentValueG: priceInG,
       })
       
       // Update database after successful purchase
       if (address) {
-        DEBUG && console.log('🔍 STARTING DATABASE UPDATE:', {
-          buyerAddress: address,
-          collectionAddress,
-          tokenId: Number(tokenId),
-          txHash
-        })
-        
         const { supabase } = await import('@/integrations/supabase/client')
         
-        // Get seller address from marketplace_items BEFORE updating anything
-        // CRITICAL: Don't use nft_metadata.owner_address because it gets updated to buyer below
-        const { data: listingData, error: listingError } = await supabase
+        // Get seller address from marketplace_items
+        const { data: listingData } = await supabase
           .from('marketplace_items')
           .select('seller_wallet_address')
           .eq('contract_address', collectionAddress.toLowerCase())
@@ -350,15 +316,9 @@ export const useMarketplace = () => {
           .eq('is_active', true)
           .single()
         
-        if (listingError) {
-          DEBUG && console.error('❌ Failed to get listing data from marketplace_items:', listingError)
-        }
-        
-        // Fallback: get seller from nft_metadata.seller_address (set when NFT was listed)
         let sellerAddress = listingData?.seller_wallet_address
         
         if (!sellerAddress || sellerAddress === '0x0000000000000000000000000000000000000000') {
-          DEBUG && console.log('🔍 Trying nft_metadata.seller_address as fallback...')
           const { data: metaData } = await supabase
             .from('nft_metadata')
             .select('seller_address')
@@ -368,23 +328,13 @@ export const useMarketplace = () => {
           
           if (metaData?.seller_address && 
               metaData.seller_address !== MARKETPLACE_CONTRACT_ADDRESS.toLowerCase() &&
-              metaData.seller_address !== MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()) {
+              metaData.seller_address !== MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase() &&
+              metaData.seller_address !== currentMarketplaceAddress.toLowerCase()) {
             sellerAddress = metaData.seller_address
-            DEBUG && console.log('✅ Found seller from nft_metadata:', sellerAddress)
           }
         }
         
-        DEBUG && console.log('🔍 SELLER DEBUG:', {
-          sellerAddress,
-          listingData,
-          listingError,
-          isMarketplaceContract: sellerAddress?.toLowerCase() === MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-          marketplaceContract: MARKETPLACE_CONTRACT_ADDRESS,
-          hasValidSeller: !!sellerAddress && sellerAddress !== '0x0000000000000000000000000000000000000000'
-        })
-        
         if (!sellerAddress || sellerAddress === '0x0000000000000000000000000000000000000000') {
-          DEBUG && console.error('❌ CRITICAL: No valid seller address found! Cannot record activities.')
           toast({
             title: "Warning",
             description: "Purchase successful but unable to record activity (no seller found)",
@@ -401,8 +351,8 @@ export const useMarketplace = () => {
           .eq('token_id', Number(tokenId))
           .single()
         
-        // Update NFT ownership (this changes owner_address to buyer)
-        const { error: updateError } = await supabase
+        // Update NFT ownership
+        await supabase
           .from('nft_metadata')
           .update({ 
             owner_address: address.toLowerCase(),
@@ -415,11 +365,7 @@ export const useMarketplace = () => {
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
         
-        if (updateError) {
-          DEBUG && console.error('❌ Failed to update NFT metadata:', updateError)
-        }
-        
-        // Ensure buyer exists in users table (but DON'T manually update nfts_bought - trigger will do it)
+        // Ensure buyer exists in users table
         const { data: buyerUser } = await supabase
           .from('users')
           .select('id')
@@ -432,7 +378,7 @@ export const useMarketplace = () => {
           })
         }
         
-        // Ensure seller exists (but DON'T manually update nfts_sold - trigger will do it)
+        // Ensure seller exists
         if (sellerAddress) {
           const { data: sellerUser } = await supabase
             .from('users')
@@ -446,36 +392,19 @@ export const useMarketplace = () => {
             })
           }
           
-          // Calculate and record platform fee (2.5% of sale price)
-          const platformFee = priceInG * 0.025
-          
           // Record platform fee
-          const { error: feeError } = await supabase.from('platform_fees').insert({
+          const platformFee = priceInNative * 0.025
+          
+          await supabase.from('platform_fees').insert({
             transaction_type: 'marketplace_sale',
             collection_address: collectionAddress.toLowerCase(),
             token_id: Number(tokenId),
             transaction_hash: txHash,
             fee_amount: platformFee,
-            total_sale_amount: priceInG,
+            total_sale_amount: priceInNative,
             seller_address: sellerAddress.toLowerCase(),
             buyer_address: address.toLowerCase(),
-            currency: 'G'
-          })
-          
-          if (feeError) {
-            DEBUG && console.error('❌ Failed to record platform fee:', feeError)
-          }
-          
-          DEBUG && console.log('📝 ABOUT TO INSERT PURCHASE ACTIVITY:', {
-            activity_type: 'purchase',
-            from_address: sellerAddress.toLowerCase(),
-            to_address: address.toLowerCase(),
-            buyer_address: address.toLowerCase(),
-            seller_address: sellerAddress.toLowerCase(),
-            collection_address: collectionAddress.toLowerCase(),
-            token_id: Number(tokenId),
-            price: priceInG,
-            transaction_hash: txHash
+            currency: marketplace.currency
           })
           
           // Get buyer's user_id for notification
@@ -485,9 +414,9 @@ export const useMarketplace = () => {
             .eq('wallet_address', address.toLowerCase())
             .single()
           
-          // Record purchase activity for buyer (with user_id for notification)
-          const { data: purchaseData, error: purchaseError } = await supabase.from('activities').insert({
-            user_id: buyerUserData?.id, // ✅ Add user_id so buyer gets notification
+          // Record purchase activity for buyer
+          await supabase.from('activities').insert({
+            user_id: buyerUserData?.id,
             activity_type: 'purchase',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
@@ -495,48 +424,23 @@ export const useMarketplace = () => {
             seller_address: sellerAddress.toLowerCase(),
             collection_address: collectionAddress.toLowerCase(),
             token_id: Number(tokenId),
-            price: priceInG,
-            currency: 'G',
+            price: priceInNative,
+            currency: marketplace.currency,
             transaction_hash: txHash,
             nft_name: metadata?.name,
             nft_image_url: metadata?.image_url
-          }).select()
-          
-          if (purchaseError) {
-            DEBUG && console.error('❌ Failed to record purchase activity:', {
-              error: purchaseError,
-              message: purchaseError.message,
-              details: purchaseError.details,
-              hint: purchaseError.hint,
-              code: purchaseError.code
-            })
-          } else {
-            DEBUG && console.log('✅ Purchase activity recorded successfully:', purchaseData)
-          }
-          
-          DEBUG && console.log('📝 ABOUT TO INSERT SALE ACTIVITY:', {
-            activity_type: 'sale',
-            seller_address: sellerAddress.toLowerCase()
           })
           
           // Get seller's user_id for notification
-          const { data: sellerUserData, error: sellerUserError } = await supabase
+          const { data: sellerUserData } = await supabase
             .from('users')
             .select('id')
             .eq('wallet_address', sellerAddress.toLowerCase())
             .single()
           
-          if (sellerUserError) {
-            DEBUG && console.error('❌ Failed to get seller user_id:', sellerUserError)
-          }
-          
-          if (!sellerUserData?.id) {
-            DEBUG && console.warn('⚠️ WARNING: Seller user not found in database. They will not receive a notification!')
-          }
-          
-          // Record sale activity for seller (needed for statistics AND notification)
-          const { data: saleData, error: saleError } = await supabase.from('activities').insert({
-            user_id: sellerUserData?.id, // ✅ Add user_id so seller gets notification
+          // Record sale activity for seller
+          await supabase.from('activities').insert({
+            user_id: sellerUserData?.id,
             activity_type: 'sale',
             from_address: sellerAddress.toLowerCase(),
             to_address: address.toLowerCase(),
@@ -544,24 +448,12 @@ export const useMarketplace = () => {
             seller_address: sellerAddress.toLowerCase(),
             collection_address: collectionAddress.toLowerCase(),
             token_id: Number(tokenId),
-            price: priceInG,
-            currency: 'G',
+            price: priceInNative,
+            currency: marketplace.currency,
             transaction_hash: txHash,
             nft_name: metadata?.name,
             nft_image_url: metadata?.image_url
-          }).select()
-          
-          if (saleError) {
-            DEBUG && console.error('❌ Failed to record sale activity:', {
-              error: saleError,
-              message: saleError.message,
-              details: saleError.details,
-              hint: saleError.hint,
-              code: saleError.code
-            })
-          } else {
-            DEBUG && console.log('✅ Sale activity recorded successfully:', saleData)
-          }
+          })
         }
       }
       
@@ -579,8 +471,7 @@ export const useMarketplace = () => {
     }
   }
 
-  // V2 Marketplace: createAuction(collection, tokenId, startingPrice, duration)
-  // Note: V2 removed private auction support (isPrivate, allowedBidder params)
+  // V2 Marketplace: createAuction
   const createAuction = async (
     collectionAddress: string,
     tokenId: bigint,
@@ -588,9 +479,8 @@ export const useMarketplace = () => {
     duration: bigint
   ) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      // Get NFT metadata before creating auction
       const { supabase } = await import('@/integrations/supabase/client')
       const { data: metadata } = await supabase
         .from('nft_metadata')
@@ -600,20 +490,20 @@ export const useMarketplace = () => {
         .maybeSingle()
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'createAuction',
         args: [collectionAddress as `0x${string}`, tokenId, startingPrice, duration],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       
-      // Update nft_metadata with marketplace_contract for V1/V2 detection
+      // Update nft_metadata
       await supabase
         .from('nft_metadata')
         .update({ 
-          marketplace_contract: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
-          owner_address: MARKETPLACE_CONTRACT_ADDRESS.toLowerCase(),
+          marketplace_contract: currentMarketplaceAddress.toLowerCase(),
+          owner_address: currentMarketplaceAddress.toLowerCase(),
           is_listed: true,
           seller_address: address?.toLowerCase(),
           last_synced_at: new Date().toISOString(),
@@ -623,7 +513,6 @@ export const useMarketplace = () => {
       
       // Record auction_start activity
       if (address) {
-        // Get user_id for notification
         const { data: userData } = await supabase
           .from('users')
           .select('id')
@@ -637,8 +526,8 @@ export const useMarketplace = () => {
           seller_address: address.toLowerCase(),
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
-          price: Number(startingPrice) / 1e18, // Starting bid price
-          currency: 'G',
+          price: Number(startingPrice) / 1e18,
+          currency: currentCurrency,
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
@@ -661,17 +550,17 @@ export const useMarketplace = () => {
 
   const placeBid = async (collectionAddress: string, tokenId: bigint, bidAmount: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      const bidInG = Number(bidAmount) / 1e18
-      const platformFeeAmount = bidInG * 0.025
+      const marketplace = await getMarketplaceForNFT(collectionAddress, tokenId)
+      const bidInNative = Number(bidAmount) / 1e18
+      const platformFeeAmount = bidInNative * 0.025
 
       toast({
         title: "Placing Bid",
-        description: `Bidding ${bidInG.toFixed(4)} G. If you win: Platform fee: ${platformFeeAmount.toFixed(4)} G (2.5%) + collection royalty will be deducted.`,
+        description: `Bidding ${bidInNative.toFixed(4)} ${marketplace.currency}. If you win: Platform fee: ${platformFeeAmount.toFixed(4)} ${marketplace.currency} (2.5%) + collection royalty will be deducted.`,
       })
       
-      // Get NFT metadata before bidding
       const { supabase } = await import('@/integrations/supabase/client')
       const { data: metadata } = await supabase
         .from('nft_metadata')
@@ -681,25 +570,23 @@ export const useMarketplace = () => {
         .maybeSingle()
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: marketplace.abi,
+        address: marketplace.address,
         functionName: 'placeBid',
         args: [collectionAddress as `0x${string}`, tokenId],
         value: bidAmount,
-        chain: gravityChain,
+        chain: marketplace.chain,
         account: address,
       })
       
       // Record bid activity
       if (address) {
-        // Get bidder's user_id
         const { data: bidderData } = await supabase
           .from('users')
           .select('id')
           .eq('wallet_address', address.toLowerCase())
           .single()
         
-        // Record bid for bidder's history
         await supabase.from('activities').insert({
           user_id: bidderData?.id,
           activity_type: 'bid',
@@ -707,14 +594,14 @@ export const useMarketplace = () => {
           buyer_address: address.toLowerCase(),
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
-          price: bidInG,
-          currency: 'G',
+          price: bidInNative,
+          currency: marketplace.currency,
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
         })
         
-        // Notify auction owner about the bid
+        // Notify auction owner
         const { data: auctionData } = await supabase
           .from('nft_metadata')
           .select('owner_address')
@@ -738,8 +625,8 @@ export const useMarketplace = () => {
             buyer_address: address.toLowerCase(),
             collection_address: collectionAddress.toLowerCase(),
             token_id: Number(tokenId),
-            price: bidInG,
-            currency: 'G',
+            price: bidInNative,
+            currency: marketplace.currency,
             transaction_hash: txHash,
             nft_name: metadata?.name,
             nft_image_url: metadata?.image_url
@@ -763,12 +650,11 @@ export const useMarketplace = () => {
 
   const endAuction = async (collectionAddress: string, tokenId: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      // Get auction info before ending
+      const marketplace = await getMarketplaceForNFT(collectionAddress, tokenId)
       const { supabase } = await import('@/integrations/supabase/client')
       
-      // Get seller from marketplace_items (more reliable than nft_metadata)
       const { data: listingData } = await supabase
         .from('marketplace_items')
         .select('seller_wallet_address, price')
@@ -780,7 +666,6 @@ export const useMarketplace = () => {
       const sellerAddress = listingData?.seller_wallet_address
       const auctionPrice = listingData?.price || 0
       
-      // Get NFT metadata
       const { data: metadata } = await supabase
         .from('nft_metadata')
         .select('name, image_url')
@@ -789,20 +674,18 @@ export const useMarketplace = () => {
         .maybeSingle()
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: marketplace.abi,
+        address: marketplace.address,
         functionName: 'endAuction',
         args: [collectionAddress as `0x${string}`, tokenId],
-        chain: gravityChain,
+        chain: marketplace.chain,
         account: address,
       })
       
-      // Record auction sale activities if there's a valid price
+      // Record auction sale activities
       if (auctionPrice > 0 && sellerAddress && address) {
-        // Calculate platform fee
         const platformFee = auctionPrice * 0.025
         
-        // Record platform fee
         await supabase.from('platform_fees').insert({
           transaction_type: 'auction_sale',
           collection_address: collectionAddress.toLowerCase(),
@@ -812,10 +695,9 @@ export const useMarketplace = () => {
           total_sale_amount: auctionPrice,
           seller_address: sellerAddress.toLowerCase(),
           buyer_address: address.toLowerCase(),
-          currency: 'G'
+          currency: marketplace.currency
         })
         
-        // Record purchase activity for buyer
         await supabase.from('activities').insert({
           activity_type: 'purchase',
           from_address: sellerAddress.toLowerCase(),
@@ -825,13 +707,12 @@ export const useMarketplace = () => {
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
           price: auctionPrice,
-          currency: 'G',
+          currency: marketplace.currency,
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
         })
         
-        // Record sale activity for seller (needed for statistics)
         await supabase.from('activities').insert({
           activity_type: 'sale',
           from_address: sellerAddress.toLowerCase(),
@@ -841,13 +722,12 @@ export const useMarketplace = () => {
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
           price: auctionPrice,
-          currency: 'G',
+          currency: marketplace.currency,
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
         })
         
-        // Record auction_end activity (for seller notification)
         const { data: sellerUserData } = await supabase
           .from('users')
           .select('id')
@@ -864,7 +744,7 @@ export const useMarketplace = () => {
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
           price: auctionPrice,
-          currency: 'G',
+          currency: marketplace.currency,
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
@@ -887,39 +767,18 @@ export const useMarketplace = () => {
 
   const cancelAuction = async (collectionAddress: string, tokenId: bigint) => {
     try {
+      const marketplace = await getMarketplaceForNFT(collectionAddress, tokenId)
       const { supabase } = await import('@/integrations/supabase/client')
       
-      // Check which marketplace the auction is on (V1 or V2)
-      const { data: nftData } = await supabase
-        .from('nft_metadata')
-        .select('marketplace_contract')
-        .eq('collection_address', collectionAddress.toLowerCase())
-        .eq('token_id', Number(tokenId))
-        .maybeSingle()
-      
-      // Determine which marketplace to use for cancellation
-      const isV1Auction = nftData?.marketplace_contract?.toLowerCase() === MARKETPLACE_V1_CONTRACT_ADDRESS.toLowerCase()
-      const marketplaceAddress = isV1Auction ? MARKETPLACE_V1_CONTRACT_ADDRESS : MARKETPLACE_CONTRACT_ADDRESS
-      const marketplaceAbi = isV1Auction ? MARKETPLACE_V1_ABI : MARKETPLACE_ABI
-      
-      DEBUG && console.log('🔄 Cancel Auction - Marketplace Detection:', {
-        collection: collectionAddress,
-        tokenId: tokenId.toString(),
-        storedMarketplace: nftData?.marketplace_contract,
-        isV1Auction,
-        usingMarketplace: marketplaceAddress
-      })
-      
       await writeContractAsync({
-        abi: marketplaceAbi,
-        address: marketplaceAddress as `0x${string}`,
+        abi: marketplace.abi,
+        address: marketplace.address,
         functionName: 'cancelAuction',
         args: [collectionAddress as `0x${string}`, tokenId],
-        chain: gravityChain,
+        chain: marketplace.chain,
         account: address,
       })
       
-      // Clear marketplace reference after successful cancellation
       await supabase
         .from('nft_metadata')
         .update({ 
@@ -947,10 +806,10 @@ export const useMarketplace = () => {
   const withdrawPending = async () => {
     try {
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'withdrawPending',
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       toast({
@@ -970,15 +829,14 @@ export const useMarketplace = () => {
   // V2: Offers System
   const makeOffer = async (collectionAddress: string, tokenId: bigint, offerPrice: bigint, duration: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      const offerInG = Number(offerPrice) / 1e18
+      const offerInNative = Number(offerPrice) / 1e18
       toast({
         title: "Making Offer",
-        description: `Offering ${offerInG.toFixed(4)} G for this NFT`,
+        description: `Offering ${offerInNative.toFixed(4)} ${currentCurrency} for this NFT`,
       })
       
-      // Get NFT metadata
       const { supabase } = await import('@/integrations/supabase/client')
       const { data: metadata } = await supabase
         .from('nft_metadata')
@@ -988,39 +846,35 @@ export const useMarketplace = () => {
         .maybeSingle()
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'makeOffer',
         args: [collectionAddress as `0x${string}`, tokenId, duration],
         value: offerPrice,
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       
-      // Record offer activities
       if (address) {
-        // Get offerer's user_id
         const { data: offererData } = await supabase
           .from('users')
           .select('id')
           .eq('wallet_address', address.toLowerCase())
           .single()
         
-        // Record for offerer's own activity history (they made an offer)
         await supabase.from('activities').insert({
           user_id: offererData?.id,
           activity_type: 'offer_made',
           from_address: address.toLowerCase(),
           collection_address: collectionAddress.toLowerCase(),
           token_id: Number(tokenId),
-          price: offerInG,
-          currency: 'G',
+          price: offerInNative,
+          currency: currentCurrency,
           transaction_hash: txHash,
           nft_name: metadata?.name,
           nft_image_url: metadata?.image_url
         })
         
-        // Notify NFT owner about the offer
         if (metadata?.owner_address && metadata.owner_address !== address.toLowerCase()) {
           const { data: ownerData } = await supabase
             .from('users')
@@ -1035,8 +889,8 @@ export const useMarketplace = () => {
             to_address: metadata.owner_address.toLowerCase(),
             collection_address: collectionAddress.toLowerCase(),
             token_id: Number(tokenId),
-            price: offerInG,
-            currency: 'G',
+            price: offerInNative,
+            currency: currentCurrency,
             transaction_hash: txHash,
             nft_name: metadata?.name,
             nft_image_url: metadata?.image_url
@@ -1060,14 +914,8 @@ export const useMarketplace = () => {
 
   const acceptOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      toast({
-        title: "Accepting Offer",
-        description: "Processing your transaction...",
-      })
-      
-      // Get NFT metadata before accepting
       const { supabase } = await import('@/integrations/supabase/client')
       const { data: metadata } = await supabase
         .from('nft_metadata')
@@ -1077,15 +925,14 @@ export const useMarketplace = () => {
         .maybeSingle()
       
       const txHash = await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'acceptOffer',
         args: [collectionAddress as `0x${string}`, tokenId, offerIndex],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       
-      // Record offer accepted activities (seller gets notification)
       if (address) {
         const { data: sellerData } = await supabase
           .from('users')
@@ -1121,19 +968,14 @@ export const useMarketplace = () => {
 
   const cancelOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
     try {
-      await ensureGravityChain()
-      
-      toast({
-        title: "Cancelling Offer",
-        description: "Processing your transaction...",
-      })
+      await ensureSupportedChain()
       
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'cancelOffer',
         args: [collectionAddress as `0x${string}`, tokenId, offerIndex],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       
@@ -1154,21 +996,21 @@ export const useMarketplace = () => {
   // V2: Collection-Wide Offers
   const makeCollectionOffer = async (collectionAddress: string, quantity: bigint, offerPrice: bigint, duration: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
-      const offerInG = Number(offerPrice) / 1e18
+      const offerInNative = Number(offerPrice) / 1e18
       toast({
         title: "Making Collection Offer",
-        description: `Offering ${offerInG.toFixed(4)} G for ${quantity} NFTs from this collection`,
+        description: `Offering ${offerInNative.toFixed(4)} ${currentCurrency} for ${quantity} NFTs from this collection`,
       })
       
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'makeCollectionOffer',
         args: [collectionAddress as `0x${string}`, quantity, duration],
         value: offerPrice,
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       toast({
@@ -1187,14 +1029,14 @@ export const useMarketplace = () => {
 
   const acceptCollectionOffer = async (collectionAddress: string, tokenId: bigint, offerIndex: bigint) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'acceptCollectionOffer',
         args: [collectionAddress as `0x${string}`, tokenId, offerIndex],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       toast({
@@ -1214,11 +1056,11 @@ export const useMarketplace = () => {
   const cancelCollectionOffer = async (collectionAddress: string, offerIndex: bigint) => {
     try {
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'cancelCollectionOffer',
         args: [collectionAddress as `0x${string}`, offerIndex],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       toast({
@@ -1243,14 +1085,14 @@ export const useMarketplace = () => {
     shares: bigint[]
   ) => {
     try {
-      await ensureGravityChain()
+      await ensureSupportedChain()
       
       await writeContractAsync({
-        abi: MARKETPLACE_ABI,
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+        abi: currentMarketplaceAbi,
+        address: currentMarketplaceAddress,
         functionName: 'configureRoyaltySplit',
         args: [collectionAddress as `0x${string}`, tokenId, recipients as `0x${string}`[], shares],
-        chain: gravityChain,
+        chain: currentChain,
         account: address,
       })
       toast({

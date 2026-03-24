@@ -3,7 +3,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useWallet } from './useWallet';
 import { useToast } from './use-toast';
 import { createPublicClient, http } from 'viem';
-import { gravityChain } from '@/config/wagmi';
+import { useAccount } from 'wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 const DEBUG = import.meta.env.DEV && false;
@@ -27,10 +28,12 @@ export interface UserContract {
   mint_end_date?: string | null;
   is_featured?: boolean;
   factory_version?: 'V2' | 'V3' | null;
+  chain_id?: number | null;
 }
 
 export function useUserContracts() {
   const { address } = useWallet();
+  const { chain } = useAccount();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -56,10 +59,15 @@ export function useUserContracts() {
       
       DEBUG && console.log('useUserContracts: Fetched contracts:', data);
       
-      // Create public client to read token counters from blockchain
-      const publicClient = createPublicClient({
+      // Create public clients for both chains
+      const gravityClient = createPublicClient({
         chain: gravityChain,
         transport: http()
+      });
+      
+      const monadClient = createPublicClient({
+        chain: monadChain as any,
+        transport: http(monadChain.rpcUrls.default.http[0])
       });
 
       // Helper to validate Ethereum address format
@@ -70,19 +78,18 @@ export function useUserContracts() {
       // Read token counter from blockchain for each contract
       const contractsWithBlockchainData = await Promise.all(
         (data as unknown as UserContract[]).map(async (contract) => {
-          let totalMinted = contract.total_minted; // Fallback to DB value
+          let totalMinted = contract.total_minted;
           
-          // Skip invalid addresses
           if (!isValidAddress(contract.contract_address)) {
-            DEBUG && console.warn(`Skipping invalid contract address: ${contract.contract_address}`);
-            return {
-              ...contract,
-              total_minted: totalMinted
-            };
+            return { ...contract, total_minted: totalMinted };
           }
           
+          // Use the correct client based on contract's chain_id
+          const contractChainId = (contract as any).chain_id;
+          const client = contractChainId === monadChain.id ? monadClient : gravityClient;
+          
           try {
-            const tokenCounter = await publicClient.readContract({
+            const tokenCounter = await client.readContract({
               address: contract.contract_address as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: 'tokenCounter'
@@ -94,7 +101,8 @@ export function useUserContracts() {
           
           return {
             ...contract,
-            total_minted: totalMinted
+            total_minted: totalMinted,
+            chain_id: contractChainId,
           };
         })
       );
@@ -102,11 +110,11 @@ export function useUserContracts() {
       return contractsWithBlockchainData;
     },
     enabled: !!address,
-    refetchInterval: 3600000, // 1 hour
+    refetchInterval: 3600000,
     staleTime: 3500000,
   });
 
-  // Get contract details by address (normalize to lowercase)
+  // Get contract details by address
   const getContractDetails = async (contractAddress: string) => {
     const { data, error } = await supabase
       .from('user_contracts')
@@ -118,7 +126,7 @@ export function useUserContracts() {
     return data;
   };
 
-  // Update contract stats (total minted)
+  // Update contract stats
   const updateContractStats = useMutation({
     mutationFn: async ({ contractAddress, totalMinted }: { 
       contractAddress: string; 

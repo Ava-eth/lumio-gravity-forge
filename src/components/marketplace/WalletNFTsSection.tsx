@@ -5,18 +5,26 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ExternalLink, Image as ImageIcon, ChevronLeft, ChevronRight, Loader2, Eye } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
+import { getExplorerUrl } from "@/config/chains";
 
 interface WalletNFTsSectionProps {
   address: `0x${string}` | undefined;
   isConnected: boolean;
 }
 
-const ITEMS_PER_PAGE = 12; // Show 12 NFTs per page (3x4 grid)
+const ITEMS_PER_PAGE = 12;
 
 export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionProps) {
   const navigate = useNavigate();
+  const { chain } = useAccount();
   const { nfts, loading, error, totalDiscovered, currentPage, hasMore, loadNextPage } = 
     useWalletNFTsPaginated(address);
+
+  const isMonad = chain?.id === monadChain.id;
+  const chainName = isMonad ? 'Monad' : 'Gravity Chain';
+  const explorerBaseUrl = isMonad ? 'https://monadscan.com' : 'https://explorer.gravity.xyz';
 
   const totalPages = Math.ceil(totalDiscovered / ITEMS_PER_PAGE);
 
@@ -26,12 +34,6 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
   };
 
   const goToPreviousPage = () => {
-    // Note: Previous page not supported yet - always forward only
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const goToPage = (page: number) => {
-    // Note: Jump to page not supported yet - always forward only
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -49,7 +51,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
         <div className="mb-4 flex items-center justify-between">
           <p className="text-sm text-muted-foreground flex items-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin" />
-            Discovering NFTs... This may take a moment
+            Discovering NFTs on {chainName}... This may take a moment
           </p>
         </div>
         <div className="grid grid-cols-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
@@ -79,7 +81,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
     return (
       <div className="text-center py-12">
         <ImageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/50" />
-        <p className="text-muted-foreground">No NFTs found in this wallet on Gravity Chain</p>
+        <p className="text-muted-foreground">No NFTs found in this wallet on {chainName}</p>
       </div>
     );
   }
@@ -91,7 +93,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
         <p className="text-sm text-muted-foreground">
           {totalDiscovered > 0 ? (
             <>
-              Found <strong>{totalDiscovered}</strong> NFT{totalDiscovered !== 1 ? "s" : ""} total
+              Found <strong>{totalDiscovered}</strong> NFT{totalDiscovered !== 1 ? "s" : ""} on {chainName}
               {totalPages > 1 && (
                 <span className="ml-2">
                   • Showing page {currentPage} of {totalPages}
@@ -151,7 +153,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
                   </div>
                 )}
                 
-                {/* Hover overlay with "View" indicator */}
+                {/* Hover overlay */}
                 <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 transition-colors duration-300 flex items-center justify-center">
                   <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center gap-2">
                     <Eye className="w-8 h-8 text-white" />
@@ -182,7 +184,7 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
                     {nft.contractAddress.slice(0, 6)}...{nft.contractAddress.slice(-4)}
                   </span>
                   <a
-                    href={`https://explorer.gravity.xyz/address/${nft.contractAddress}`}
+                    href={`${explorerBaseUrl}/address/${nft.contractAddress}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-lumio-primary"
@@ -222,7 +224,6 @@ export function WalletNFTsSection({ address, isConnected }: WalletNFTsSectionPro
             Previous
           </Button>
 
-          {/* Current Page Indicator */}
           <div className="flex items-center gap-2 px-4">
             <span className="text-sm text-muted-foreground">
               Page {currentPage} of {totalPages}
