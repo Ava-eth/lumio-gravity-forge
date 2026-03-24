@@ -9,12 +9,19 @@ import { useUserContracts } from "@/hooks/useUserContracts";
 import { useWallet } from "@/hooks/useWallet";
 import { useUserData, useDeploymentRequirements } from "@/hooks/useUserData";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 import { toast } from "sonner";
 
 export const UnifiedNFTCreationInterface = () => {
   const { address } = useWallet();
+  const { chain } = useAccount();
   const { contracts, isLoading } = useUserContracts();
   const [copiedAddress, setCopiedAddress] = useState<string | null>(null);
+  
+  const isMonad = chain?.id === monadChain.id;
+  const explorerBaseUrl = isMonad ? 'https://monadscan.com' : 'https://explorer.gravity.xyz';
+  const currencySymbol = isMonad ? 'MON' : 'G';
 
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
@@ -131,7 +138,7 @@ export const UnifiedNFTCreationInterface = () => {
                             )}
                           </Button>
                           <a
-                            href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                            href={`${explorerBaseUrl}/address/${contract.contract_address}`}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="hover:text-primary"
@@ -145,7 +152,7 @@ export const UnifiedNFTCreationInterface = () => {
                           {contract.total_minted} / {contract.max_supply} minted
                         </div>
                         <span className="text-xs text-muted-foreground">
-                          Mint Price: {formatGAmount(Number(contract.mint_price) || 0)} G
+                          Mint Price: {formatGAmount(Number(contract.mint_price) || 0)} {(contract as any).chain_id === monadChain.id ? 'MON' : currencySymbol}
                         </span>
                         {contract.deployed_at && (
                           <span className="text-xs text-muted-foreground">
