@@ -49,8 +49,8 @@ export const useMarketplace = () => {
 
   // Helper function to ensure user is on a supported chain (Gravity or Monad)
   const ensureSupportedChain = async () => {
-    const supportedChainIds = [gravityChain.id, monadChain.id];
-    if (chain?.id && !supportedChainIds.includes(chain.id)) {
+    const supportedChainIds: number[] = [gravityChain.id, monadChain.id];
+    if (chain?.id && !supportedChainIds.includes(chain.id as number)) {
       toast({
         title: "Switching Network",
         description: "Please approve the network switch to a supported chain",

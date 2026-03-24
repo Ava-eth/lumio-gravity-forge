@@ -152,7 +152,7 @@ export const UnifiedNFTCreationInterface = () => {
                           {contract.total_minted} / {contract.max_supply} minted
                         </div>
                         <span className="text-xs text-muted-foreground">
-                          Mint Price: {formatGAmount(Number(contract.mint_price) || 0)} G
+                          Mint Price: {formatGAmount(Number(contract.mint_price) || 0)} {(contract as any).chain_id === monadChain.id ? 'MON' : currencySymbol}
                         </span>
                         {contract.deployed_at && (
                           <span className="text-xs text-muted-foreground">
