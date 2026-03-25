@@ -116,6 +116,7 @@ export const useSyncUserNFTs = (walletAddress: string | undefined) => {
                 name: `${collection.contract_name} #${tokenId}`,
                 description: `NFT from ${collection.contract_name} collection`,
                 last_synced_at: new Date().toISOString(),
+                chain_id: 1625, // Gravity - this hook uses Gravity RPC
               };
               
               // Only set is_listed: false for NEW entries
