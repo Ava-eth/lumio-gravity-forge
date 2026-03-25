@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
-import { usePublicClient } from "wagmi";
-import { parseAbiItem } from "viem";
+import { usePublicClient, useAccount } from "wagmi";
+import { createPublicClient, http, parseAbiItem } from "viem";
 import { resolveUrl } from "@/lib/ipfs-resolver";
+import { supabase } from "@/integrations/supabase/client";
+import { monadChain } from "@/config/chains";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -24,10 +26,6 @@ interface PaginatedResult {
   loadNextPage: () => void;
   currentPage: number;
 }
-
-const ERC721_TRANSFER_EVENT = parseAbiItem(
-  "event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)"
-);
 
 const ERC721_ABI = [
   {
@@ -69,24 +67,23 @@ const ERC721_ABI = [
 
 // Known Gravity NFT contracts
 const KNOWN_GRAVITY_CONTRACTS: `0x${string}`[] = [
-  '0xcbe29f1a6685a90f68552988898baebb59ea4374', // Galxe - OAT
-  '0xf6b77432899d5c9c988c46742b2af9eb34352be3', // Galxe Web3 Score
-  '0x7b64d4cc248fd06b95899a9b74c3ec27cb2d94c0', // Galxe - Horizons
-  '0xca87f1f30fe4636b885401b301256cccf5912516', // Galxe - Stargate
-  '0x509badc4abe2d2e442d5c258123b55c7fc27481d', // Galxe - Jumper
-  '0xfeeac5b657ad731d90d13dcd8f300607e6314433', // Galxe - Mission Web 3
-  '0xf61e4ccc7220073e197a4d75dd96f9c9ea23ee32', // Galxe Art Campaign
-  '0xefd9010fc626fc47fc8f291dcda7b2f486a59d6d', // Galxe - Aspect Key
-  '0x474e8e9f3ca66ebd6338f70482a32f212d27efba', // The HI's
-  '0x7a6d4b0fdc6613f419233fd8a2181fd56700bc3e', // Lumio
-  '0x0db8e3fce764f45e828ef9eb47ac76d6b456a214', // Lumio Collection
-  '0x4fa716c2bf5eb2ed2464f5cde11cee9ebf77f694', // Number
-  '0x529e680ed9042765d1d3b306934193b7c6e8a924', // fresh collection
-  '0x74316de712d9db0eb8c2f247ff7689154def6c7b', // The Shard
-  '0x46874edd92d5a33216fe2e151759ead76ff43747', // NomisScore
-  '0xed4ee325b1bbf7d7dd3fcf13ab2a61dfdbb71050', // Payment ID
-  '0xafa5f9313f1f2b599173f24807a882f498be118c', // Merkly
-  '0x00000000001594c61dd8a6804da9ab58ed2483ce', // NFTs2Me Owners
+  '0xcbe29f1a6685a90f68552988898baebb59ea4374',
+  '0xf6b77432899d5c9c988c46742b2af9eb34352be3',
+  '0x7b64d4cc248fd06b95899a9b74c3ec27cb2d94c0',
+  '0xca87f1f30fe4636b885401b301256cccf5912516',
+  '0x509badc4abe2d2e442d5c258123b55c7fc27481d',
+  '0xfeeac5b657ad731d90d13dcd8f300607e6314433',
+  '0xf61e4ccc7220073e197a4d75dd96f9c9ea23ee32',
+  '0xefd9010fc626fc47fc8f291dcda7b2f486a59d6d',
+  '0x474e8e9f3ca66ebd6338f70482a32f212d27efba',
+  '0x7a6d4b0fdc6613f419233fd8a2181fd56700bc3e',
+  '0x0db8e3fce764f45e828ef9eb47ac76d6b456a214',
+  '0x4fa716c2bf5eb2ed2464f5cde11cee9ebf77f694',
+  '0x529e680ed9042765d1d3b306934193b7c6e8a924',
+  '0x74316de712d9db0eb8c2f247ff7689154def6c7b',
+  '0x46874edd92d5a33216fe2e151759ead76ff43747',
+  '0xed4ee325b1bbf7d7dd3fcf13ab2a61dfdbb71050',
+  '0xafa5f9313f1f2b599173f24807a882f498be118c',
   '0x00000000001594c61dd8a6804da9ab58ed2483ce',
   '0x00bcb8ec3d1f7750d3d2f9b437548374c7e255f8',
   '0x018470be472806b13cd5ef665b568fc2453fd533',
@@ -289,6 +286,9 @@ const KNOWN_GRAVITY_CONTRACTS: `0x${string}`[] = [
   '0xfeeac5b657ad731d90d13dcd8f300607e6314433'
 ];
 
+const MONAD_RPC = 'https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9';
+const MONAD_CHAIN_ID = 143;
+
 const ITEMS_PER_PAGE = 12;
 
 async function fetchMetadata(uri: string): Promise<{ name?: string; image?: string } | null> {
@@ -309,6 +309,163 @@ async function fetchMetadata(uri: string): Promise<{ name?: string; image?: stri
   }
 }
 
+/**
+ * Get a dedicated viem public client for Monad RPC
+ * This prevents cross-chain RPC contamination when wagmi's active chain differs
+ */
+function getMonadClient() {
+  return createPublicClient({
+    chain: {
+      id: MONAD_CHAIN_ID,
+      name: 'Monad',
+      nativeCurrency: { name: 'MON', symbol: 'MON', decimals: 18 },
+      rpcUrls: {
+        default: { http: [MONAD_RPC] },
+      },
+    },
+    transport: http(MONAD_RPC),
+  });
+}
+
+/**
+ * Discover NFTs on Monad by:
+ * 1. Getting all factory-deployed contracts from DB
+ * 2. Checking balanceOf on each via Monad RPC
+ * 3. Enumerating owned token IDs
+ */
+async function discoverMonadNFTs(
+  address: `0x${string}`,
+  onProgress: (checked: number, total: number) => void
+): Promise<NFT[]> {
+  const monadClient = getMonadClient();
+  const discovered: NFT[] = [];
+
+  // Get factory-deployed contracts from DB
+  const { data: contracts } = await supabase
+    .from('user_contracts')
+    .select('contract_address, contract_name')
+    .eq('factory_version', 'v3')
+    .order('deployed_at', { ascending: false });
+
+  // Also get any nft_metadata entries on Monad chain for this wallet (previously synced)
+  const { data: monadNFTs } = await supabase
+    .from('nft_metadata')
+    .select('collection_address, token_id, name, image_url')
+    .eq('owner_address', address.toLowerCase())
+    .eq('chain_id', MONAD_CHAIN_ID);
+
+  // Build a set of known Monad collection addresses from DB NFTs
+  const monadCollections = new Set<string>();
+  if (monadNFTs) {
+    for (const nft of monadNFTs) {
+      monadCollections.add(nft.collection_address.toLowerCase());
+    }
+  }
+
+  // Combine factory contracts + known Monad collections
+  const contractsToCheck: { address: string; name: string }[] = [];
+  
+  if (contracts) {
+    for (const c of contracts) {
+      contractsToCheck.push({ address: c.contract_address, name: c.contract_name });
+    }
+  }
+  
+  // Add any Monad collections from nft_metadata not already in the list
+  for (const addr of monadCollections) {
+    if (!contractsToCheck.find(c => c.address.toLowerCase() === addr)) {
+      contractsToCheck.push({ address: addr, name: 'Monad Collection' });
+    }
+  }
+
+  if (contractsToCheck.length === 0) {
+    // No contracts to scan - return any cached NFTs from DB
+    if (monadNFTs && monadNFTs.length > 0) {
+      return monadNFTs.map(nft => ({
+        contractAddress: nft.collection_address,
+        tokenId: nft.token_id.toString(),
+        name: nft.name || `Token #${nft.token_id}`,
+        image: nft.image_url || undefined,
+        collectionName: 'Monad Collection',
+        standard: 'ERC721' as const,
+      }));
+    }
+    return [];
+  }
+
+  DEBUG && console.log(`🔍 Monad: Scanning ${contractsToCheck.length} contracts`);
+
+  for (let i = 0; i < contractsToCheck.length; i++) {
+    const contract = contractsToCheck[i];
+    onProgress(i + 1, contractsToCheck.length);
+
+    try {
+      const balance = await monadClient.readContract({
+        address: contract.address as `0x${string}`,
+        abi: ERC721_ABI,
+        functionName: 'balanceOf',
+        args: [address],
+      });
+
+      if ((balance as bigint) > 0n) {
+        DEBUG && console.log(`✅ Monad: Found ${balance} NFTs in ${contract.name}`);
+
+        // Try to enumerate tokens
+        let foundCount = 0;
+        const balanceNum = Number(balance as bigint);
+
+        for (let tokenId = 0; tokenId < 200 && foundCount < balanceNum; tokenId++) {
+          try {
+            const owner = await monadClient.readContract({
+              address: contract.address as `0x${string}`,
+              abi: ERC721_ABI,
+              functionName: 'ownerOf',
+              args: [BigInt(tokenId)],
+            }) as string;
+
+            if (owner.toLowerCase() === address.toLowerCase()) {
+              foundCount++;
+
+              // Check if we have cached metadata from DB
+              const cachedNFT = monadNFTs?.find(
+                n => n.collection_address.toLowerCase() === contract.address.toLowerCase() && n.token_id === tokenId
+              );
+
+              discovered.push({
+                contractAddress: contract.address,
+                tokenId: tokenId.toString(),
+                name: cachedNFT?.name || undefined,
+                image: cachedNFT?.image_url || undefined,
+                collectionName: contract.name,
+                standard: 'ERC721',
+              });
+
+              // Background sync to nft_metadata
+              supabase
+                .from('nft_metadata')
+                .upsert({
+                  collection_address: contract.address.toLowerCase(),
+                  token_id: tokenId,
+                  owner_address: address.toLowerCase(),
+                  name: cachedNFT?.name || `${contract.name} #${tokenId}`,
+                  chain_id: MONAD_CHAIN_ID,
+                  last_synced_at: new Date().toISOString(),
+                }, { onConflict: 'collection_address,token_id' })
+                .then(() => {});
+            }
+          } catch {
+            // Token doesn't exist, skip
+          }
+        }
+      }
+    } catch (err) {
+      DEBUG && console.log(`❌ Monad: Error checking ${contract.address}:`, err);
+    }
+  }
+
+  return discovered;
+}
+
 export function useWalletNFTsPaginated(address: `0x${string}` | undefined): PaginatedResult {
   const [allDiscoveredNFTs, setAllDiscoveredNFTs] = useState<NFT[]>([]);
   const [displayedNFTs, setDisplayedNFTs] = useState<NFT[]>([]);
@@ -317,30 +474,73 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
   const [initialLoadDone, setInitialLoadDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [contractsChecked, setContractsChecked] = useState(0);
+  const [totalContracts, setTotalContracts] = useState(0);
   const publicClient = usePublicClient();
+  const { chain } = useAccount();
 
-  // Discover all NFTs in background (one-time)
+  const isMonad = chain?.id === MONAD_CHAIN_ID;
+
+  // Reset when chain or address changes
   useEffect(() => {
-    if (!address || !publicClient || initialLoadDone) {
-      return;
-    }
+    setAllDiscoveredNFTs([]);
+    setDisplayedNFTs([]);
+    setCurrentPage(1);
+    setInitialLoadDone(false);
+    setContractsChecked(0);
+    setTotalContracts(0);
+    setError(null);
+  }, [address, chain?.id]);
+
+  // Discover all NFTs in background
+  useEffect(() => {
+    if (!address || initialLoadDone) return;
+    // For Gravity, we need publicClient; for Monad we use dedicated client
+    if (!isMonad && !publicClient) return;
 
     let isMounted = true;
 
     async function discoverNFTs() {
-      if (!address || !publicClient) return;
+      if (!address) return;
 
-      DEBUG && console.log("🔍 Starting background NFT discovery for", address);
+      if (isMonad) {
+        // Monad: use dedicated RPC client + DB contracts
+        DEBUG && console.log("🔍 Starting Monad NFT discovery for", address);
+        if (isMounted) setTotalContracts(1); // Will be updated in callback
+
+        try {
+          const nfts = await discoverMonadNFTs(address, (checked, total) => {
+            if (isMounted) {
+              setContractsChecked(checked);
+              setTotalContracts(total);
+            }
+          });
+
+          if (isMounted) {
+            setAllDiscoveredNFTs(nfts);
+            setInitialLoadDone(true);
+          }
+        } catch (err) {
+          DEBUG && console.error("Monad discovery error:", err);
+          if (isMounted) {
+            setError("Failed to discover Monad NFTs");
+            setInitialLoadDone(true);
+          }
+        }
+        return;
+      }
+
+      // Gravity: use known contracts list
+      DEBUG && console.log("🔍 Starting Gravity NFT discovery for", address);
       const discovered: NFT[] = [];
+      setTotalContracts(KNOWN_GRAVITY_CONTRACTS.length);
 
-      // Check known contracts one by one
       for (let i = 0; i < KNOWN_GRAVITY_CONTRACTS.length; i++) {
         if (!isMounted) break;
         
         const contractAddress = KNOWN_GRAVITY_CONTRACTS[i];
         
         try {
-          const balance = await publicClient.readContract({
+          const balance = await publicClient!.readContract({
             address: contractAddress,
             abi: ERC721_ABI,
             functionName: "balanceOf",
@@ -348,24 +548,19 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
           } as any);
           
           if ((balance as bigint) > 0n) {
-            DEBUG && console.log(`✅ Found ${(balance as bigint).toString()} NFTs in contract ${i + 1}/${KNOWN_GRAVITY_CONTRACTS.length}`);
-            
             let collectionName = undefined;
             try {
-              collectionName = await publicClient.readContract({
+              collectionName = await publicClient!.readContract({
                 address: contractAddress,
                 abi: ERC721_ABI,
                 functionName: "name",
               } as any);
-            } catch (e) {
-              // Ignore
-            }
+            } catch (e) {}
             
-            // Try to get token IDs
             const tokenIds: bigint[] = [];
             for (let j = 0; j < Number(balance as bigint) && j < 50; j++) {
               try {
-                const tokenId = await publicClient.readContract({
+                const tokenId = await publicClient!.readContract({
                   address: contractAddress,
                   abi: ERC721_ABI,
                   functionName: "tokenOfOwnerByIndex",
@@ -377,7 +572,6 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
               }
             }
             
-            // Add NFTs
             if (tokenIds.length > 0) {
               for (const tokenId of tokenIds) {
                 discovered.push({
@@ -388,7 +582,6 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
                 });
               }
             } else {
-              // If can't enumerate, just show we have some
               discovered.push({
                 contractAddress,
                 tokenId: "0",
@@ -402,11 +595,60 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
           DEBUG && console.log(`❌ Error checking contract ${i + 1}:`, err);
         }
         
-        setContractsChecked(i + 1);
+        if (isMounted) setContractsChecked(i + 1);
       }
 
+      // Also add factory-deployed contracts from DB (Gravity ones)
+      try {
+        const { data: factoryContracts } = await supabase
+          .from('user_contracts')
+          .select('contract_address, contract_name')
+          .neq('factory_version', 'v3') // Non-V3 = Gravity
+          .order('deployed_at', { ascending: false });
+
+        if (factoryContracts && publicClient) {
+          for (const fc of factoryContracts) {
+            // Skip if already in known list
+            if (KNOWN_GRAVITY_CONTRACTS.includes(fc.contract_address.toLowerCase() as `0x${string}`)) continue;
+            if (discovered.find(d => d.contractAddress.toLowerCase() === fc.contract_address.toLowerCase())) continue;
+
+            try {
+              const balance = await publicClient.readContract({
+                address: fc.contract_address as `0x${string}`,
+                abi: ERC721_ABI,
+                functionName: "balanceOf",
+                args: [address],
+              } as any);
+
+              if ((balance as bigint) > 0n) {
+                let foundCount = 0;
+                for (let tokenId = 0; tokenId < 100 && foundCount < Number(balance as bigint); tokenId++) {
+                  try {
+                    const owner = await publicClient.readContract({
+                      address: fc.contract_address as `0x${string}`,
+                      abi: ERC721_ABI,
+                      functionName: "ownerOf",
+                      args: [BigInt(tokenId)],
+                    } as any) as string;
+
+                    if (owner.toLowerCase() === address.toLowerCase()) {
+                      foundCount++;
+                      discovered.push({
+                        contractAddress: fc.contract_address,
+                        tokenId: tokenId.toString(),
+                        collectionName: fc.contract_name,
+                        standard: "ERC721",
+                      });
+                    }
+                  } catch { }
+                }
+              }
+            } catch { }
+          }
+        }
+      } catch { }
+
       if (isMounted) {
-        DEBUG && console.log(`🎉 Discovery complete! Found ${discovered.length} NFTs total`);
         setAllDiscoveredNFTs(discovered);
         setInitialLoadDone(true);
       }
@@ -417,11 +659,11 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
     return () => {
       isMounted = false;
     };
-  }, [address, publicClient, initialLoadDone]);
+  }, [address, publicClient, initialLoadDone, isMonad, chain?.id]);
 
   // Load metadata for current page
   const loadCurrentPage = useCallback(async () => {
-    if (!publicClient || allDiscoveredNFTs.length === 0) return;
+    if (allDiscoveredNFTs.length === 0) return;
 
     setLoading(true);
     setError(null);
@@ -431,16 +673,21 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
       const endIndex = startIndex + ITEMS_PER_PAGE;
       const pageNFTs = allDiscoveredNFTs.slice(startIndex, endIndex);
 
-      DEBUG && console.log(`📄 Loading page ${currentPage}: NFTs ${startIndex + 1}-${Math.min(endIndex, allDiscoveredNFTs.length)}`);
+      // For Monad, use dedicated client; for Gravity use wagmi client
+      const client = isMonad ? getMonadClient() : publicClient;
 
-      // Fetch metadata for this page only
+      if (!client) {
+        setDisplayedNFTs(pageNFTs);
+        setLoading(false);
+        return;
+      }
+
       const nftsWithMetadata = await Promise.all(
         pageNFTs.map(async (nft) => {
-          // Skip if we already have metadata
           if (nft.name || nft.image) return nft;
 
           try {
-            const tokenURI = await publicClient.readContract({
+            const tokenURI = await client.readContract({
               address: nft.contractAddress as `0x${string}`,
               abi: ERC721_ABI,
               functionName: "tokenURI",
@@ -455,20 +702,18 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
               image: metadata?.image,
             };
           } catch (err) {
-            return nft; // Return without metadata
+            return nft;
           }
         })
       );
 
       setDisplayedNFTs(nftsWithMetadata);
-      DEBUG && console.log(`✅ Page ${currentPage} loaded with ${nftsWithMetadata.length} NFTs`);
     } catch (err: any) {
-      DEBUG && console.error("Error loading page:", err);
       setError(err.message || "Failed to load NFT metadata");
     } finally {
       setLoading(false);
     }
-  }, [publicClient, allDiscoveredNFTs, currentPage]);
+  }, [publicClient, allDiscoveredNFTs, currentPage, isMonad]);
 
   // Load page when it changes
   useEffect(() => {
@@ -485,9 +730,8 @@ export function useWalletNFTsPaginated(address: `0x${string}` | undefined): Pagi
   }, [currentPage, allDiscoveredNFTs.length]);
 
   const hasMore = currentPage < Math.ceil(allDiscoveredNFTs.length / ITEMS_PER_PAGE);
-
-  // Show progress during initial discovery
-  const isDiscovering = !initialLoadDone && contractsChecked < KNOWN_GRAVITY_CONTRACTS.length;
+  const maxContracts = totalContracts || (isMonad ? 1 : KNOWN_GRAVITY_CONTRACTS.length);
+  const isDiscovering = !initialLoadDone && contractsChecked < maxContracts;
 
   return {
     nfts: displayedNFTs,
