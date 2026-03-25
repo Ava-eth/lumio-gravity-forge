@@ -795,7 +795,7 @@ const { data: deployedCollections, refetch } = useReadContract({
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Revenue Withdrawal</Label>
-                <p className="text-xs text-muted-foreground">Withdraw collected G tokens</p>
+                <p className="text-xs text-muted-foreground">Withdraw collected {chain?.id === monadChain.id ? 'MON' : 'G'} tokens</p>
               </div>
               <Switch
                 checked={contractData.enableWithdrawals}
