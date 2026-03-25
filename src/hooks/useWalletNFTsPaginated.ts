@@ -405,7 +405,7 @@ async function discoverMonadNFTs(
         abi: ERC721_ABI,
         functionName: 'balanceOf',
         args: [address],
-      });
+      } as any);
 
       if ((balance as bigint) > 0n) {
         DEBUG && console.log(`✅ Monad: Found ${balance} NFTs in ${contract.name}`);
@@ -421,7 +421,7 @@ async function discoverMonadNFTs(
               abi: ERC721_ABI,
               functionName: 'ownerOf',
               args: [BigInt(tokenId)],
-            }) as string;
+            } as any) as string;
 
             if (owner.toLowerCase() === address.toLowerCase()) {
               foundCount++;
