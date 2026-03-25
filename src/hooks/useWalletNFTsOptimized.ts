@@ -185,6 +185,7 @@ export const useWalletNFTsOptimized = (walletAddress?: string) => {
                     attributes: metadata.attributes || [],
                     metadata_uri: tokenURI,
                     last_synced_at: new Date().toISOString(),
+                    chain_id: 1625, // Gravity chain
                   }, {
                     onConflict: 'collection_address,token_id',
                   });
