@@ -35,9 +35,17 @@ interface EventListenerOptions {
 export function useContractEventListeners(options: EventListenerOptions = {}) {
   const { enabled = true } = options;
   const publicClient = usePublicClient();
-  const { address: connectedAddress } = useAccount();
+  const { address: connectedAddress, chain } = useAccount();
   const activityRecorder = useActivityRecorder();
   const queryClient = useQueryClient();
+
+  // Get chain-aware contract addresses
+  const currentChainId = chain?.id;
+  const isGravity = currentChainId === gravityChain.id;
+  const isMonad = currentChainId === monadChain.id;
+  const marketplaceConfig = getMarketplaceConfigForChain(currentChainId);
+  const factoryConfig = getFactoryConfigForChain(currentChainId);
+  const factoryV3Config = getFactoryV3ConfigForChain(currentChainId);
 
   useEffect(() => {
     if (!publicClient || !enabled) return;
