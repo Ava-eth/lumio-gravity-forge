@@ -175,6 +175,62 @@ const LaunchpadProjectDetail = () => {
   const handleContribute = async () => {
     if (!hasChainId || !contributionAmount) return;
 
+    // Debug: log on-chain state for troubleshooting
+    console.log('[Contribute Debug]', {
+      chainProjectId,
+      onChainStatus: onChainProject?.status,
+      onChainTotalRaised: onChainProject?.totalRaised,
+      presaleConfig: onChainProject?.presaleConfig,
+      userContribution: onChainContributionStr,
+      contributionAmount,
+      paymentMethod,
+    });
+
+    // Pre-flight validation using on-chain data
+    if (onChainProject) {
+      const now = Math.floor(Date.now() / 1000);
+      const status = onChainProject.status;
+      const config = onChainProject.presaleConfig;
+
+      // Status check (1 = PRESALE_ACTIVE)
+      if (status !== 1) {
+        const statusLabels: Record<number, string> = { 0: 'Pending (not yet started)', 2: 'Presale Ended', 3: 'Launched', 4: 'Failed', 5: 'Cancelled' };
+        toast.error(`Cannot contribute: presale is ${statusLabels[status] || `in status ${status}`}`);
+        return;
+      }
+
+      if (config) {
+        if (now < config.startTime) {
+          toast.error(`Presale hasn't started yet. Starts ${new Date(config.startTime * 1000).toLocaleString()}`);
+          return;
+        }
+        if (now > config.endTime) {
+          toast.error(`Presale has ended (ended ${new Date(config.endTime * 1000).toLocaleString()})`);
+          return;
+        }
+
+        const amount = parseFloat(contributionAmount);
+        const minC = parseFloat(config.minContribution);
+        const maxC = parseFloat(config.maxContribution);
+        const hardCap = parseFloat(config.hardCap);
+        const raised = parseFloat(onChainProject.totalRaised);
+        const existingContrib = parseFloat(onChainContributionStr || '0');
+
+        if (amount < minC) {
+          toast.error(`Below minimum contribution of ${minC} G`);
+          return;
+        }
+        if (existingContrib + amount > maxC) {
+          toast.error(`Exceeds max contribution of ${maxC} G (you already contributed ${existingContrib.toFixed(2)} G)`);
+          return;
+        }
+        if (raised + amount > hardCap) {
+          toast.error(`Would exceed hard cap of ${hardCap} G (${(hardCap - raised).toFixed(2)} G remaining)`);
+          return;
+        }
+      }
+    }
+
     try {
       setActiveAction('contribute');
       
