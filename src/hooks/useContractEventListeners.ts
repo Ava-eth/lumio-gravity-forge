@@ -696,13 +696,14 @@ export function useTokenFactoryEventListener(options: EventListenerOptions = {})
 export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
   const { enabled = true } = options;
   const publicClient = usePublicClient();
-  const { address: connectedAddress } = useAccount();
+  const { address: connectedAddress, chain } = useAccount();
   const queryClient = useQueryClient();
+  const currentChainId = chain?.id;
+  const launchpadAddress = getLaunchpadConfigForChain(currentChainId).address;
 
   useEffect(() => {
     if (!publicClient || !enabled) return;
-    // Skip if launchpad contract is not deployed yet
-    if ((LAUNCHPAD_FACTORY_ADDRESS as string) === '0x0000000000000000000000000000000000000000') return;
+    if (!launchpadAddress || launchpadAddress === '0x0000000000000000000000000000000000000000') return;
 
     // Listen to ProjectCreated events
     const unwatchProjectCreated = publicClient.watchContractEvent({
