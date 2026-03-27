@@ -50,10 +50,9 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
   useEffect(() => {
     if (!publicClient || !enabled) return;
 
-    // Listen to NFT Factory - CollectionDeployed events
-    // V2 uses 'owner' field, V1 used 'deployer' field
+    // Listen to NFT Factory - CollectionDeployed events (chain-aware)
     const unwatchFactoryDeploy = publicClient.watchContractEvent({
-      address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
+      address: factoryConfig.address as `0x${string}`,
       abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
