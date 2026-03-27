@@ -11,9 +11,15 @@ import {
   MARKETPLACE_ABI,
   NFT_COLLECTION_ABI,
   NFT_STAKING_CONFIG,
-  ERC20_FACTORY_CONFIG
+  ERC20_FACTORY_CONFIG,
+  getMarketplaceConfigForChain,
+  getFactoryConfigForChain,
+  getFactoryV3ConfigForChain,
+  getLaunchpadConfigForChain,
+  MONAD_CONTRACTS,
 } from '@/config/contracts';
-import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from './useLaunchpadFactory';
+import { LAUNCHPAD_FACTORY_ABI } from './useLaunchpadFactory';
+import { monadChain, gravityChain } from '@/config/chains';
 import { toast } from 'sonner';
 
 const DEBUG = import.meta.env.DEV && false;
