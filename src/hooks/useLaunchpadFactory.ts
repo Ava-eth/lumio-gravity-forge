@@ -3,11 +3,22 @@ import { useAccount, useReadContract, useWriteContract, useWaitForTransactionRec
 import { parseEther, formatEther, decodeEventLog, type Address } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { gravityChain } from '@/config/chains';
+import { gravityChain, monadChain } from '@/config/chains';
+import { getLaunchpadConfigForChain } from '@/config/contracts';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
 export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
 const GRAVITY_CHAIN_ID = gravityChain.id;
+
+/**
+ * Get the launchpad address and chain ID for a given chain.
+ * Used by hooks that need to dynamically route to the correct contract.
+ */
+function getLaunchpadForChain(chainId: number | undefined) {
+  const config = getLaunchpadConfigForChain(chainId);
+  const resolvedChainId = chainId === monadChain.id ? monadChain.id : GRAVITY_CHAIN_ID;
+  return { address: config.address as `0x${string}`, chainId: resolvedChainId, currency: config.nativeCurrency };
+}
 
 // ============================================================
 // ABI — Generated from the flattened LaunchpadFactory.sol

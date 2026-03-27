@@ -11,9 +11,15 @@ import {
   MARKETPLACE_ABI,
   NFT_COLLECTION_ABI,
   NFT_STAKING_CONFIG,
-  ERC20_FACTORY_CONFIG
+  ERC20_FACTORY_CONFIG,
+  getMarketplaceConfigForChain,
+  getFactoryConfigForChain,
+  getFactoryV3ConfigForChain,
+  getLaunchpadConfigForChain,
+  MONAD_CONTRACTS,
 } from '@/config/contracts';
-import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from './useLaunchpadFactory';
+import { LAUNCHPAD_FACTORY_ABI } from './useLaunchpadFactory';
+import { monadChain, gravityChain } from '@/config/chains';
 import { toast } from 'sonner';
 
 const DEBUG = import.meta.env.DEV && false;
@@ -29,18 +35,25 @@ interface EventListenerOptions {
 export function useContractEventListeners(options: EventListenerOptions = {}) {
   const { enabled = true } = options;
   const publicClient = usePublicClient();
-  const { address: connectedAddress } = useAccount();
+  const { address: connectedAddress, chain } = useAccount();
   const activityRecorder = useActivityRecorder();
   const queryClient = useQueryClient();
+
+  // Get chain-aware contract addresses
+  const currentChainId = chain?.id;
+  const isGravity = currentChainId === gravityChain.id;
+  const isMonad = currentChainId === monadChain.id;
+  const marketplaceConfig = getMarketplaceConfigForChain(currentChainId);
+  const factoryConfig = getFactoryConfigForChain(currentChainId);
+  const factoryV3Config = getFactoryV3ConfigForChain(currentChainId);
 
   useEffect(() => {
     if (!publicClient || !enabled) return;
 
-    // Listen to NFT Factory - CollectionDeployed events
-    // V2 uses 'owner' field, V1 used 'deployer' field
+    // Listen to NFT Factory - CollectionDeployed events (chain-aware)
     const unwatchFactoryDeploy = publicClient.watchContractEvent({
-      address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-      abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+      address: factoryConfig.address as `0x${string}`,
+      abi: factoryConfig.abi,
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -68,8 +81,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     // Listen to NFT Factory V3 - CollectionDeployed events
     // V3 uses 'owner' field like V2
     const unwatchFactoryV3Deploy = publicClient.watchContractEvent({
-      address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-      abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+      address: factoryV3Config.address as `0x${string}`,
+      abi: factoryV3Config.abi,
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -97,8 +110,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - NFTListed events
     const unwatchMarketplaceListed = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'NFTListed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -110,8 +123,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - NFTSold events
     const unwatchMarketplaceSold = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'NFTSold',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -123,8 +136,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - NFTDelisted events
     const unwatchMarketplaceDelisted = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'NFTDelisted',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -174,8 +187,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - V2 Offers events
     const unwatchOfferMade = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'OfferMade',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -186,8 +199,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     });
 
     const unwatchOfferAccepted = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'OfferAccepted',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -219,8 +232,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     });
 
     const unwatchCollectionOfferMade = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'CollectionOfferMade',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -233,8 +246,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     // Listen to Marketplace - AuctionCreated events
     // V2 Marketplace: event AuctionCreated(collection indexed, tokenId indexed, seller, startingPrice, endTime)
     const unwatchAuctionCreated = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionCreated',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -273,8 +286,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - AuctionBidPlaced events (V2 renamed from BidPlaced)
     const unwatchBidPlaced = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionBidPlaced',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -317,8 +330,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - AuctionEnded events
     const unwatchAuctionEnded = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionEnded',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -396,8 +409,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - AuctionCancelled events
     const unwatchAuctionCancelled = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionCancelled',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -448,7 +461,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
       unwatchAuctionEnded();
       unwatchAuctionCancelled();
     };
-  }, [publicClient, activityRecorder, enabled]);
+  }, [publicClient, activityRecorder, enabled, currentChainId]);
 }
 
 /**
@@ -683,17 +696,18 @@ export function useTokenFactoryEventListener(options: EventListenerOptions = {})
 export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
   const { enabled = true } = options;
   const publicClient = usePublicClient();
-  const { address: connectedAddress } = useAccount();
+  const { address: connectedAddress, chain } = useAccount();
   const queryClient = useQueryClient();
+  const currentChainId = chain?.id;
+  const launchpadAddress = getLaunchpadConfigForChain(currentChainId).address;
 
   useEffect(() => {
     if (!publicClient || !enabled) return;
-    // Skip if launchpad contract is not deployed yet
-    if ((LAUNCHPAD_FACTORY_ADDRESS as string) === '0x0000000000000000000000000000000000000000') return;
+    if (!launchpadAddress || launchpadAddress === '0x0000000000000000000000000000000000000000') return;
 
     // Listen to ProjectCreated events
     const unwatchProjectCreated = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ProjectCreated',
       onLogs: (logs) => {
@@ -714,7 +728,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to ContributionMade events
     const unwatchContribution = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ContributionMade',
       onLogs: (logs) => {
@@ -776,7 +790,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to TokensClaimed events
     const unwatchTokensClaimed = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'TokensClaimed',
       onLogs: (logs) => {
@@ -796,7 +810,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to RefundProcessed events
     const unwatchRefund = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'RefundProcessed',
       onLogs: (logs) => {
@@ -816,7 +830,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to ProjectLaunched events
     const unwatchProjectLaunched = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ProjectLaunched',
       onLogs: (logs) => {
@@ -834,7 +848,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to SwapExecuted events
     const unwatchSwap = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'SwapExecuted',
       onLogs: (logs) => {
@@ -854,7 +868,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to PresaleStarted events
     const unwatchPresaleStarted = publicClient.watchContractEvent({
-      address: LAUNCHPAD_FACTORY_ADDRESS as `0x${string}`,
+      address: launchpadAddress as `0x${string}`,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'PresaleStarted',
       onLogs: (logs) => {
@@ -877,5 +891,5 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
       unwatchSwap();
       unwatchPresaleStarted();
     };
-  }, [publicClient, connectedAddress, queryClient, enabled]);
+  }, [publicClient, connectedAddress, queryClient, enabled, launchpadAddress, currentChainId]);
 }
