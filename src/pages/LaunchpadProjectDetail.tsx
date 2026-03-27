@@ -175,6 +175,17 @@ const LaunchpadProjectDetail = () => {
   const handleContribute = async () => {
     if (!hasChainId || !contributionAmount) return;
 
+    // Debug: log on-chain state for troubleshooting
+    console.log('[Contribute Debug]', {
+      chainProjectId,
+      onChainStatus: onChainProject?.status,
+      onChainTotalRaised: onChainProject?.totalRaised,
+      presaleConfig: onChainProject?.presaleConfig,
+      userContribution: onChainContributionStr,
+      contributionAmount,
+      paymentMethod,
+    });
+
     // Pre-flight validation using on-chain data
     if (onChainProject) {
       const now = Math.floor(Date.now() / 1000);
