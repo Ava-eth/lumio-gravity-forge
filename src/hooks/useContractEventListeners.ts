@@ -187,8 +187,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - V2 Offers events
     const unwatchOfferMade = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'OfferMade',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -199,8 +199,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     });
 
     const unwatchOfferAccepted = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'OfferAccepted',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -232,8 +232,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     });
 
     const unwatchCollectionOfferMade = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'CollectionOfferMade',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -246,8 +246,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     // Listen to Marketplace - AuctionCreated events
     // V2 Marketplace: event AuctionCreated(collection indexed, tokenId indexed, seller, startingPrice, endTime)
     const unwatchAuctionCreated = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionCreated',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -286,8 +286,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - AuctionBidPlaced events (V2 renamed from BidPlaced)
     const unwatchBidPlaced = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionBidPlaced',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -330,8 +330,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - AuctionEnded events
     const unwatchAuctionEnded = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionEnded',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -409,8 +409,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - AuctionCancelled events
     const unwatchAuctionCancelled = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'AuctionCancelled',
       onLogs: async (logs) => {
         for (const log of logs) {
