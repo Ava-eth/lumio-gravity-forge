@@ -461,7 +461,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
       unwatchAuctionEnded();
       unwatchAuctionCancelled();
     };
-  }, [publicClient, activityRecorder, enabled]);
+  }, [publicClient, activityRecorder, enabled, currentChainId]);
 }
 
 /**
