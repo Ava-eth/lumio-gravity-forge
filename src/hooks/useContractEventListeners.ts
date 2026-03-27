@@ -53,7 +53,7 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     // Listen to NFT Factory - CollectionDeployed events (chain-aware)
     const unwatchFactoryDeploy = publicClient.watchContractEvent({
       address: factoryConfig.address as `0x${string}`,
-      abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
+      abi: factoryConfig.abi,
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -81,8 +81,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
     // Listen to NFT Factory V3 - CollectionDeployed events
     // V3 uses 'owner' field like V2
     const unwatchFactoryV3Deploy = publicClient.watchContractEvent({
-      address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-      abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
+      address: factoryV3Config.address as `0x${string}`,
+      abi: factoryV3Config.abi,
       eventName: 'CollectionDeployed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -110,8 +110,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - NFTListed events
     const unwatchMarketplaceListed = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'NFTListed',
       onLogs: (logs) => {
         logs.forEach((log: any) => {
@@ -123,8 +123,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - NFTSold events
     const unwatchMarketplaceSold = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'NFTSold',
       onLogs: async (logs) => {
         for (const log of logs) {
@@ -136,8 +136,8 @@ export function useContractEventListeners(options: EventListenerOptions = {}) {
 
     // Listen to Marketplace - NFTDelisted events
     const unwatchMarketplaceDelisted = publicClient.watchContractEvent({
-      address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-      abi: MARKETPLACE_ABI,
+      address: marketplaceConfig.address as `0x${string}`,
+      abi: marketplaceConfig.abi,
       eventName: 'NFTDelisted',
       onLogs: async (logs) => {
         for (const log of logs) {
