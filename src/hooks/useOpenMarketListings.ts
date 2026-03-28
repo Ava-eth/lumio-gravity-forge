@@ -221,7 +221,7 @@ export function useOpenMarketListings() {
     return () => {
       isMounted = false;
     };
-  }, [publicClient]);
+  }, []);
 
   return { listings, loading, error };
 }
