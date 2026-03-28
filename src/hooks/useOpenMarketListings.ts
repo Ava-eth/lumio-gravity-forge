@@ -65,15 +65,12 @@ export function useOpenMarketListings() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const publicClient = usePublicClient();
 
   useEffect(() => {
-    if (!publicClient) return;
-
     let isMounted = true;
 
     async function fetchListings() {
-      if (!publicClient) return;
+      const publicClient = gravityClient;
 
       setLoading(true);
       setError(null);
