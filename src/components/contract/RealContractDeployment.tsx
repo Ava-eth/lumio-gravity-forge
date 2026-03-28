@@ -50,11 +50,11 @@ export function RealContractDeployment() {
   const { address, isConnected, chain } = useWallet();
   const { switchChain } = useSwitchChain();
   const queryClient = useQueryClient();
-  
+
   // Factory version selection - V3 offers multi-phase minting; Monad only supports V3
   const isMonad = chain?.id === monadChain.id;
   const [factoryVersion, setFactoryVersion] = useState<FactoryVersion>(isMonad ? 'V3' : 'V2');
-  
+
   // Auto-switch to V3 when on Monad
   useEffect(() => {
     if (isMonad) setFactoryVersion('V3');
@@ -63,10 +63,10 @@ export function RealContractDeployment() {
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
   const { canDeploy, requirements } = useDeploymentRequirements(userData);
-  
+
   // Check Galxe Passport status
   const { data: passportData } = useGalxePassportCheck(address);
-  
+
   const [contractData, setContractData] = useState<ContractData>({
     name: "",
     symbol: "",
@@ -83,8 +83,8 @@ export function RealContractDeployment() {
     enableWithdrawals: true,
     isSoulbound: false // V2: Default to transferable NFTs
   });
-  
-  const { 
+
+  const {
     createCollection,
     deploymentFee,
     collectionFee,
@@ -123,19 +123,19 @@ export function RealContractDeployment() {
   const currentCollectionFee = factoryVersion === 'V3' ? collectionFeeV3 : collectionFee;
 
   // Fetch all deployed collections from Factory contract
-const { data: deployedCollections, refetch } = useReadContract({
-  ...NFT_COLLECTION_FACTORY_CONFIG,
-  functionName: 'getDeployedCollections',
-});
+  const { data: deployedCollections, refetch } = useReadContract({
+    ...NFT_COLLECTION_FACTORY_CONFIG,
+    functionName: 'getDeployedCollections'
+  });
 
   // Read treasury address from factory contract
   const { data: treasuryAddress } = useReadContract({
     ...NFT_COLLECTION_FACTORY_CONFIG,
-    functionName: 'treasury',
+    functionName: 'treasury'
   });
 
   const handleInputChange = (field: keyof ContractData, value: string | boolean) => {
-    setContractData(prev => ({
+    setContractData((prev) => ({
       ...prev,
       [field]: value
     }));
@@ -156,7 +156,7 @@ const { data: deployedCollections, refetch } = useReadContract({
       const missing = [];
       if (!requirements.profileComplete) missing.push('Complete your profile');
       if (!requirements.passportVerified) missing.push('Verify Galxe Passport');
-      
+
       toast({
         title: "Requirements Not Met",
         description: `Please: ${missing.join(', ')}`,
@@ -171,14 +171,14 @@ const { data: deployedCollections, refetch } = useReadContract({
       const targetChain = gravityChain; // Default to Gravity for unsupported chains
       toast({
         title: `Switching to ${targetChain.name}`,
-        description: "Please approve the network switch in your wallet",
+        description: "Please approve the network switch in your wallet"
       });
-      
+
       try {
         await switchChain({ chainId: targetChain.id });
         toast({
           title: "Network Switched",
-          description: `You're now on ${targetChain.name}. Click Deploy again to continue.`,
+          description: `You're now on ${targetChain.name}. Click Deploy again to continue.`
         });
         return;
       } catch (error) {
@@ -186,7 +186,7 @@ const { data: deployedCollections, refetch } = useReadContract({
         toast({
           title: "Network Switch Failed",
           description: "Please manually switch to Gravity or Monad network in your wallet",
-          variant: "destructive",
+          variant: "destructive"
         });
         return;
       }
@@ -209,13 +209,13 @@ const { data: deployedCollections, refetch } = useReadContract({
         collectionFee: currentCollectionFee,
         totalFee: currentTotalFee
       });
-      
+
       // Show deployment confirmation toast with actual fees
       toast({
         title: `⚙️ ${factoryVersion} Contract Deployment Started`,
-        description: `Deploying "${contractData.name}" - Fee: ${currentTotalFee}G (${currentDeploymentFee}G + ${currentCollectionFee}G). Confirm in your wallet.`,
+        description: `Deploying "${contractData.name}" - Fee: ${currentTotalFee}G (${currentDeploymentFee}G + ${currentCollectionFee}G). Confirm in your wallet.`
       });
-      
+
       console.log('Deploying collection with params:', {
         factoryVersion,
         name: contractData.name,
@@ -227,7 +227,7 @@ const { data: deployedCollections, refetch } = useReadContract({
         maxSupply: parseInt(contractData.maxSupply),
         totalFee: currentTotalFee
       });
-      
+
       if (factoryVersion === 'V3') {
         // V3: Multi-phase minting - no initial mint price
         await createCollectionV3({
@@ -254,7 +254,7 @@ const { data: deployedCollections, refetch } = useReadContract({
       }
     } catch (error: any) {
       console.error('Contract deployment error:', error);
-      
+
       // Provide specific error messages for better UX
       let errorMessage = "Contract deployment failed";
       if (error?.message?.includes("User rejected")) {
@@ -266,7 +266,7 @@ const { data: deployedCollections, refetch } = useReadContract({
       } else if (error?.message?.includes("Unknown transaction")) {
         errorMessage = "Wallet compatibility issue. Try using a different wallet or refresh the page.";
       }
-      
+
       toast({
         title: "Deployment Failed",
         description: errorMessage,
@@ -286,11 +286,11 @@ const { data: deployedCollections, refetch } = useReadContract({
       console.log('Transaction Hash:', currentHash);
 
       // Check if contract already saved to avoid duplicates
-      const { data: existing } = await supabase
-        .from('user_contracts')
-        .select('id')
-        .eq('contract_address', currentDeployedAddress.toLowerCase())
-        .maybeSingle();
+      const { data: existing } = await supabase.
+      from('user_contracts').
+      select('id').
+      eq('contract_address', currentDeployedAddress.toLowerCase()).
+      maybeSingle();
 
       if (existing) {
         console.log('✓ Contract already saved to database');
@@ -298,11 +298,11 @@ const { data: deployedCollections, refetch } = useReadContract({
       }
 
       // Get user UUID from wallet address (case-insensitive)
-      const { data: userData, error: userError } = await supabase
-        .from('users')
-        .select('id')
-        .ilike('wallet_address', address)
-        .maybeSingle();
+      const { data: userData, error: userError } = await supabase.
+      from('users').
+      select('id').
+      ilike('wallet_address', address).
+      maybeSingle();
 
       if (userError || !userData) {
         console.error('User lookup error:', userError);
@@ -314,22 +314,22 @@ const { data: deployedCollections, refetch } = useReadContract({
       // STEP 1: Insert to user_contracts table FIRST (before triggering verification check)
       // This triggers sync_lumio_factory_collection which adds to marketplace_collections
       // For V3, mint_price is 0 since phases handle pricing
-      const { data: inserted, error: insertError } = await supabase
-        .from('user_contracts')
-        .insert({
-          user_id: userData.id,
-          contract_address: currentDeployedAddress.toLowerCase(),
-          contract_name: contractData.name,
-          contract_symbol: contractData.symbol,
-          deployment_tx_hash: currentHash,
-          max_supply: parseInt(contractData.maxSupply),
-          mint_price: factoryVersion === 'V3' ? 0 : parseFloat(contractData.mintPrice),
-          royalty_fee: parseFloat(contractData.royaltyFee) * 100,
-          is_public: true, // Required for marketplace_collections sync trigger
-          factory_version: factoryVersion, // Track which factory was used
-        } as any)
-        .select()
-        .single();
+      const { data: inserted, error: insertError } = await supabase.
+      from('user_contracts').
+      insert({
+        user_id: userData.id,
+        contract_address: currentDeployedAddress.toLowerCase(),
+        contract_name: contractData.name,
+        contract_symbol: contractData.symbol,
+        deployment_tx_hash: currentHash,
+        max_supply: parseInt(contractData.maxSupply),
+        mint_price: factoryVersion === 'V3' ? 0 : parseFloat(contractData.mintPrice),
+        royalty_fee: parseFloat(contractData.royaltyFee) * 100,
+        is_public: true, // Required for marketplace_collections sync trigger
+        factory_version: factoryVersion // Track which factory was used
+      } as any).
+      select().
+      single();
 
       if (insertError) {
         console.error('Database insert error:', insertError);
@@ -337,7 +337,7 @@ const { data: deployedCollections, refetch } = useReadContract({
       }
 
       console.log('✅ Contract successfully saved to database!', inserted);
-      
+
       // STEP 2: Increment collections count AFTER insert (this triggers verification check)
       const { error: incrementError } = await supabase.rpc('increment_user_collections', {
         user_wallet: address.toLowerCase()
@@ -348,12 +348,12 @@ const { data: deployedCollections, refetch } = useReadContract({
       } else {
         console.log('✓ Collections count incremented');
       }
-      
+
       // STEP 3: Invalidate user data cache to refresh verification status immediately
       queryClient.invalidateQueries({ queryKey: ['user-data', address.toLowerCase()] });
       queryClient.invalidateQueries({ queryKey: ['userVerification', address] });
       queryClient.invalidateQueries({ queryKey: ['galxePassport', address] });
-      
+
       // Record deployment activity with full data to avoid duplicates
       await recordActivity({
         user_id: userData.id,
@@ -364,10 +364,10 @@ const { data: deployedCollections, refetch } = useReadContract({
         transaction_hash: currentHash,
         currency: 'G'
       });
-      
+
       toast({
         title: "🎉 Contract Deployed Successfully!",
-        description: `Your ${factoryVersion} NFT contract is live at ${currentDeployedAddress.slice(0, 6)}...${currentDeployedAddress.slice(-4)}${factoryVersion === 'V3' ? '. Set up mint phases to enable minting!' : ''}`,
+        description: `Your ${factoryVersion} NFT contract is live at ${currentDeployedAddress.slice(0, 6)}...${currentDeployedAddress.slice(-4)}${factoryVersion === 'V3' ? '. Set up mint phases to enable minting!' : ''}`
       });
 
       // Trigger automatic metadata sync
@@ -378,7 +378,7 @@ const { data: deployedCollections, refetch } = useReadContract({
         });
         toast({
           title: "Metadata Sync Started",
-          description: "NFT data is being synced from blockchain",
+          description: "NFT data is being synced from blockchain"
         });
       } catch (syncError) {
         console.error('Auto-sync failed:', syncError);
@@ -439,11 +439,11 @@ const { data: deployedCollections, refetch } = useReadContract({
           <CardTitle className="text-2xl">
             {factoryVersion === 'V3' ? '🎉 Multi-Phase Collection Deployed!' : 'Contract Deployed Successfully!'}
           </CardTitle>
-          {factoryVersion === 'V3' && (
-            <p className="text-muted-foreground mt-2">
+          {factoryVersion === 'V3' &&
+          <p className="text-muted-foreground mt-2">
               Your V3 collection is live! Now set up mint phases to enable minting.
             </p>
-          )}
+          }
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="bg-muted p-4 rounded-lg">
@@ -482,46 +482,46 @@ const { data: deployedCollections, refetch } = useReadContract({
                   <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
                     {currentDeployedAddress}
                   </code>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => navigator.clipboard.writeText(currentDeployedAddress)}
-                  >
+                  <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => navigator.clipboard.writeText(currentDeployedAddress)}>
+                  
                     Copy
                   </Button>
                 </div>
               </div>
 
-            {currentHash && (
-              <div>
+            {currentHash &&
+            <div>
                 <Label className="text-sm font-medium">Transaction Hash</Label>
                 <div className="flex items-center gap-2 mt-1">
                   <code className="flex-1 p-2 bg-muted rounded text-sm font-mono">
                     {currentHash}
                   </code>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    asChild
-                  >
-                    <a 
-                      href={`https://explorer.gravity.xyz/tx/${currentHash}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1"
-                    >
+                  <Button
+                  variant="outline"
+                  size="sm"
+                  asChild>
+                  
+                    <a
+                    href={`https://explorer.gravity.xyz/tx/${currentHash}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-1">
+                    
                       <ExternalLink className="w-3 h-3" />
                       View
                     </a>
                   </Button>
                 </div>
               </div>
-            )}
+            }
           </div>
 
           {/* V3 Phase Setup Prompt */}
-          {factoryVersion === 'V3' && (
-            <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+          {factoryVersion === 'V3' &&
+          <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
               <div className="flex items-start gap-3">
                 <Layers className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
                 <div>
@@ -533,32 +533,32 @@ const { data: deployedCollections, refetch } = useReadContract({
                 </div>
               </div>
             </div>
-          )}
+          }
 
           <div className="flex gap-3">
             <Button onClick={resetForm} variant="outline" className="flex-1">
               Deploy Another Contract
             </Button>
-            {factoryVersion === 'V3' ? (
-              <Button 
-                onClick={() => window.location.href = `/collection/${currentDeployedAddress}?setup=phases`}
-                className="flex-1"
-              >
+            {factoryVersion === 'V3' ?
+            <Button
+              onClick={() => window.location.href = `/collection/${currentDeployedAddress}?setup=phases`}
+              className="flex-1">
+              
                 <Layers className="w-4 h-4 mr-2" />
                 Configure Mint Phases
-              </Button>
-            ) : (
-              <Button 
-                onClick={() => window.location.href = `/create?contract=${currentDeployedAddress}`}
-                className="flex-1"
-              >
+              </Button> :
+
+            <Button
+              onClick={() => window.location.href = `/create?contract=${currentDeployedAddress}`}
+              className="flex-1">
+              
                 Start Minting NFTs
               </Button>
-            )}
+            }
           </div>
         </CardContent>
-      </Card>
-    );
+      </Card>);
+
   }
 
   return (
@@ -574,8 +574,8 @@ const { data: deployedCollections, refetch } = useReadContract({
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Factory Version Selector - hide V2 on Monad */}
-        {isMonad ? (
-          <div className="p-4 rounded-lg border-2 border-primary bg-primary/5">
+        {isMonad ?
+        <div className="p-4 rounded-lg border-2 border-primary bg-primary/5">
             <div className="flex items-center gap-2 mb-1">
               <Layers className="w-5 h-5" />
               <span className="font-medium">Multi-Phase (V3)</span>
@@ -587,23 +587,23 @@ const { data: deployedCollections, refetch } = useReadContract({
             <div className="text-xs text-muted-foreground mt-2">
               Fee: {totalFeeV3}MON ({deploymentFeeV3}MON + {collectionFeeV3}MON)
             </div>
-          </div>
-        ) : (
+          </div> :
+
         <div className="space-y-3">
           <Label className="text-base font-semibold flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
             Collection Type
           </Label>
-          <RadioGroup 
-            value={factoryVersion} 
+          <RadioGroup
+            value={factoryVersion}
             onValueChange={(value) => setFactoryVersion(value as FactoryVersion)}
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
-          >
+            className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
             <div className={`flex items-start space-x-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
-              factoryVersion === 'V2' 
-                ? 'border-primary bg-primary/5' 
-                : 'border-muted hover:border-muted-foreground/50'
-            }`}>
+            factoryVersion === 'V2' ?
+            'border-primary bg-primary/5' :
+            'border-muted hover:border-muted-foreground/50'}`
+            }>
               <RadioGroupItem value="V2" id="v2" className="mt-1" />
               <Label htmlFor="v2" className="cursor-pointer flex-1">
                 <div className="font-medium">Standard (V2)</div>
@@ -617,10 +617,10 @@ const { data: deployedCollections, refetch } = useReadContract({
             </div>
             
             <div className={`flex items-start space-x-3 p-4 rounded-lg border-2 cursor-pointer transition-all ${
-              factoryVersion === 'V3' 
-                ? 'border-primary bg-primary/5' 
-                : 'border-muted hover:border-muted-foreground/50'
-            }`}>
+            factoryVersion === 'V3' ?
+            'border-primary bg-primary/5' :
+            'border-muted hover:border-muted-foreground/50'}`
+            }>
               <RadioGroupItem value="V3" id="v3" className="mt-1" />
               <Label htmlFor="v3" className="cursor-pointer flex-1">
                 <div className="font-medium flex items-center gap-2">
@@ -637,18 +637,18 @@ const { data: deployedCollections, refetch } = useReadContract({
             </div>
           </RadioGroup>
         </div>
-        )}
+        }
 
         {/* V3 Info Banner */}
-        {factoryVersion === 'V3' && (
-          <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
+        {factoryVersion === 'V3' &&
+        <div className="bg-purple-50 dark:bg-purple-950/30 p-4 rounded-lg border border-purple-200 dark:border-purple-800">
             <div className="flex items-start gap-3">
               <Layers className="w-5 h-5 text-purple-600 flex-shrink-0 mt-0.5" />
               <div>
                 <h4 className="font-medium text-purple-900 dark:text-purple-100">Multi-Phase Minting</h4>
-                <p className="text-sm text-purple-700 dark:text-purple-300 mt-1">
-                  V3 collections support unlimited mint phases with independent settings:
-                </p>
+                <p className="text-sm text-purple-700 dark:text-purple-300 mt-1">collections support unlimited mint phases with independent settings:
+
+              </p>
                 <ul className="text-sm text-purple-700 dark:text-purple-300 mt-2 space-y-1 list-disc list-inside">
                   <li>Different prices per phase (OG: free, WL: 10G, Public: 50G)</li>
                   <li>Per-phase and global wallet limits</li>
@@ -661,7 +661,7 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
             </div>
           </div>
-        )}
+        }
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
@@ -670,8 +670,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               id="name"
               placeholder="My Awesome Collection"
               value={contractData.name}
-              onChange={(e) => handleInputChange('name', e.target.value)}
-            />
+              onChange={(e) => handleInputChange('name', e.target.value)} />
+            
           </div>
           <div className="space-y-2">
             <Label htmlFor="symbol">Symbol *</Label>
@@ -680,8 +680,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               placeholder="MAC"
               value={contractData.symbol}
               onChange={(e) => handleInputChange('symbol', e.target.value.toUpperCase())}
-              maxLength={10}
-            />
+              maxLength={10} />
+            
           </div>
         </div>
 
@@ -692,8 +692,8 @@ const { data: deployedCollections, refetch } = useReadContract({
             placeholder="Describe your NFT collection..."
             value={contractData.description}
             onChange={(e) => handleInputChange('description', e.target.value)}
-            rows={3}
-          />
+            rows={3} />
+          
           <p className="text-xs text-muted-foreground">This will be displayed on collection pages</p>
         </div>
 
@@ -706,25 +706,25 @@ const { data: deployedCollections, refetch } = useReadContract({
               min="1"
               max="100000"
               value={contractData.maxSupply}
-              onChange={(e) => handleInputChange('maxSupply', e.target.value)}
-            />
+              onChange={(e) => handleInputChange('maxSupply', e.target.value)} />
+            
             <p className="text-xs text-muted-foreground">Maximum NFTs that can be minted</p>
           </div>
           {/* Only show fixed mint price for V2 */}
-          {factoryVersion === 'V2' && (
-            <div className="space-y-2">
+          {factoryVersion === 'V2' &&
+          <div className="space-y-2">
               <Label htmlFor="mintPrice">Mint Price (G)</Label>
               <Input
-                id="mintPrice"
-                type="number"
-                min="0"
-                step="0.001"
-                value={contractData.mintPrice}
-                onChange={(e) => handleInputChange('mintPrice', e.target.value)}
-              />
+              id="mintPrice"
+              type="number"
+              min="0"
+              step="0.001"
+              value={contractData.mintPrice}
+              onChange={(e) => handleInputChange('mintPrice', e.target.value)} />
+            
               <p className="text-xs text-muted-foreground">Price per NFT in G tokens</p>
             </div>
-          )}
+          }
           <div className="space-y-2">
             <Label htmlFor="royaltyFee">Royalty Fee (%)</Label>
             <Input
@@ -734,8 +734,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               max="10"
               step="0.1"
               value={contractData.royaltyFee}
-              onChange={(e) => handleInputChange('royaltyFee', e.target.value)}
-            />
+              onChange={(e) => handleInputChange('royaltyFee', e.target.value)} />
+            
             <p className="text-xs text-muted-foreground">Fee on secondary sales</p>
           </div>
         </div>
@@ -755,8 +755,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
               <Switch
                 checked={contractData.enablePublicMinting}
-                onCheckedChange={(checked) => handleInputChange('enablePublicMinting', checked)}
-              />
+                onCheckedChange={(checked) => handleInputChange('enablePublicMinting', checked)} />
+              
             </div>
             
             <div className="flex items-center justify-between">
@@ -766,8 +766,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
               <Switch
                 checked={contractData.enableWhitelist}
-                onCheckedChange={(checked) => handleInputChange('enableWhitelist', checked)}
-              />
+                onCheckedChange={(checked) => handleInputChange('enableWhitelist', checked)} />
+              
             </div>
             
             <div className="flex items-center justify-between">
@@ -777,8 +777,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
               <Switch
                 checked={contractData.enableOwnerMinting}
-                onCheckedChange={(checked) => handleInputChange('enableOwnerMinting', checked)}
-              />
+                onCheckedChange={(checked) => handleInputChange('enableOwnerMinting', checked)} />
+              
             </div>
             
             <div className="flex items-center justify-between">
@@ -788,8 +788,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
               <Switch
                 checked={contractData.enablePriceUpdates}
-                onCheckedChange={(checked) => handleInputChange('enablePriceUpdates', checked)}
-              />
+                onCheckedChange={(checked) => handleInputChange('enablePriceUpdates', checked)} />
+              
             </div>
             
             <div className="flex items-center justify-between">
@@ -799,8 +799,8 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
               <Switch
                 checked={contractData.enableWithdrawals}
-                onCheckedChange={(checked) => handleInputChange('enableWithdrawals', checked)}
-              />
+                onCheckedChange={(checked) => handleInputChange('enableWithdrawals', checked)} />
+              
             </div>
             
             <div className="flex items-center justify-between col-span-full">
@@ -810,15 +810,15 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
               <Switch
                 checked={contractData.isSoulbound}
-                onCheckedChange={(checked) => handleInputChange('isSoulbound', checked)}
-              />
+                onCheckedChange={(checked) => handleInputChange('isSoulbound', checked)} />
+              
             </div>
           </div>
         </div>
         
         {/* SBT Info Banner */}
-        {contractData.isSoulbound && (
-          <div className="bg-orange-50 p-4 rounded-lg">
+        {contractData.isSoulbound &&
+        <div className="bg-orange-50 p-4 rounded-lg">
             <div className="flex items-start gap-3">
               <span className="text-2xl">🏆</span>
               <div>
@@ -830,11 +830,11 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
             </div>
           </div>
-        )}
+        }
 
         {/* Galxe Passport Warning */}
-        {!passportData?.verified && (
-          <div className="bg-red-50 p-4 rounded-lg">
+        {!passportData?.verified &&
+        <div className="bg-red-50 p-4 rounded-lg">
             <div className="flex items-start gap-3">
               <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
               <div>
@@ -845,11 +845,11 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
             </div>
           </div>
-        )}
+        }
 
         {/* Transaction Status Display */}
-        {currentIsDeploying && (
-          <div className="bg-blue-50 p-4 rounded-lg">
+        {currentIsDeploying &&
+        <div className="bg-blue-50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-blue-600" />
               <div>
@@ -868,10 +868,10 @@ const { data: deployedCollections, refetch } = useReadContract({
               </div>
             </div>
           </div>
-        )}
+        }
 
-        {currentIsConfirming && (
-          <div className="bg-yellow-50 p-4 rounded-lg">
+        {currentIsConfirming &&
+        <div className="bg-yellow-50 p-4 rounded-lg">
             <div className="flex items-center gap-3">
               <Loader2 className="w-5 h-5 animate-spin text-yellow-600" />
               <div>
@@ -880,54 +880,54 @@ const { data: deployedCollections, refetch } = useReadContract({
                   Your {factoryVersion} contract deployment transaction is being confirmed on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}.
                   <br />
                   This may take a few moments. Please do not close this page.
-                  {factoryVersion === 'V3' && (
-                    <>
+                  {factoryVersion === 'V3' &&
+                <>
                       <br />
                       After deployment, configure mint phases on your collection page.
                     </>
-                  )}
+                }
                 </p>
               </div>
             </div>
           </div>
-        )}
+        }
 
         <div className="flex flex-col gap-3">
-          {!isConnected ? (
-            <Badge variant="destructive" className="justify-center p-3">
+          {!isConnected ?
+          <Badge variant="destructive" className="justify-center p-3">
               <Wallet className="w-4 h-4 mr-2" />
               Please connect your wallet to deploy a contract
-            </Badge>
-          ) : (
-            <Button 
-              onClick={deployContract}
-              disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
-              className="w-full"
-              size="lg"
-            >
-              {currentIsDeploying ? (
-                <>
+            </Badge> :
+
+          <Button
+            onClick={deployContract}
+            disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
+            className="w-full"
+            size="lg">
+            
+              {currentIsDeploying ?
+            <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Awaiting Wallet Confirmation...
-                </>
-              ) : currentIsConfirming ? (
-                <>
+                </> :
+            currentIsConfirming ?
+            <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                   Deploying {factoryVersion} Collection on {chain?.id === monadChain.id ? 'Monad' : 'Gravity'}...
-                </>
-              ) : (chain?.id !== gravityChain.id && chain?.id !== monadChain.id) ? (
-                <>
+                </> :
+            chain?.id !== gravityChain.id && chain?.id !== monadChain.id ?
+            <>
                   <Rocket className="w-4 h-4 mr-2" />
                   Switch Network & Deploy ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
-                </>
-              ) : (
-                <>
+                </> :
+
+            <>
                   {factoryVersion === 'V3' ? <Layers className="w-4 h-4 mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
                   Deploy {factoryVersion} Collection ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </>
-              )}
+            }
             </Button>
-          )}
+          }
           
           <p className="text-xs text-center text-muted-foreground">
             Platform fee: {currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({currentDeploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {currentCollectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'}) • Gas fees additional • All fees paid in {chain?.id === monadChain.id ? 'MON' : 'G'} tokens
@@ -935,14 +935,14 @@ const { data: deployedCollections, refetch } = useReadContract({
           </p>
         </div>
 
-        {currentDeployError && (
-          <div className="p-3 bg-destructive/10 rounded-lg">
+        {currentDeployError &&
+        <div className="p-3 bg-destructive/10 rounded-lg">
             <p className="text-sm text-destructive">
               {currentDeployError?.message || "Deployment failed"}
             </p>
           </div>
-        )}
+        }
       </CardContent>
-    </Card>
-  );
+    </Card>);
+
 }
