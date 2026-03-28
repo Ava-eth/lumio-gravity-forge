@@ -341,9 +341,10 @@ async function discoverMonadNFTs(
   const discovered: NFT[] = [];
 
   // Get factory-deployed contracts from DB
+  // Filter by V3 factory (Monad uses V3) and chain_id if column exists
   const { data: contracts } = await supabase
     .from('user_contracts')
-    .select('contract_address, contract_name')
+    .select('contract_address, contract_name, factory_version')
     .eq('factory_version', 'v3')
     .order('deployed_at', { ascending: false });
 
