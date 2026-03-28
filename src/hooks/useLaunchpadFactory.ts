@@ -1218,22 +1218,22 @@ export function useLaunchpadFactory() {
 
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'contribute',
           args: [BigInt(projectId)],
           value: parseEther(amount),
         });
 
-        toast({ title: 'Contribution submitted', description: `Contributing ${amount} G to project...` });
+        toast({ title: 'Contribution submitted', description: `Contributing ${amount} ${activeCurrency} to project...` });
         return hash;
       } catch (err: any) {
         toast({ title: 'Contribution failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
   );
 
   /**
