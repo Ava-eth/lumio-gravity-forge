@@ -327,8 +327,7 @@ const { data: deployedCollections, refetch } = useReadContract({
           royalty_fee: parseFloat(contractData.royaltyFee) * 100,
           is_public: true, // Required for marketplace_collections sync trigger
           factory_version: factoryVersion, // Track which factory was used
-          chain_id: chain?.id || 1625, // Track deployment chain (Monad=143, Gravity=1625)
-        })
+        } as any)
         .select()
         .single();
 
