@@ -1316,20 +1316,20 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'withdrawRaisedFunds',
           args: [BigInt(projectId)],
         });
-        toast({ title: 'Withdrawal submitted', description: 'Withdrawing raised funds...' });
+        toast({ title: 'Withdrawal submitted', description: `Withdrawing raised ${activeCurrency}...` });
         return hash;
       } catch (err: any) {
         toast({ title: 'Withdrawal failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
   );
 
   /**
