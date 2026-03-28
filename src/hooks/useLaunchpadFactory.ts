@@ -1017,10 +1017,16 @@ export function useUserContribution(projectId: number | undefined, userAddress: 
  * Main hook for launchpad write operations
  */
 export function useLaunchpadFactory() {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const publicClient = usePublicClient();
+
+  // Resolve launchpad contract for the connected chain
+  const launchpad = getLaunchpadForChain(chain?.id);
+  const activeAddress = launchpad.address;
+  const activeChainId = launchpad.chainId;
+  const activeCurrency = launchpad.currency;
 
   const { writeContractAsync: _writeContract, data: hash, isPending, error } = useWriteContract();
   const writeContractAsync = _writeContract as (args: any) => Promise<`0x${string}`>;
