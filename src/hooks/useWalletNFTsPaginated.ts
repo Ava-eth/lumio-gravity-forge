@@ -340,11 +340,11 @@ async function discoverMonadNFTs(
   const monadClient = getMonadClient();
   const discovered: NFT[] = [];
 
-  // Get factory-deployed contracts from DB
+  // Get factory-deployed contracts from DB - filter by Monad chain_id if available
   const { data: contracts } = await supabase
     .from('user_contracts')
-    .select('contract_address, contract_name')
-    .eq('factory_version', 'v3')
+    .select('contract_address, contract_name, chain_id')
+    .eq('chain_id', MONAD_CHAIN_ID)
     .order('deployed_at', { ascending: false });
 
   // Also get any nft_metadata entries on Monad chain for this wallet (previously synced)
