@@ -1068,9 +1068,9 @@ export function useLaunchpadFactory() {
         const fee = deploymentFeeData != null ? (deploymentFeeData as bigint) : BigInt(0);
 
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'deployToken',
           args: [
             {
@@ -1187,9 +1187,9 @@ export function useLaunchpadFactory() {
         });
 
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'createPresale',
           args: [tokenConfigArgs, presaleConfigArgs],
           value: totalFee,
