@@ -1,9 +1,16 @@
 import { useState, useEffect } from "react";
-import { usePublicClient } from "wagmi";
-import { parseAbiItem } from "viem";
+import { createPublicClient, http, parseAbiItem } from "viem";
 import { OPEN_MARKET_CONFIG, OPEN_MARKET_V1_CONFIG, OPEN_MARKET_V2_CONFIG } from "@/config/contracts";
+import { gravityChain } from "@/config/chains";
 
 const DEBUG = import.meta.env.DEV && false;
+
+// Dedicated Gravity client to prevent cross-chain contamination
+// Open Market is Gravity-only — never query it on Monad RPC
+const gravityClient = createPublicClient({
+  chain: gravityChain,
+  transport: http(gravityChain.rpcUrls.default.http[0]),
+});
 
 interface Listing {
   listId: number;
@@ -58,15 +65,12 @@ export function useOpenMarketListings() {
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const publicClient = usePublicClient();
 
   useEffect(() => {
-    if (!publicClient) return;
-
     let isMounted = true;
 
     async function fetchListings() {
-      if (!publicClient) return;
+      const publicClient = gravityClient;
 
       setLoading(true);
       setError(null);
@@ -217,7 +221,7 @@ export function useOpenMarketListings() {
     return () => {
       isMounted = false;
     };
-  }, [publicClient]);
+  }, []);
 
   return { listings, loading, error };
 }

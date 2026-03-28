@@ -1,17 +1,34 @@
-import { useReadContract } from 'wagmi';
+import { useReadContract, useAccount } from 'wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { formatEther } from 'viem';
+import { gravityChain, monadChain } from '@/config/chains';
+
+/**
+ * Resolve the correct chainId for reading collection data.
+ * If a chainId hint is provided (e.g. from DB), use it.
+ * Otherwise fall back to the connected chain, defaulting to Gravity.
+ */
+function useCollectionChainId(chainIdHint?: number) {
+  const { chain } = useAccount();
+  if (chainIdHint) return chainIdHint;
+  if (chain?.id === monadChain.id) return monadChain.id;
+  return gravityChain.id;
+}
 
 /**
  * Hook to fetch real-time collection data from blockchain
  * @param collectionAddress - The NFT collection contract address
+ * @param chainIdHint - Optional chain ID hint (e.g. from DB metadata)
  */
-export function useCollectionData(collectionAddress: string | undefined) {
+export function useCollectionData(collectionAddress: string | undefined, chainIdHint?: number) {
+  const chainId = useCollectionChainId(chainIdHint);
+
   // Read collection name
   const { data: name, isLoading: nameLoading } = useReadContract({
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'name',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -20,6 +37,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'symbol',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -28,6 +46,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'tokenCounter',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -36,6 +55,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'maxSupply',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -44,6 +64,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'mintPrice',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -52,6 +73,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'mintEnabled',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -60,6 +82,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'paused',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -68,6 +91,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'whitelistEnabled',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -76,6 +100,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'owner',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -84,6 +109,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'baseURI_',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -92,6 +118,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'factory',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -100,6 +127,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'ownerMintedCount',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -108,6 +136,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'MAX_OWNER_MINT',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -116,6 +145,7 @@ export function useCollectionData(collectionAddress: string | undefined) {
     address: collectionAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'MAX_MINT_PER_TX',
+    chainId,
     query: { enabled: !!collectionAddress }
   });
 
@@ -173,6 +203,9 @@ export function useCollectionData(collectionAddress: string | undefined) {
     ownerMintedCount: ownerMintedCount ? Number(ownerMintedCount) : 0,
     maxOwnerMint: maxOwnerMint ? Number(maxOwnerMint) : 0,
     maxMintPerTx: maxMintPerTx ? Number(maxMintPerTx) : 0,
+    
+    // Chain
+    chainId,
     
     // Status
     isLoading,

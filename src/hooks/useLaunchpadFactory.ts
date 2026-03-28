@@ -1017,10 +1017,16 @@ export function useUserContribution(projectId: number | undefined, userAddress: 
  * Main hook for launchpad write operations
  */
 export function useLaunchpadFactory() {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const publicClient = usePublicClient();
+
+  // Resolve launchpad contract for the connected chain
+  const launchpad = getLaunchpadForChain(chain?.id);
+  const activeAddress = launchpad.address;
+  const activeChainId = launchpad.chainId;
+  const activeCurrency = launchpad.currency;
 
   const { writeContractAsync: _writeContract, data: hash, isPending, error } = useWriteContract();
   const writeContractAsync = _writeContract as (args: any) => Promise<`0x${string}`>;
@@ -1062,9 +1068,9 @@ export function useLaunchpadFactory() {
         const fee = deploymentFeeData != null ? (deploymentFeeData as bigint) : BigInt(0);
 
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'deployToken',
           args: [
             {
@@ -1181,9 +1187,9 @@ export function useLaunchpadFactory() {
         });
 
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'createPresale',
           args: [tokenConfigArgs, presaleConfigArgs],
           value: totalFee,
@@ -1212,22 +1218,22 @@ export function useLaunchpadFactory() {
 
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'contribute',
           args: [BigInt(projectId)],
           value: parseEther(amount),
         });
 
-        toast({ title: 'Contribution submitted', description: `Contributing ${amount} G to project...` });
+        toast({ title: 'Contribution submitted', description: `Contributing ${amount} ${activeCurrency} to project...` });
         return hash;
       } catch (err: any) {
         toast({ title: 'Contribution failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
   );
 
   /**
@@ -1238,9 +1244,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'claimTokens',
           args: [BigInt(projectId)],
         });
@@ -1251,7 +1257,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1262,9 +1268,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'requestRefund',
           args: [BigInt(projectId)],
         });
@@ -1275,7 +1281,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1286,9 +1292,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'swap',
           args: [tokenIn, tokenOut, parseEther(amountIn), parseEther(minAmountOut)],
         });
@@ -1299,7 +1305,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1310,20 +1316,20 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'withdrawRaisedFunds',
           args: [BigInt(projectId)],
         });
-        toast({ title: 'Withdrawal submitted', description: 'Withdrawing raised funds...' });
+        toast({ title: 'Withdrawal submitted', description: `Withdrawing raised ${activeCurrency}...` });
         return hash;
       } catch (err: any) {
         toast({ title: 'Withdrawal failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
   );
 
   /**
@@ -1334,9 +1340,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'adminWithdrawEscrow',
           args: [BigInt(projectId), withdrawTokens, withdrawG],
         });
@@ -1347,7 +1353,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1358,9 +1364,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'startPresale',
           args: [BigInt(projectId)],
         });
@@ -1371,7 +1377,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1382,9 +1388,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'depositTokensToEscrow',
           args: [BigInt(projectId), parseEther(amount)],
         });
@@ -1395,7 +1401,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1406,9 +1412,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'enableDegenMode',
           args: [BigInt(projectId), parseEther(initialPriceInG)],
         });
@@ -1419,7 +1425,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1430,9 +1436,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'finalizePresale',
           args: [BigInt(projectId)],
         });
@@ -1443,7 +1449,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1454,9 +1460,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'addLiquidity',
           args: [BigInt(projectId), parseEther(tokenAmount), BigInt(lockDays)],
           value: parseEther(gAmount),
@@ -1468,7 +1474,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
@@ -1479,9 +1485,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'burnLiquidity',
           args: [BigInt(projectId)],
         });
@@ -1492,7 +1498,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast]
+    [address, writeContractAsync, toast, activeAddress, activeChainId]
   );
 
   /**
