@@ -138,7 +138,7 @@ export function useOpenMarketplace() {
       setTxHash(hash);
 
       // Wait for transaction to get list_id from event logs
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const publicClient = getPublicClient(config, { chainId: activeChain.id });
       if (publicClient) {
         try {
           const receipt = await publicClient.waitForTransactionReceipt({ hash });
@@ -151,7 +151,7 @@ export function useOpenMarketplace() {
               if (!('topics' in log) || !(log as any).topics) continue;
               const logWithTopics = log as { data: `0x${string}`; topics: [`0x${string}`, ...`0x${string}`[]] };
               const decoded = decodeEventLog({
-                abi: OPEN_MARKET_CONFIG.abi,
+                abi: activeOpenMarket.abi,
                 data: logWithTopics.data,
                 topics: logWithTopics.topics,
               }) as { eventName?: string; args?: { listId?: bigint } };
@@ -179,7 +179,7 @@ export function useOpenMarketplace() {
               listing_type: 'fixed_price',
               listing_status: 'active',
               marketplace_name: 'open_market',
-              marketplace_contract: OPEN_MARKET_V2_CONFIG.address, // V2 for new listings
+              marketplace_contract: activeOpenMarket.address, // Chain-aware contract
               transaction_hash: hash,
               block_number: Number(receipt.blockNumber),
               updated_at: new Date().toISOString(),
@@ -208,7 +208,7 @@ export function useOpenMarketplace() {
             collection_address: nftAddress.toLowerCase(),
             token_id: Number(tokenId),
             price: priceInG,
-            currency: 'G',
+            currency: activeCurrency,
             transaction_hash: hash,
             nft_name: nftMeta.name,
             nft_image_url: nftMeta.imageUrl,
