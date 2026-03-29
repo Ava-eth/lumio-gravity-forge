@@ -334,6 +334,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
         highest_sale: 0,
         is_verified: contract.is_verified || false,
         category: contract.category || undefined,
+        chain_id: collectionChainId,
       } as BlockchainCollectionStats;
     }
   });
