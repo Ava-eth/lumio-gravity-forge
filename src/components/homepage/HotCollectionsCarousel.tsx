@@ -4,6 +4,7 @@ import { useRef, useState, useCallback } from "react";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
+import { ChainBadge } from "@/components/ui/chain-badge";
 
 interface HotCollection {
   collection_address: string;
@@ -13,6 +14,7 @@ interface HotCollection {
   floor_price?: number;
   volume_24h?: number;
   total_supply?: number;
+  chain_id?: number;
 }
 
 interface HotCollectionsCarouselProps {
@@ -135,6 +137,9 @@ export function HotCollectionsCarousel({ collections, isLoading }: HotCollection
                   <img src={verifiedBadge} alt="" className="w-5 h-5" />
                 </div>
               )}
+
+              {/* Chain badge */}
+              <ChainBadge chainId={collection.chain_id} size="sm" className="absolute top-3 left-3" />
 
               {/* Collection Name on Image */}
               <div className="absolute bottom-3 left-3 right-3">
