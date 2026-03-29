@@ -305,6 +305,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
         highest_sale: highestSale,
         is_verified: shouldShowBadge,
         category: contract.category || undefined,
+        chain_id: collectionChainId,
       };
 
       DEBUG && console.log(`✅ Stats complete for ${contract.contract_name}`);
