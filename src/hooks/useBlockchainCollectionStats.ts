@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG, MONAD_CONTRACTS } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
+import { monadChain } from "@/config/chains";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -29,6 +30,7 @@ export interface BlockchainCollectionStats {
   highest_sale: number;
   is_verified: boolean;
   category?: string;
+  chain_id?: number; // Track which chain this collection is on
 }
 
 // ⚡ OPTIMIZED: Increased refresh interval to 30 minutes to reduce DB load
@@ -161,11 +163,31 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
     }
   });
 
+  // Batch query 6: Get chain_id for each collection from nft_metadata
+  const { data: chainData } = await supabase
+    .from("nft_metadata")
+    .select("collection_address, chain_id")
+    .in("collection_address", collectionAddresses)
+    .not("chain_id", "is", null);
+  
+  const chainIdMap = new Map<string, number>();
+  chainData?.forEach(nft => {
+    const addr = nft.collection_address.toLowerCase();
+    if (!chainIdMap.has(addr) && nft.chain_id) {
+      chainIdMap.set(addr, nft.chain_id);
+    }
+  });
+
   DEBUG && console.log(`📊 Batch queries complete. Processing ${contracts.length} collections...`);
 
-  const publicClient = createPublicClient({
+  const gravityClient = createPublicClient({
     chain: gravityChain,
     transport: http(),
+  });
+
+  const monadClient = createPublicClient({
+    chain: monadChain,
+    transport: http(monadChain.rpcUrls.default.http[0]),
   });
 
   // Now process each collection using pre-fetched data (no more N+1)
@@ -173,13 +195,18 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
     const collectionAddress = contract.contract_address;
     const addrLower = collectionAddress.toLowerCase();
     
+    // Determine chain for this collection
+    const collectionChainId = chainIdMap.get(addrLower) || gravityChain.id;
+    const isMonadCollection = collectionChainId === monadChain.id;
+    const publicClient = isMonadCollection ? monadClient : gravityClient;
+    
     // Get creator verification from pre-fetched map
     const creatorVerified = contract.user_id ? (userVerificationMap.get(contract.user_id) || false) : false;
 
     try {
-      DEBUG && console.log(`📊 Processing: ${contract.contract_name}`);
+      DEBUG && console.log(`📊 Processing: ${contract.contract_name} (${isMonadCollection ? 'Monad' : 'Gravity'})`);
 
-      // Blockchain call for token count (can't batch easily)
+      // Blockchain call for token count - use correct client for chain
       const tokenCounter = (await publicClient.readContract({
         address: collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
@@ -188,18 +215,19 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
 
       DEBUG && console.log(`  Tokens minted: ${tokenCounter}`);
       
-      // Check on-chain verification status
+      // Check on-chain verification status (Gravity Open Market only)
       let onchainVerified = false;
-      try {
-        // @ts-ignore - viem version type mismatch
-        onchainVerified = (await publicClient.readContract({
-          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-          abi: OPEN_MARKET_CONFIG.abi,
-          functionName: "verifiedCollections",
-          args: [collectionAddress as `0x${string}`],
-        } as any)) as boolean;
-      } catch (err) {
-        DEBUG && console.log(`  Could not check on-chain verification`);
+      if (!isMonadCollection) {
+        try {
+          onchainVerified = (await gravityClient.readContract({
+            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+            abi: OPEN_MARKET_CONFIG.abi,
+            functionName: "verifiedCollections",
+            args: [collectionAddress as `0x${string}`],
+          } as any)) as boolean;
+        } catch (err) {
+          DEBUG && console.log(`  Could not check on-chain verification`);
+        }
       }
       
       const shouldShowBadge = creatorVerified && onchainVerified;
@@ -277,6 +305,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
         highest_sale: highestSale,
         is_verified: shouldShowBadge,
         category: contract.category || undefined,
+        chain_id: collectionChainId,
       };
 
       DEBUG && console.log(`✅ Stats complete for ${contract.contract_name}`);
@@ -305,6 +334,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
         highest_sale: 0,
         is_verified: contract.is_verified || false,
         category: contract.category || undefined,
+        chain_id: collectionChainId,
       } as BlockchainCollectionStats;
     }
   });

@@ -4949,6 +4949,7 @@ export const MONAD_CONTRACTS = {
   NFT_COLLECTION_FACTORY: '0xbCB77542c7112bBa84d72b9feb51F547c00DE946' as const,
   MARKETPLACE: '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc' as const,
   LAUNCHPAD: '0x2Bf7EB0228f894785289E621cb777B3252Ea359B' as const,
+  OPEN_MARKET: '0x8411e3218a175A75C0Ad1E142fF691d306f10821' as const,
 } as const;
 
 // ============================================================
@@ -5010,6 +5011,25 @@ export function getMarketplaceConfigForChain(chainId: number | undefined) {
       return {
         address: MARKETPLACE_V2_CONFIG.address as `0x${string}`,
         abi: MARKETPLACE_V2_CONFIG.abi,
+        nativeCurrency: 'G',
+      };
+  }
+}
+
+/** Get Open Market config for a given chain */
+export function getOpenMarketConfigForChain(chainId: number | undefined) {
+  switch (chainId) {
+    case monadChain.id:
+      return {
+        address: MONAD_CONTRACTS.OPEN_MARKET as `0x${string}`,
+        abi: OPEN_MARKET_V2_CONFIG.abi, // Same ABI
+        nativeCurrency: 'MON',
+      };
+    case gravityChain.id:
+    default:
+      return {
+        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
+        abi: OPEN_MARKET_V2_CONFIG.abi,
         nativeCurrency: 'G',
       };
   }

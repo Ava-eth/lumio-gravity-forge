@@ -4,6 +4,7 @@ import { useRef, useState, useCallback } from "react";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
+import { ChainBadge } from "@/components/ui/chain-badge";
 
 interface FeaturedCollection {
   collection_address: string;
@@ -12,6 +13,7 @@ interface FeaturedCollection {
   is_verified?: boolean;
   floor_price?: number;
   floor_change_24h?: number;
+  chain_id?: number;
 }
 
 interface FeaturedCollectionsGridProps {
@@ -145,13 +147,14 @@ function CollectionCard({
       className="flex items-center gap-3 p-3 rounded-xl bg-transparent border border-border hover:border-border/80 transition-colors cursor-pointer w-[260px] sm:w-[280px] md:w-[300px]"
     >
       {/* Circular Image */}
-      <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
+      <div className="relative w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-muted">
         <img
           src={collection.collection_image || "/placeholder.svg"}
           alt={collection.collection_name}
           className="w-full h-full object-cover"
           decoding="async"
         />
+        <ChainBadge chainId={collection.chain_id} size="sm" className="absolute -bottom-0.5 -right-0.5" />
       </div>
 
       {/* Collection Info */}

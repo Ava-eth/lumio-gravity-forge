@@ -11,6 +11,7 @@ import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { resolveUrl } from "@/lib/ipfs-resolver";
 import { useState } from "react";
+import { ChainBadge } from "@/components/ui/chain-badge";
 
 interface NFTCardProps {
   id?: string;
@@ -31,7 +32,8 @@ interface NFTCardProps {
   isMarketplaceListing?: boolean;
   marketplace?: "lumio" | "openmarket";
   listId?: number;
-  marketplaceContract?: string; // V1/V2 contract address for Open Market
+  marketplaceContract?: string;
+  chainId?: number; // Chain the NFT is on
 }
 
 export function NFTCard({
@@ -52,6 +54,7 @@ export function NFTCard({
   marketplace = "lumio",
   listId,
   marketplaceContract,
+  chainId,
 }: NFTCardProps) {
   const displayTitle = name || title || "Untitled";
   const displayPrice = typeof price === "number" ? price.toString() : price;
@@ -136,6 +139,7 @@ export function NFTCard({
                 <Loader2 className="w-6 h-6 text-primary animate-spin" />
               </div>
             )}
+            <ChainBadge chainId={chainId} size="sm" className="absolute top-1 left-1 z-10" />
           </div>
           
           {/* Content */}
@@ -215,6 +219,9 @@ export function NFTCard({
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         )}
+
+        {/* Chain badge */}
+        <ChainBadge chainId={chainId} size="sm" className="absolute top-2 left-2 z-10" />
       </div>
 
       {/* Content below image - OpenSea style */}

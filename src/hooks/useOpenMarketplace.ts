@@ -4,8 +4,9 @@ import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { getPublicClient } from 'wagmi/actions';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { OPEN_MARKET_CONFIG, getOpenMarketConfig, OPEN_MARKET_V2_CONFIG, OPEN_MARKET_V1_ADDRESS, OPEN_MARKET_V2_ADDRESS } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, getOpenMarketConfig, OPEN_MARKET_V2_CONFIG, OPEN_MARKET_V1_ADDRESS, OPEN_MARKET_V2_ADDRESS, getOpenMarketConfigForChain } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 import { supabase } from '@/integrations/supabase/client';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
@@ -71,11 +72,16 @@ const DEBUG = import.meta.env.DEV && false;
  */
 export function useOpenMarketplace() {
   const { toast } = useToast();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
   const config = useConfig();
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
+
+  const isMonad = chain?.id === monadChain.id;
+  const activeChain = isMonad ? monadChain : gravityChain;
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
+  const activeCurrency = activeOpenMarket.nativeCurrency;
 
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({
     hash: txHash,
@@ -97,12 +103,12 @@ export function useOpenMarketplace() {
     durationDays: number = 30
   ) => {
     try {
-      const listingFee = parseEther('2'); // 2 G listing fee (updated from 5G)
+      const listingFee = parseEther('2'); // 2 native token listing fee
       
       // Calculate expiration timestamp (current time + duration in seconds)
       const expiresAt = BigInt(Math.floor(Date.now() / 1000) + (durationDays * 24 * 60 * 60));
       
-      // For ERC721, amount is always 1, payToken is 0x0 for native token (G)
+      // For ERC721, amount is always 1, payToken is 0x0 for native token
       const payToken = '0x0000000000000000000000000000000000000000';
       const amount = BigInt(1);
 
@@ -114,23 +120,25 @@ export function useOpenMarketplace() {
         amount: amount.toString(),
         expiresAt: expiresAt.toString(),
         listingFee: listingFee.toString(),
-        durationDays
+        durationDays,
+        chain: activeChain.name,
+        contract: activeOpenMarket.address,
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'listItem',
         args: [nftAddress as `0x${string}`, tokenId, payToken as `0x${string}`, priceInWei, amount, expiresAt],
-        value: listingFee, // Pay 2 G listing fee
+        value: listingFee,
         account: address as `0x${string}`,
-        chain: gravityChain,
+        chain: activeChain,
       });
 
       setTxHash(hash);
 
       // Wait for transaction to get list_id from event logs
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const publicClient = getPublicClient(config, { chainId: activeChain.id });
       if (publicClient) {
         try {
           const receipt = await publicClient.waitForTransactionReceipt({ hash });
@@ -143,7 +151,7 @@ export function useOpenMarketplace() {
               if (!('topics' in log) || !(log as any).topics) continue;
               const logWithTopics = log as { data: `0x${string}`; topics: [`0x${string}`, ...`0x${string}`[]] };
               const decoded = decodeEventLog({
-                abi: OPEN_MARKET_CONFIG.abi,
+                abi: activeOpenMarket.abi,
                 data: logWithTopics.data,
                 topics: logWithTopics.topics,
               }) as { eventName?: string; args?: { listId?: bigint } };
@@ -171,7 +179,7 @@ export function useOpenMarketplace() {
               listing_type: 'fixed_price',
               listing_status: 'active',
               marketplace_name: 'open_market',
-              marketplace_contract: OPEN_MARKET_V2_CONFIG.address, // V2 for new listings
+              marketplace_contract: activeOpenMarket.address, // Chain-aware contract
               transaction_hash: hash,
               block_number: Number(receipt.blockNumber),
               updated_at: new Date().toISOString(),
@@ -200,7 +208,7 @@ export function useOpenMarketplace() {
             collection_address: nftAddress.toLowerCase(),
             token_id: Number(tokenId),
             price: priceInG,
-            currency: 'G',
+            currency: activeCurrency,
             transaction_hash: hash,
             nft_name: nftMeta.name,
             nft_image_url: nftMeta.imageUrl,
