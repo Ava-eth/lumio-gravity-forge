@@ -62,7 +62,7 @@ async function fetchCollectionStats(): Promise<BlockchainCollectionStats[]> {
   // Fetch contracts with user info
   const { data: contracts, error: contractsError } = await supabase
     .from("user_contracts")
-    .select("contract_address, contract_name, display_image, banner_image, max_supply, is_verified, user_id, category, chain_id")
+    .select("contract_address, contract_name, display_image, banner_image, max_supply, is_verified, user_id, category")
     .eq("is_public", true)
     .order("deployed_at", { ascending: false });
 
