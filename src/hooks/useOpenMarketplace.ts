@@ -103,12 +103,12 @@ export function useOpenMarketplace() {
     durationDays: number = 30
   ) => {
     try {
-      const listingFee = parseEther('2'); // 2 G listing fee (updated from 5G)
+      const listingFee = parseEther('2'); // 2 native token listing fee
       
       // Calculate expiration timestamp (current time + duration in seconds)
       const expiresAt = BigInt(Math.floor(Date.now() / 1000) + (durationDays * 24 * 60 * 60));
       
-      // For ERC721, amount is always 1, payToken is 0x0 for native token (G)
+      // For ERC721, amount is always 1, payToken is 0x0 for native token
       const payToken = '0x0000000000000000000000000000000000000000';
       const amount = BigInt(1);
 
@@ -120,17 +120,19 @@ export function useOpenMarketplace() {
         amount: amount.toString(),
         expiresAt: expiresAt.toString(),
         listingFee: listingFee.toString(),
-        durationDays
+        durationDays,
+        chain: activeChain.name,
+        contract: activeOpenMarket.address,
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'listItem',
         args: [nftAddress as `0x${string}`, tokenId, payToken as `0x${string}`, priceInWei, amount, expiresAt],
-        value: listingFee, // Pay 2 G listing fee
+        value: listingFee,
         account: address as `0x${string}`,
-        chain: gravityChain,
+        chain: activeChain,
       });
 
       setTxHash(hash);
