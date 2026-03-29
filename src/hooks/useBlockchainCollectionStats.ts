@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, NFT_COLLECTION_ABI, OPEN_MARKET_CONFIG, MONAD_CONTRACTS } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { gravityChain } from "@/config/wagmi";
+import { monadChain } from "@/config/chains";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -29,6 +30,7 @@ export interface BlockchainCollectionStats {
   highest_sale: number;
   is_verified: boolean;
   category?: string;
+  chain_id?: number; // Track which chain this collection is on
 }
 
 // ⚡ OPTIMIZED: Increased refresh interval to 30 minutes to reduce DB load
