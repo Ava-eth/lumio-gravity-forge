@@ -218,6 +218,9 @@ export function NFTCard({
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         )}
+
+        {/* Chain badge */}
+        <ChainBadge chainId={chainId} size="sm" className="absolute top-2 left-2 z-10" />
       </div>
 
       {/* Content below image - OpenSea style */}
