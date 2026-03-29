@@ -4,8 +4,9 @@ import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { getPublicClient } from 'wagmi/actions';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { OPEN_MARKET_CONFIG, getOpenMarketConfig, OPEN_MARKET_V2_CONFIG, OPEN_MARKET_V1_ADDRESS, OPEN_MARKET_V2_ADDRESS } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, getOpenMarketConfig, OPEN_MARKET_V2_CONFIG, OPEN_MARKET_V1_ADDRESS, OPEN_MARKET_V2_ADDRESS, getOpenMarketConfigForChain } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 import { supabase } from '@/integrations/supabase/client';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
@@ -71,11 +72,16 @@ const DEBUG = import.meta.env.DEV && false;
  */
 export function useOpenMarketplace() {
   const { toast } = useToast();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
   const config = useConfig();
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
+
+  const isMonad = chain?.id === monadChain.id;
+  const activeChain = isMonad ? monadChain : gravityChain;
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
+  const activeCurrency = activeOpenMarket.nativeCurrency;
 
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({
     hash: txHash,
