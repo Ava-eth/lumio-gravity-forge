@@ -175,6 +175,7 @@ function CollectionCard({
             {collection.collection_name}
           </h3>
           {collection.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-2.5 w-2.5 sm:h-3 sm:w-3 shrink-0" />}
+          <ChainBadge chainId={(collection as any).chain_id} size="sm" />
         </div>
         <div className="flex justify-between items-center text-[9px] sm:text-[10px] md:text-xs">
           <span className="text-muted-foreground flex items-center gap-1">

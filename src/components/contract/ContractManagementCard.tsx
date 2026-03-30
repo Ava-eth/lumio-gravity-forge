@@ -9,6 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { UserContract } from "@/hooks/useUserContracts";
 import { supabase } from "@/integrations/supabase/client";
 import { useState, useEffect } from "react";
+import { ChainBadge } from "@/components/ui/chain-badge";
+import { getExplorerUrl, monadChain } from "@/config/chains";
 import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNavigate } from "react-router-dom";
 import { useReadContract } from "wagmi";
@@ -165,7 +167,8 @@ export function ContractManagementCard({
     });
   };
   const viewOnExplorer = () => {
-    window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
+    const url = getExplorerUrl(contract.chain_id || 1625, contract.contract_address);
+    window.open(url, '_blank');
   };
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -358,6 +361,7 @@ export function ContractManagementCard({
             )}
             <CardTitle className="text-base sm:text-lg flex items-center gap-2 flex-wrap">
               <span className="break-words">{contract.contract_name}</span>
+              <ChainBadge chainId={contract.chain_id ?? undefined} size="sm" />
               {contract.is_verified && <Badge variant="default" className="text-xs whitespace-nowrap flex-shrink-0">
                   Verified
                 </Badge>}
@@ -405,7 +409,7 @@ export function ContractManagementCard({
 
         <div className="flex items-center justify-between text-xs sm:text-sm gap-2">
           <span className="text-muted-foreground whitespace-nowrap">Mint Price:</span>
-          <span className="font-medium break-words text-right">{contract.mint_price}G</span>
+          <span className="font-medium break-words text-right">{contract.mint_price}{contract.chain_id === monadChain.id ? ' MON' : 'G'}</span>
         </div>
 
         <div className="pt-2 border-t">

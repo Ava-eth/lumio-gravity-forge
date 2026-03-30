@@ -10,6 +10,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { formatAddress, formatDate } from '@/lib/csv-export';
 import { ExternalLink } from 'lucide-react';
+import { ChainBadge } from '@/components/ui/chain-badge';
 
 interface CollectionsTabProps {
   data: UserTrackingData[] | undefined;

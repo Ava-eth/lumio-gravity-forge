@@ -14,6 +14,8 @@ import { Star, Trophy, Flame, ChevronUp, ChevronDown, X, LayoutGrid, List, Loade
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { ChainBadge } from "@/components/ui/chain-badge";
+import { monadChain } from "@/config/chains";
 
 // Unique category names
 const CATEGORIES = [
@@ -646,6 +648,7 @@ const Collections = () => {
                                       Gravity
                                     </Badge>
                                   )}
+                                  <ChainBadge chainId={(collection as any).chain_id} size="sm" />
                                 </div>
                               </div>
                             </div>
@@ -782,6 +785,7 @@ const Collections = () => {
                           <div className="p-4 space-y-2">
                             <div className="flex items-center gap-2">
                               <h3 className="font-semibold truncate flex-1">{collection.collection_name}</h3>
+                              <ChainBadge chainId={(collection as any).chain_id} size="sm" />
                               {collection.is_verified && (
                                 <img
                                   src="https://imgur.com/2OGgRaf.png"
