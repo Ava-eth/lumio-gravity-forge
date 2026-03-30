@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DragCarousel, DragCarouselItem } from "@/components/ui/drag-carousel";
 import { useMarketplaceLeaderboard } from "@/hooks/useMarketplaceAPI";
+import { ChainBadge } from "@/components/ui/chain-badge";
 
 // Define CollectionWithStats locally since useAllCollectionStats doesn't export it
 interface CollectionWithStats {
