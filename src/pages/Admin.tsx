@@ -336,6 +336,18 @@ export default function Admin() {
             <PlatformFeesManager />
           </div>
         );
+      case 'contract-fees':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Contract Fee Management</h2>
+              <p className="text-muted-foreground mt-1">
+                Set on-chain fees for NFT Factory and Launchpad contracts across all chains
+              </p>
+            </div>
+            <AdminContractFeesManager />
+          </div>
+        );
       case 'treasury':
         return (
           <div className="space-y-6">
