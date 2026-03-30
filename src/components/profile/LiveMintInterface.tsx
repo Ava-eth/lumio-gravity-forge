@@ -11,6 +11,8 @@ import { parseEther, formatEther } from 'viem';
 import { Zap, ExternalLink, Coins, Rocket, Package } from 'lucide-react';
 import { NFT_COLLECTION_ABI, NFT_COLLECTION_FACTORY_CONFIG, PLATFORM_FEES } from '@/config/contracts';
 import { useUserContracts } from '@/hooks/useUserContracts';
+import { ChainBadge } from '@/components/ui/chain-badge';
+import { monadChain } from '@/config/chains';
 import { useSyncSingleToken } from '@/hooks/useNFTMetadata';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -309,7 +311,7 @@ export function LiveMintInterface() {
             Mint from Your Deployed Contracts
           </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Mint NFTs from your already deployed contracts on Gravity Chain
+            Mint NFTs from your deployed contracts
           </p>
         </CardHeader>
         
@@ -349,6 +351,7 @@ export function LiveMintInterface() {
                           <Badge variant="secondary" className="text-xs">
                             {contract.contract_symbol}
                           </Badge>
+                          <ChainBadge chainId={contract.chain_id ?? undefined} size="sm" />
                         </div>
                       </SelectItem>
                     ))}
@@ -370,7 +373,7 @@ export function LiveMintInterface() {
                   {mintPrice && (
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Mint Price:</span>
-                      <span className="text-sm font-mono">{formatEther(mintPrice)} G</span>
+                      <span className="text-sm font-mono">{formatEther(mintPrice)} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}</span>
                     </div>
                   )}
                   {maxSupply && tokenCounter && (

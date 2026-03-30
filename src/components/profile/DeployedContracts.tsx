@@ -19,6 +19,9 @@ import { useNFTCollectionFactoryV3 } from "@/hooks/useNFTCollectionFactoryV3";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import { ChainBadge } from "@/components/ui/chain-badge";
+import { getExplorerUrl } from "@/config/chains";
+import { monadChain } from "@/config/chains";
 
 interface DeployedContractsProps {
   walletAddress: string;
@@ -329,6 +332,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                     </div>
                   )}
                   <span className="font-medium text-sm truncate">{contract.contract_name}</span>
+                  <ChainBadge chainId={contract.chain_id ?? undefined} size="sm" />
                 </div>
                 
                 {/* Symbol */}
@@ -343,7 +347,9 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                 
                 {/* Price */}
                 <div className="flex-1 min-w-[70px]">
-                  <span className="text-sm font-medium text-white">{contract.mint_price}G</span>
+                  <span className="text-sm font-medium text-white">
+                    {contract.mint_price}{contract.chain_id === monadChain.id ? ' MON' : 'G'}
+                  </span>
                 </div>
                 
                 {/* Status */}
@@ -366,7 +372,8 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
-                      window.open(`https://explorer.gravity.xyz/address/${contract.contract_address}`, '_blank');
+                      const explorerUrl = getExplorerUrl(contract.chain_id || 1625, contract.contract_address);
+                      window.open(explorerUrl, '_blank');
                     }}
                   >
                     <ExternalLink className="w-4 h-4" />
