@@ -61,7 +61,8 @@ import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 import { LaunchpadEscrowManager } from '@/components/admin/LaunchpadEscrowManager';
 import { LaunchpadVerificationManager } from '@/components/admin/LaunchpadVerificationManager';
 import { AIUsersAdmin } from '@/components/admin/AIUsersAdmin';
-import { Rocket, Bot } from 'lucide-react';
+import { Rocket, Bot, Wrench } from 'lucide-react';
+import { AdminContractFeesManager } from '@/components/admin/AdminContractFeesManager';
 
 type AdminView = 
   | 'dashboard'
@@ -76,6 +77,7 @@ type AdminView =
   | 'lp-claims'
   | 'nft-claims'
   | 'fees'
+  | 'contract-fees'
   | 'treasury'
   | 'launchpad-escrows'
   | 'launchpad-verification'
@@ -164,6 +166,7 @@ export default function Admin() {
     { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
     { id: 'nft-claims' as AdminView, label: 'NFT Holder Bonus', icon: Star },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
+    { id: 'contract-fees' as AdminView, label: 'Contract Fees', icon: Wrench },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'launchpad-escrows' as AdminView, label: 'Launchpad Escrows', icon: Rocket },
     { id: 'launchpad-verification' as AdminView, label: 'Launchpad Verify', icon: Shield },
@@ -331,6 +334,18 @@ export default function Admin() {
               </p>
             </div>
             <PlatformFeesManager />
+          </div>
+        );
+      case 'contract-fees':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Contract Fee Management</h2>
+              <p className="text-muted-foreground mt-1">
+                Set on-chain fees for NFT Factory and Launchpad contracts across all chains
+              </p>
+            </div>
+            <AdminContractFeesManager />
           </div>
         );
       case 'treasury':
