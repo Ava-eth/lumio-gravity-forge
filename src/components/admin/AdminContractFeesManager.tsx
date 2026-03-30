@@ -125,7 +125,7 @@ function NFTFactoryFeeCard({ config }: { config: ContractFeeConfig }) {
     chainId: config.chainId,
   });
 
-  const isOwner = address && owner && address.toLowerCase() === (owner as string).toLowerCase();
+  const isOwner = address && owner && address.toLowerCase() === String(owner).toLowerCase();
 
   const refetchAll = () => { r1(); r2(); r3(); };
 
@@ -135,9 +135,9 @@ function NFTFactoryFeeCard({ config }: { config: ContractFeeConfig }) {
       return;
     }
 
-    const newDeploy = deployFee ? parseEther(deployFee) : (currentDeployFee as bigint) ?? BigInt(0);
-    const newColl = collFee ? parseEther(collFee) : (currentCollFee as bigint) ?? BigInt(0);
-    const newNft = nftFee ? parseEther(nftFee) : (currentNftFee as bigint) ?? BigInt(0);
+    const newDeploy = deployFee ? parseEther(deployFee) : BigInt(currentDeployFee as any ?? 0);
+    const newColl = collFee ? parseEther(collFee) : BigInt(currentCollFee as any ?? 0);
+    const newNft = nftFee ? parseEther(nftFee) : BigInt(currentNftFee as any ?? 0);
 
     writeContract({
       address: config.address,
@@ -150,7 +150,7 @@ function NFTFactoryFeeCard({ config }: { config: ContractFeeConfig }) {
     toast({ title: 'Transaction submitted', description: 'Setting fees on-chain...' });
   };
 
-  const fmt = (val: unknown) => val != null ? formatEther(val as bigint) : '—';
+  const fmt = (val: unknown) => val != null ? formatEther(BigInt(val as any)) : '—';
 
   return (
     <Card>
@@ -301,11 +301,11 @@ function LaunchpadFeeCard({ config }: { config: ContractFeeConfig }) {
     chainId: config.chainId,
   });
 
-  const isOwner = address && owner && address.toLowerCase() === (owner as string).toLowerCase();
+  const isOwner = address && owner && address.toLowerCase() === String(owner).toLowerCase();
 
   const refetchAll = () => { r1(); r2(); r3(); };
 
-  const fmt = (val: unknown) => val != null ? formatEther(val as bigint) : '—';
+  const fmt = (val: unknown) => val != null ? formatEther(BigInt(val as any)) : '—';
 
   const handleSetFees = () => {
     if (!deployFee && !launchFee) {
@@ -313,8 +313,8 @@ function LaunchpadFeeCard({ config }: { config: ContractFeeConfig }) {
       return;
     }
 
-    const newDeploy = deployFee ? parseEther(deployFee) : (currentDeployFee as bigint) ?? BigInt(0);
-    const newLaunch = launchFee ? parseEther(launchFee) : (currentLaunchFee as bigint) ?? BigInt(0);
+    const newDeploy = deployFee ? parseEther(deployFee) : BigInt(currentDeployFee as any ?? 0);
+    const newLaunch = launchFee ? parseEther(launchFee) : BigInt(currentLaunchFee as any ?? 0);
 
     writeContract({
       address: config.address,
