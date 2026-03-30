@@ -24,7 +24,7 @@ import { LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from '@/hooks/useLau
 interface ContractFeeConfig {
   label: string;
   address: `0x${string}`;
-  abi: any[];
+  abi: readonly any[];
   chainId: number;
   chainName: string;
   currency: string;
