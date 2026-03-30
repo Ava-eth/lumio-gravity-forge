@@ -61,7 +61,8 @@ import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 import { LaunchpadEscrowManager } from '@/components/admin/LaunchpadEscrowManager';
 import { LaunchpadVerificationManager } from '@/components/admin/LaunchpadVerificationManager';
 import { AIUsersAdmin } from '@/components/admin/AIUsersAdmin';
-import { Rocket, Bot } from 'lucide-react';
+import { Rocket, Bot, Wrench } from 'lucide-react';
+import { AdminContractFeesManager } from '@/components/admin/AdminContractFeesManager';
 
 type AdminView = 
   | 'dashboard'
@@ -76,6 +77,7 @@ type AdminView =
   | 'lp-claims'
   | 'nft-claims'
   | 'fees'
+  | 'contract-fees'
   | 'treasury'
   | 'launchpad-escrows'
   | 'launchpad-verification'
