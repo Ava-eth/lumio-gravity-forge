@@ -166,6 +166,7 @@ export default function Admin() {
     { id: 'lp-claims' as AdminView, label: 'LP Claims', icon: Diamond },
     { id: 'nft-claims' as AdminView, label: 'NFT Holder Bonus', icon: Star },
     { id: 'fees' as AdminView, label: 'Platform Fees', icon: DollarSign },
+    { id: 'contract-fees' as AdminView, label: 'Contract Fees', icon: Wrench },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'launchpad-escrows' as AdminView, label: 'Launchpad Escrows', icon: Rocket },
     { id: 'launchpad-verification' as AdminView, label: 'Launchpad Verify', icon: Shield },
