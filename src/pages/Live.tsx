@@ -697,7 +697,7 @@ const Live = () => {
                       <div className="grid grid-cols-3 gap-4 mb-4">
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Price</div>
-                          <CollectionPriceDisplay collectionAddress={contract.contract_address} mintPrice={contract.mint_price} gTokenUsdPrice={gTokenUsdPrice} factoryVersion={contract.factory_version || undefined} />
+                          <CollectionPriceDisplay collectionAddress={contract.contract_address} mintPrice={contract.mint_price} gTokenUsdPrice={gTokenUsdPrice} factoryVersion={contract.factory_version || undefined} chainId={(contract as any).chain_id} />
                         </div>
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Items</div>
