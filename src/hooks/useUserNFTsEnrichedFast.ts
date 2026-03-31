@@ -43,6 +43,7 @@ export interface EnrichedNFTFast {
   marketplace_block: number | null;
   has_active_listing: boolean;
   effective_price: string | null;
+  chain_id: number | null;
 }
 
 export const useUserNFTsEnrichedFast = (
