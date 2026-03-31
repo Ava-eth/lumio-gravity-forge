@@ -85,17 +85,15 @@ export const useUserNFTsEnrichedFast = (
       // Transform to match expected format
       const enrichedNFTs: EnrichedNFTFast[] = (data || []).map((nft: any) => ({
         ...nft,
-        // Ensure nft_price is string (view may return number)
         nft_price: nft.nft_price != null ? String(nft.nft_price) : null,
         effective_price: nft.effective_price != null ? String(nft.effective_price) : null,
         marketplace_price: nft.marketplace_price != null ? String(nft.marketplace_price) : null,
-        // Cast listing_type to expected union type
         listing_type: nft.listing_type as 'fixed' | 'auction' | null,
         listing_status: nft.listing_status as 'active' | 'sold' | 'cancelled' | null,
-        // Ensure boolean fields are properly typed
         has_active_listing: nft.has_active_listing === true,
         marketplace_is_active: nft.marketplace_is_active === true,
         is_listed: nft.is_listed === true,
+        chain_id: chainMap.get(`${nft.collection_address}-${nft.token_id}`) ?? null,
       }));
 
       const listedCount = enrichedNFTs.filter(nft => nft.has_active_listing).length;
