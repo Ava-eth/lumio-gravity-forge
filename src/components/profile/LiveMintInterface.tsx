@@ -440,7 +440,7 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between pt-2 border-t">
                           <span className="text-sm font-medium">Total Cost:</span>
                           <Badge variant="default" className="font-mono">
-                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} G
+                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}
