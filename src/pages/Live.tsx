@@ -51,9 +51,10 @@ function CollectionPriceDisplay({
   const { data: v3LowestPrice } = useQuery({
     queryKey: ['v3-lowest-price', collectionAddress],
     queryFn: async () => {
+      const isMonad = chainId === monadChain.id;
       const client = createPublicClient({
-        chain: gravityChain,
-        transport: http(),
+        chain: isMonad ? monadChain as any : gravityChain,
+        transport: http(isMonad ? monadChain.rpcUrls.default.http[0] : undefined),
       });
       
       try {
