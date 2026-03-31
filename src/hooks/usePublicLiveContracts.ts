@@ -77,7 +77,8 @@ export function usePublicLiveContracts() {
           display_priority,
           lp_minting_enabled,
           lp_cost,
-          user_id
+          user_id,
+          chain_id
         `)
         .eq('lp_minting_enabled', true)
         .gt('lp_cost', 0);
