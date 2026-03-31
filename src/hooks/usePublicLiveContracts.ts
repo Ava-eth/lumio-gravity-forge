@@ -32,7 +32,8 @@ export interface PublicLiveContract {
   mint_end_date?: string | null;
   is_featured?: boolean;
   display_priority?: number;
-  factory_version?: string | null; // V1, V2, V3 - for determining mint interface
+  factory_version?: string | null;
+  chain_id?: number | null;
 }
 
 export function usePublicLiveContracts() {
