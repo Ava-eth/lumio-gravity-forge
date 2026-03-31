@@ -487,7 +487,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                 <span className="font-mono font-semibold text-foreground">
                   {formatGAmount(listingPrice, { showG: false })}
                 </span>
-                <span className="text-muted-foreground text-sm">G</span>
+                <span className="text-muted-foreground text-sm">{nft.chain_id === 143 ? 'MON' : 'G'}</span>
               </div>
             ) : (
               <span className="text-xs text-muted-foreground">Not listed</span>
