@@ -132,10 +132,14 @@ export function usePublicLiveContracts() {
       // The database function also filters, but this ensures unverified don't slip through
       const verifiedContracts = allContracts.filter(c => c.is_verified === true);
       
-      // Create public client for blockchain reads
-      const publicClient = createPublicClient({
+      // Create public clients for both chains
+      const gravityClient = createPublicClient({
         chain: gravityChain,
         transport: http()
+      });
+      const monadClient = createPublicClient({
+        chain: monadChain as any,
+        transport: http(monadChain.rpcUrls.default.http[0])
       });
       
       // Fetch blockchain data and first NFT image for each contract
