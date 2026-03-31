@@ -24,7 +24,10 @@ import { useCollectionLPConfig } from "@/hooks/useLPPurchase";
 import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http, formatEther } from "viem";
 import { NFT_COLLECTION_V3_ABI } from "@/config/contracts";
-import { gravityChain } from "@/config/wagmi";
+import { gravityChain, monadChain } from "@/config/chains";
+import { ChainBadge } from "@/components/ui/chain-badge";
+
+const MONAD_LOGO = "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png";
 
 // Price display component for collection cards - fetches LP config or V3 phase prices
 function CollectionPriceDisplay({
