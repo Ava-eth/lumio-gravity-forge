@@ -172,7 +172,8 @@ export function usePublicLiveContracts() {
           return {
             ...contract,
             total_minted: totalMinted,
-            first_nft_image: nftData?.image_url || null
+            first_nft_image: nftData?.image_url || null,
+            chain_id: contractChainId || gravityChain.id,
           };
         })
       );
