@@ -68,6 +68,17 @@ export const useUserNFTsEnrichedFast = (
         throw error;
       }
 
+      // Fetch chain_id from nft_metadata for all owned NFTs
+      const { data: chainData } = await supabase
+        .from('nft_metadata')
+        .select('collection_address, token_id, chain_id')
+        .eq('owner_address', walletAddress.toLowerCase());
+      
+      const chainMap = new Map<string, number | null>();
+      for (const item of (chainData || [])) {
+        chainMap.set(`${item.collection_address}-${item.token_id}`, item.chain_id);
+      }
+
       DEBUG && console.log(`✅ Fast query complete: ${data?.length || 0} NFTs with marketplace data`);
 
       // Transform to match expected format
