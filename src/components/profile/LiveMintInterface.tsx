@@ -479,7 +479,7 @@ export function LiveMintInterface() {
                   </p>
                   {hash && (
                     <a
-                      href={`https://explorer.gravity.xyz/tx/${hash}`}
+                      href={`${selectedContractData?.chain_id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/tx/${hash}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-success hover:text-success/80 text-xs flex items-center gap-1 mt-1"
