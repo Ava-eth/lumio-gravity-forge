@@ -34,12 +34,14 @@ function CollectionPriceDisplay({
   collectionAddress,
   mintPrice,
   gTokenUsdPrice,
-  factoryVersion
+  factoryVersion,
+  chainId,
 }: {
   collectionAddress: string;
   mintPrice: number;
   gTokenUsdPrice: number;
   factoryVersion?: string;
+  chainId?: number | null;
 }) {
   const {
     data: lpConfig
