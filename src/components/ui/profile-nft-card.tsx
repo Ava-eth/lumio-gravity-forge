@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { DollarSign, Trash2, Loader2 } from "lucide-react";
+import { ChainBadge } from "@/components/ui/chain-badge";
 import verifiedBadge from "@/assets/verified.png";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
