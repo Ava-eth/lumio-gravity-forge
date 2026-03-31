@@ -447,7 +447,7 @@ export function LiveMintInterface() {
                     </>
                   )}
                   <p className="text-xs text-muted-foreground mt-1">
-                    {isOwner ? "You're the contract owner - mint for free!" : "Price will be paid in G tokens on Gravity Chain"}
+                    {isOwner ? "You're the contract owner - mint for free!" : `Price will be paid in ${selectedContractData?.chain_id === monadChain.id ? 'MON on Monad' : 'G on Gravity Chain'}`}
                   </p>
                 </div>
               )}
