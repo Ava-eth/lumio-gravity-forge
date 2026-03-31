@@ -454,6 +454,13 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
             Listed
           </Badge>
         )}
+        
+        {/* Chain badge for Monad NFTs */}
+        {!nft.is_listed && (
+          <div className="absolute top-2 right-2">
+            <ChainBadge chainId={nft.chain_id} size="sm" />
+          </div>
+        )}
       </div>
 
       {/* Content below image - OpenSea style */}
