@@ -145,10 +145,12 @@ export function usePublicLiveContracts() {
       // Fetch blockchain data and first NFT image for each contract
       const contractsWithData = await Promise.all(
         verifiedContracts.map(async (contract) => {
-          // Read total minted from blockchain
-          let totalMinted = contract.total_minted; // fallback to DB value
+          // Read total minted from blockchain - use correct chain client
+          let totalMinted = contract.total_minted;
+          const contractChainId = (contract as any).chain_id;
+          const client = contractChainId === monadChain.id ? monadClient : gravityClient;
           try {
-            const tokenCounter = await publicClient.readContract({
+            const tokenCounter = await client.readContract({
               address: contract.contract_address as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: 'tokenCounter'
