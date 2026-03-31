@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 const DEBUG = import.meta.env.DEV && false;
