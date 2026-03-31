@@ -424,7 +424,7 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium">Mint Price:</span>
                           <Badge variant="outline" className="font-mono text-xs">
-                            {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} G
+                            {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}
@@ -432,7 +432,7 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium">Platform Fee:</span>
                           <Badge variant="outline" className="font-mono text-xs">
-                            {formatEther(BigInt(nftFee.toString()) * BigInt(amount || 1))} G
+                            {formatEther(BigInt(nftFee.toString()) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}
@@ -440,14 +440,14 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between pt-2 border-t">
                           <span className="text-sm font-medium">Total Cost:</span>
                           <Badge variant="default" className="font-mono">
-                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} G
+                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}
                     </>
                   )}
                   <p className="text-xs text-muted-foreground mt-1">
-                    {isOwner ? "You're the contract owner - mint for free!" : "Price will be paid in G tokens on Gravity Chain"}
+                    {isOwner ? "You're the contract owner - mint for free!" : `Price will be paid in ${selectedContractData?.chain_id === monadChain.id ? 'MON on Monad' : 'G on Gravity Chain'}`}
                   </p>
                 </div>
               )}
@@ -479,7 +479,7 @@ export function LiveMintInterface() {
                   </p>
                   {hash && (
                     <a
-                      href={`https://explorer.gravity.xyz/tx/${hash}`}
+                      href={`${selectedContractData?.chain_id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/tx/${hash}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-success hover:text-success/80 text-xs flex items-center gap-1 mt-1"

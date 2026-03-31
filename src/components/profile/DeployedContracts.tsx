@@ -347,8 +347,8 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                 
                 {/* Price */}
                 <div className="flex-1 min-w-[70px]">
-                  <span className="text-sm font-medium text-white">
-                    {contract.mint_price}{contract.chain_id === monadChain.id ? ' MON' : 'G'}
+                  <span className="text-sm font-medium text-foreground">
+                    {contract.mint_price} {contract.chain_id === monadChain.id ? 'MON' : 'G'}
                   </span>
                 </div>
                 

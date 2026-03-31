@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { DollarSign, Trash2, Loader2 } from "lucide-react";
+import { ChainBadge } from "@/components/ui/chain-badge";
 import verifiedBadge from "@/assets/verified.png";
 import { useNavigate } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
@@ -453,6 +454,13 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
             Listed
           </Badge>
         )}
+        
+        {/* Chain badge for Monad NFTs */}
+        {!nft.is_listed && (
+          <div className="absolute top-2 right-2">
+            <ChainBadge chainId={nft.chain_id} size="sm" />
+          </div>
+        )}
       </div>
 
       {/* Content below image - OpenSea style */}
@@ -479,7 +487,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                 <span className="font-mono font-semibold text-foreground">
                   {formatGAmount(listingPrice, { showG: false })}
                 </span>
-                <span className="text-muted-foreground text-sm">G</span>
+                <span className="text-muted-foreground text-sm">{nft.chain_id === 143 ? 'MON' : 'G'}</span>
               </div>
             ) : (
               <span className="text-xs text-muted-foreground">Not listed</span>

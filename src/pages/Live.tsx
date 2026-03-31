@@ -24,19 +24,24 @@ import { useCollectionLPConfig } from "@/hooks/useLPPurchase";
 import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, http, formatEther } from "viem";
 import { NFT_COLLECTION_V3_ABI } from "@/config/contracts";
-import { gravityChain } from "@/config/wagmi";
+import { gravityChain, monadChain } from "@/config/chains";
+import { ChainBadge } from "@/components/ui/chain-badge";
+
+const MONAD_LOGO = "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png";
 
 // Price display component for collection cards - fetches LP config or V3 phase prices
 function CollectionPriceDisplay({
   collectionAddress,
   mintPrice,
   gTokenUsdPrice,
-  factoryVersion
+  factoryVersion,
+  chainId,
 }: {
   collectionAddress: string;
   mintPrice: number;
   gTokenUsdPrice: number;
   factoryVersion?: string;
+  chainId?: number | null;
 }) {
   const {
     data: lpConfig
@@ -46,9 +51,10 @@ function CollectionPriceDisplay({
   const { data: v3LowestPrice } = useQuery({
     queryKey: ['v3-lowest-price', collectionAddress],
     queryFn: async () => {
+      const isMonad = chainId === monadChain.id;
       const client = createPublicClient({
-        chain: gravityChain,
-        transport: http(),
+        chain: isMonad ? monadChain as any : gravityChain,
+        transport: http(isMonad ? monadChain.rpcUrls.default.http[0] : undefined),
       });
       
       try {
@@ -105,12 +111,15 @@ function CollectionPriceDisplay({
   // Use V3 lowest price if available, otherwise use mintPrice
   const displayPrice = factoryVersion === 'V3' && v3LowestPrice !== null ? v3LowestPrice : mintPrice;
   
+  const isMonadCollection = chainId === monadChain.id;
+  const currencyLabel = isMonadCollection ? 'MON' : 'G';
+  
   return <div className="font-bold text-sm">
       {displayPrice > 0 ? <>
-          <span className="text-primary">{formatGAmount(displayPrice)}</span>
-          <div className="text-[10px] text-muted-foreground">
+          <span className="text-primary">{isMonadCollection ? displayPrice.toFixed(2) : formatGAmount(displayPrice)} {currencyLabel}</span>
+          {!isMonadCollection && <div className="text-[10px] text-muted-foreground">
             {formatGWithUSD(displayPrice, gTokenUsdPrice).usd}
-          </div>
+          </div>}
         </> : isLPMint ? <>
           <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent flex items-center justify-center gap-1">
             
@@ -667,7 +676,11 @@ const Live = () => {
                       {/* Chain Icon (top right) */}
                       <div className="absolute top-3 right-3">
                         <div className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
-                          <img src={gravityLogo} alt="Gravity" className="w-5 h-5 rounded-full" />
+                          <img 
+                            src={(contract as any).chain_id === monadChain.id ? MONAD_LOGO : gravityLogo} 
+                            alt={(contract as any).chain_id === monadChain.id ? "Monad" : "Gravity"} 
+                            className="w-5 h-5 rounded-full" 
+                          />
                         </div>
                       </div>
                     </div>
@@ -684,7 +697,7 @@ const Live = () => {
                       <div className="grid grid-cols-3 gap-4 mb-4">
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Price</div>
-                          <CollectionPriceDisplay collectionAddress={contract.contract_address} mintPrice={contract.mint_price} gTokenUsdPrice={gTokenUsdPrice} factoryVersion={contract.factory_version || undefined} />
+                          <CollectionPriceDisplay collectionAddress={contract.contract_address} mintPrice={contract.mint_price} gTokenUsdPrice={gTokenUsdPrice} factoryVersion={contract.factory_version || undefined} chainId={(contract as any).chain_id} />
                         </div>
                         <div className="text-center">
                           <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-1">Items</div>

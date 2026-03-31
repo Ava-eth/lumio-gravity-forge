@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 
 const DEBUG = import.meta.env.DEV && false;
@@ -32,7 +32,8 @@ export interface PublicLiveContract {
   mint_end_date?: string | null;
   is_featured?: boolean;
   display_priority?: number;
-  factory_version?: string | null; // V1, V2, V3 - for determining mint interface
+  factory_version?: string | null;
+  chain_id?: number | null;
 }
 
 export function usePublicLiveContracts() {
@@ -130,19 +131,25 @@ export function usePublicLiveContracts() {
       // The database function also filters, but this ensures unverified don't slip through
       const verifiedContracts = allContracts.filter(c => c.is_verified === true);
       
-      // Create public client for blockchain reads
-      const publicClient = createPublicClient({
+      // Create public clients for both chains
+      const gravityClient = createPublicClient({
         chain: gravityChain,
         transport: http()
+      });
+      const monadClient = createPublicClient({
+        chain: monadChain as any,
+        transport: http(monadChain.rpcUrls.default.http[0])
       });
       
       // Fetch blockchain data and first NFT image for each contract
       const contractsWithData = await Promise.all(
         verifiedContracts.map(async (contract) => {
-          // Read total minted from blockchain
-          let totalMinted = contract.total_minted; // fallback to DB value
+          // Read total minted from blockchain - use correct chain client
+          let totalMinted = contract.total_minted;
+          const contractChainId = (contract as any).chain_id;
+          const client = contractChainId === monadChain.id ? monadClient : gravityClient;
           try {
-            const tokenCounter = await publicClient.readContract({
+            const tokenCounter = await client.readContract({
               address: contract.contract_address as `0x${string}`,
               abi: NFT_COLLECTION_ABI,
               functionName: 'tokenCounter'
@@ -164,7 +171,8 @@ export function usePublicLiveContracts() {
           return {
             ...contract,
             total_minted: totalMinted,
-            first_nft_image: nftData?.image_url || null
+            first_nft_image: nftData?.image_url || null,
+            chain_id: contractChainId || gravityChain.id,
           };
         })
       );
