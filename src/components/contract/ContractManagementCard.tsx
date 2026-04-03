@@ -135,6 +135,7 @@ export function ContractManagementCard({
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'paused',
+    chainId: contractChainId,
   });
 
   // Read actual minted count from blockchain (tokenCounter)
