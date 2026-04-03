@@ -1164,7 +1164,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <Alert className="bg-lumio-primary/5 border-lumio-primary/20">
                   <Info className="h-4 w-4 text-lumio-primary" />
                   <AlertDescription className="text-sm">
-                    When LP minting is enabled, users spend LP instead of G to mint. The on-chain mint price will be set to 0.
+                    When LP minting is enabled, users spend LP instead of {currencySymbol} to mint. The on-chain mint price will be set to 0.
                   </AlertDescription>
                 </Alert>
 
