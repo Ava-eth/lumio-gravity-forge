@@ -76,27 +76,57 @@ export function useUserContracts() {
       };
 
       // Read token counter from blockchain for each contract
+      // Also determine chain_id by checking which chain has the contract
       const contractsWithBlockchainData = await Promise.all(
         (data as unknown as UserContract[]).map(async (contract) => {
           let totalMinted = contract.total_minted;
           
           if (!isValidAddress(contract.contract_address)) {
-            return { ...contract, total_minted: totalMinted };
+            return { ...contract, total_minted: totalMinted, chain_id: contract.chain_id ?? 1625 };
           }
           
-          // Use the correct client based on contract's chain_id
-          const contractChainId = (contract as any).chain_id;
-          const client = contractChainId === monadChain.id ? monadClient : gravityClient;
+          // If chain_id is already set from DB (future), use it directly
+          let contractChainId = (contract as any).chain_id;
           
-          try {
-            const tokenCounter = await client.readContract({
-              address: contract.contract_address as `0x${string}`,
-              abi: NFT_COLLECTION_ABI,
-              functionName: 'tokenCounter'
-            } as any);
-            totalMinted = Number(tokenCounter);
-          } catch (err) {
-            DEBUG && console.error(`Failed to read tokenCounter for ${contract.contract_address}:`, err);
+          // If chain_id is not set or is default, try to detect by checking Monad first
+          if (!contractChainId || contractChainId === 1625) {
+            try {
+              // Quick check: try reading tokenCounter on Monad
+              const monadResult = await monadClient.readContract({
+                address: contract.contract_address as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: 'tokenCounter'
+              } as any);
+              // If successful, this contract is on Monad
+              contractChainId = monadChain.id;
+              totalMinted = Number(monadResult);
+            } catch {
+              // Not on Monad, use Gravity
+              contractChainId = 1625;
+              try {
+                const gravityResult = await gravityClient.readContract({
+                  address: contract.contract_address as `0x${string}`,
+                  abi: NFT_COLLECTION_ABI,
+                  functionName: 'tokenCounter'
+                } as any);
+                totalMinted = Number(gravityResult);
+              } catch (err) {
+                DEBUG && console.error(`Failed to read tokenCounter for ${contract.contract_address}:`, err);
+              }
+            }
+          } else {
+            // chain_id is already known, just read tokenCounter from the right chain
+            const client = contractChainId === monadChain.id ? monadClient : gravityClient;
+            try {
+              const tokenCounter = await client.readContract({
+                address: contract.contract_address as `0x${string}`,
+                abi: NFT_COLLECTION_ABI,
+                functionName: 'tokenCounter'
+              } as any);
+              totalMinted = Number(tokenCounter);
+            } catch (err) {
+              DEBUG && console.error(`Failed to read tokenCounter for ${contract.contract_address}:`, err);
+            }
           }
           
           return {

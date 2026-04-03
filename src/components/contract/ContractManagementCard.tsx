@@ -65,12 +65,15 @@ export function ContractManagementCard({
     error 
   } = useNFTCollection(contract.contract_address);
 
+  const contractChainId = contract.chain_id || 1625;
+
   // Check if collection is allowed in marketplace
   const { data: isCollectionAllowed } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'allowedCollections',
     args: [contract.contract_address as `0x${string}`],
+    chainId: contractChainId,
   });
 
   // Check existing verification request
@@ -132,6 +135,7 @@ export function ContractManagementCard({
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'paused',
+    chainId: contractChainId,
   });
 
   // Read actual minted count from blockchain (tokenCounter)
@@ -139,6 +143,7 @@ export function ContractManagementCard({
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'tokenCounter',
+    chainId: contractChainId,
   });
 
   // Use blockchain data if available, fallback to database
@@ -409,7 +414,7 @@ export function ContractManagementCard({
 
         <div className="flex items-center justify-between text-xs sm:text-sm gap-2">
           <span className="text-muted-foreground whitespace-nowrap">Mint Price:</span>
-          <span className="font-medium break-words text-right">{contract.mint_price}{contract.chain_id === monadChain.id ? ' MON' : 'G'}</span>
+          <span className="font-medium break-words text-right">{contract.mint_price} {contractChainId === monadChain.id ? 'MON' : 'G'}</span>
         </div>
 
         <div className="pt-2 border-t">

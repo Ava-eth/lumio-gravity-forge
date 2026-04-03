@@ -57,6 +57,7 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNFTCollectionV3 } from "@/hooks/useNFTCollectionV3";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
+import { monadChain } from "@/config/chains";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCollectionMintLimit, useUpdateMintLimit } from "@/hooks/useMintLimit";
 import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
@@ -129,7 +130,8 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   
   // Check if this is a V3 collection
   const isV3 = contract.factory_version === 'V3';
-  
+  const contractChainId = contract.chain_id || 1625;
+  const currencySymbol = contractChainId === monadChain.id ? 'MON' : 'G';
   // Mint limit hooks (only used for V1/V2)
   const { data: mintLimitData } = useCollectionMintLimit(contract.contract_address);
   const updateMintLimit = useUpdateMintLimit();
@@ -183,6 +185,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     abi: MARKETPLACE_ABI,
     functionName: 'allowedCollections',
     args: [contract.contract_address as `0x${string}`],
+    chainId: contractChainId,
   });
 
   // Read paused state from blockchain
@@ -190,6 +193,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'paused',
+    chainId: contractChainId,
   });
 
   // Read actual minted count from blockchain
@@ -197,6 +201,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'tokenCounter',
+    chainId: contractChainId,
   });
 
   const actualMintedCount = blockchainMintedCount !== undefined 
@@ -1121,7 +1126,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div>
                     <Label className="text-sm text-muted-foreground">Current Mint Price</Label>
-                    <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} G</p>
+                    <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} {currencySymbol}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -1132,7 +1137,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                       type="number"
                       step="0.001"
                       min="0"
-                      placeholder="Enter new price in G"
+                      placeholder={`Enter new price in ${currencySymbol}`}
                       value={newMintPrice}
                       onChange={(e) => setNewMintPrice(e.target.value)}
                     />
@@ -1159,7 +1164,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <Alert className="bg-lumio-primary/5 border-lumio-primary/20">
                   <Info className="h-4 w-4 text-lumio-primary" />
                   <AlertDescription className="text-sm">
-                    When LP minting is enabled, users spend LP instead of G to mint. The on-chain mint price will be set to 0.
+                    When LP minting is enabled, users spend LP instead of {currencySymbol} to mint. The on-chain mint price will be set to 0.
                   </AlertDescription>
                 </Alert>
 
@@ -1584,6 +1589,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
               <CollectionWithdrawal
                 contractAddress={contract.contract_address}
                 collectionName={contract.contract_name}
+                chainId={contractChainId}
               />
             </CardContent>
           </Card>

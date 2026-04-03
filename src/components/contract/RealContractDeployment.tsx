@@ -326,7 +326,8 @@ export function RealContractDeployment() {
         mint_price: factoryVersion === 'V3' ? 0 : parseFloat(contractData.mintPrice),
         royalty_fee: parseFloat(contractData.royaltyFee) * 100,
         is_public: true, // Required for marketplace_collections sync trigger
-        factory_version: factoryVersion // Track which factory was used
+        factory_version: factoryVersion, // Track which factory was used
+        chain_id: chain?.id || 1625 // Save the chain the contract was deployed on
       } as any).
       select().
       single();
