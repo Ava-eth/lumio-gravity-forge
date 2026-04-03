@@ -143,6 +143,7 @@ export function ContractManagementCard({
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'tokenCounter',
+    chainId: contractChainId,
   });
 
   // Use blockchain data if available, fallback to database
