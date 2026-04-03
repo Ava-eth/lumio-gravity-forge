@@ -7,24 +7,30 @@ import { useWriteContract, useReadContract, useAccount, useBalance } from 'wagmi
 import { formatEther } from 'viem';
 import { Loader2, Wallet, ArrowDownToLine } from 'lucide-react';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
+import { monadChain } from '@/config/chains';
 
 interface CollectionWithdrawalProps {
   contractAddress: string;
   collectionName: string;
+  chainId?: number | null;
   onWithdrawSuccess?: () => void;
 }
 
-export function CollectionWithdrawal({ contractAddress, collectionName, onWithdrawSuccess }: CollectionWithdrawalProps) {
+export function CollectionWithdrawal({ contractAddress, collectionName, chainId, onWithdrawSuccess }: CollectionWithdrawalProps) {
   const { toast } = useToast();
   const { address } = useWallet();
   const { chain } = useAccount();
   const [isWithdrawing, setIsWithdrawing] = useState(false);
 
+  const contractChainId = chainId || 1625;
+  const currencySymbol = contractChainId === monadChain.id ? 'MON' : 'G';
+
   const { writeContractAsync } = useWriteContract();
 
-  // Get contract balance using native balance query (works for all contracts)
+  // Get contract balance using native balance query
   const { data: balanceData, refetch: refetchBalance } = useBalance({
     address: contractAddress as `0x${string}`,
+    chainId: contractChainId,
   });
 
   // Get owner
@@ -32,10 +38,11 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
     address: contractAddress as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'owner',
+    chainId: contractChainId,
   });
 
   const isOwner = address && owner && address.toLowerCase() === (owner as string).toLowerCase();
-  const balanceInG = balanceData ? formatEther(balanceData.value) : '0';
+  const balanceFormatted = balanceData ? formatEther(balanceData.value) : '0';
   const hasBalance = balanceData && balanceData.value > 0n;
 
   const handleWithdraw = async () => {
@@ -82,14 +89,11 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
         description: 'Waiting for confirmation...',
       });
 
-      // Wait for transaction confirmation
-      // Note: You could use useWaitForTransactionReceipt here if needed
-      
       await refetchBalance();
       
       toast({
         title: 'Withdrawal Successful! 🎉',
-        description: `Successfully withdrew ${balanceInG} G to your wallet.`,
+        description: `Successfully withdrew ${balanceFormatted} ${currencySymbol} to your wallet.`,
       });
 
       if (onWithdrawSuccess) {
@@ -117,7 +121,7 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
   };
 
   if (!isOwner) {
-    return null; // Don't show to non-owners
+    return null;
   }
 
   return (
@@ -135,7 +139,7 @@ export function CollectionWithdrawal({ contractAddress, collectionName, onWithdr
         <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
           <div>
             <p className="text-sm text-muted-foreground">Available Balance</p>
-            <p className="text-2xl font-bold">{balanceInG} G</p>
+            <p className="text-2xl font-bold">{balanceFormatted} {currencySymbol}</p>
           </div>
           <Wallet className="w-8 h-8 text-muted-foreground" />
         </div>

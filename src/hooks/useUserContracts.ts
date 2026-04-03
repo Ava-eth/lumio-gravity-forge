@@ -84,8 +84,8 @@ export function useUserContracts() {
             return { ...contract, total_minted: totalMinted };
           }
           
-          // Use the correct client based on contract's chain_id
-          const contractChainId = (contract as any).chain_id;
+          // Use the correct client based on contract's chain_id (now returned by RPC)
+          const contractChainId = contract.chain_id ?? 1625;
           const client = contractChainId === monadChain.id ? monadClient : gravityClient;
           
           try {
