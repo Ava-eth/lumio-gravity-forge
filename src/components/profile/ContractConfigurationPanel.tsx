@@ -184,6 +184,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     abi: MARKETPLACE_ABI,
     functionName: 'allowedCollections',
     args: [contract.contract_address as `0x${string}`],
+    chainId: contractChainId,
   });
 
   // Read paused state from blockchain
@@ -191,6 +192,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'paused',
+    chainId: contractChainId,
   });
 
   // Read actual minted count from blockchain
@@ -198,6 +200,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
     address: contract.contract_address as `0x${string}`,
     abi: NFT_COLLECTION_ABI,
     functionName: 'tokenCounter',
+    chainId: contractChainId,
   });
 
   const actualMintedCount = blockchainMintedCount !== undefined 
