@@ -414,7 +414,7 @@ export function ContractManagementCard({
 
         <div className="flex items-center justify-between text-xs sm:text-sm gap-2">
           <span className="text-muted-foreground whitespace-nowrap">Mint Price:</span>
-          <span className="font-medium break-words text-right">{contract.mint_price}{contract.chain_id === monadChain.id ? ' MON' : 'G'}</span>
+          <span className="font-medium break-words text-right">{contract.mint_price} {contractChainId === monadChain.id ? 'MON' : 'G'}</span>
         </div>
 
         <div className="pt-2 border-t">
