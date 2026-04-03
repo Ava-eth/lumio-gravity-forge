@@ -202,7 +202,7 @@ export const useNFTCollectionFactoryV3 = () => {
               from_address: address.toLowerCase(),
               collection_address: deployedContractAddress.toLowerCase(),
               transaction_hash: hash,
-              currency: 'G'
+              currency: factoryConfig.nativeCurrency
             });
             DEBUG && console.log('📊 [V3] Deploy activity recorded for:', deployedContractAddress);
           }
