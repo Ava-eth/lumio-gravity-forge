@@ -129,7 +129,8 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
   
   // Check if this is a V3 collection
   const isV3 = contract.factory_version === 'V3';
-  
+  const contractChainId = contract.chain_id || 1625;
+  const currencySymbol = contractChainId === monadChain.id ? 'MON' : 'G';
   // Mint limit hooks (only used for V1/V2)
   const { data: mintLimitData } = useCollectionMintLimit(contract.contract_address);
   const updateMintLimit = useUpdateMintLimit();
