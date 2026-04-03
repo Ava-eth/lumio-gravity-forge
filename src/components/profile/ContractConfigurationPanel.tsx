@@ -57,6 +57,7 @@ import { useNFTCollection } from "@/hooks/useNFTCollection";
 import { useNFTCollectionV3 } from "@/hooks/useNFTCollectionV3";
 import { useReadContract } from "wagmi";
 import { NFT_COLLECTION_ABI, MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
+import { monadChain } from "@/config/chains";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCollectionMintLimit, useUpdateMintLimit } from "@/hooks/useMintLimit";
 import { CollectionWithdrawal } from "../contract/CollectionWithdrawal";
