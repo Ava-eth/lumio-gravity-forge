@@ -1137,7 +1137,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                       type="number"
                       step="0.001"
                       min="0"
-                      placeholder="Enter new price in G"
+                      placeholder={`Enter new price in ${currencySymbol}`}
                       value={newMintPrice}
                       onChange={(e) => setNewMintPrice(e.target.value)}
                     />
