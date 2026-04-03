@@ -1126,7 +1126,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                 <div className="flex items-center justify-between p-3 bg-muted rounded-lg">
                   <div>
                     <Label className="text-sm text-muted-foreground">Current Mint Price</Label>
-                    <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} G</p>
+                    <p className="text-lg font-semibold">{blockchainMintPrice || contract.mint_price} {currencySymbol}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
