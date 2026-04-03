@@ -65,12 +65,15 @@ export function ContractManagementCard({
     error 
   } = useNFTCollection(contract.contract_address);
 
+  const contractChainId = contract.chain_id || 1625;
+
   // Check if collection is allowed in marketplace
   const { data: isCollectionAllowed } = useReadContract({
     address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'allowedCollections',
     args: [contract.contract_address as `0x${string}`],
+    chainId: contractChainId,
   });
 
   // Check existing verification request
