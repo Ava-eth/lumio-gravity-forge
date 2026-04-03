@@ -1589,6 +1589,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
               <CollectionWithdrawal
                 contractAddress={contract.contract_address}
                 collectionName={contract.contract_name}
+                chainId={contractChainId}
               />
             </CardContent>
           </Card>
