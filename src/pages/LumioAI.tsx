@@ -1226,7 +1226,7 @@ export default function LumioAI() {
             <span className="text-sm font-semibold text-orange-500">LUMI</span>
           </div>
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-            LUMI credits are earned daily based on your Lumio token holdings. The more you hold, the more you receive.
+            LUMI is earned through platform activity — using the agent, referring friends, and participating in the ecosystem.
           </p>
 
         </div>
@@ -1627,12 +1627,8 @@ if (data.actions?.length) {
                   <span>Missing or invalid API key</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="font-mono text-red-400 shrink-0">402</span>
-                  <span>No credits remaining (agent mode only)</span>
-                </div>
-                <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">403</span>
-                  <span>Insufficient LUMI balance for agent mode</span>
+                  <span>Forbidden — blacklisted or unauthorized</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">500</span>
@@ -1886,56 +1882,6 @@ if (data.actions?.length) {
   return (
     <>
 
-    {/* Premium Dialog */}
-    {showPremiumDialog && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowPremiumDialog(false)}>
-        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 text-center">
-            <Crown className="h-10 w-10 text-white mx-auto mb-3" />
-            <h2 className="text-2xl font-bold text-white">Go Premium</h2>
-            <p className="text-white/80 text-sm mt-1">Unlock the full power of Market Agent</p>
-          </div>
-          <div className="p-6 space-y-4">
-            <div className="space-y-3">
-              {[
-                { icon: Zap, text: "Unlimited daily credits" },
-                { icon: Crown, text: "Priority AI responses" },
-                { icon: Code2, text: "Advanced API access" },
-                { icon: Shield, text: "Early access to new features" },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                    <item.icon className="h-4 w-4 text-orange-500" />
-                  </div>
-                  <span className="text-sm text-gray-700">{item.text}</span>
-                </div>
-              ))}
-            </div>
-            <div className="p-4 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
-              <p className="text-xs text-orange-600/70 uppercase tracking-wider font-semibold mb-1">Premium Card</p>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Purchase a <strong className="text-orange-600">Lumio Premium Card NFT</strong> to unlock unlimited access.
-                Premium Cards are available on the Lumio Marketplace.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowPremiumDialog(false)}
-                className="flex-1 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
-              >
-                Maybe Later
-              </button>
-              <button
-                onClick={() => { setShowPremiumDialog(false); navigate("/collections"); }}
-                className="flex-1 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
-              >
-                Browse Cards
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    )}
     <div className="h-screen bg-orange-50 flex relative overflow-hidden">
       {/* Overlay */}
       {sidebarOpen && <div className="fixed inset-0 bg-black/30 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
