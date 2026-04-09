@@ -53,7 +53,7 @@ async function fetchNFTMetadataViaRPC(
 ): Promise<string> {
   try {
     // Get tokenURI from contract
-    const tokenURI = await publicClient.readContract({
+    const tokenURI = await gravityClient.readContract({
       address: collectionAddress as `0x${string}`,
       abi: ERC721_ABI,
       functionName: 'tokenURI',
