@@ -61,7 +61,7 @@ import { AdminMessageComposer } from '@/components/admin/AdminMessageComposer';
 import { LaunchpadEscrowManager } from '@/components/admin/LaunchpadEscrowManager';
 import { LaunchpadVerificationManager } from '@/components/admin/LaunchpadVerificationManager';
 import { AIUsersAdmin } from '@/components/admin/AIUsersAdmin';
-import { Rocket, Bot, Wrench } from 'lucide-react';
+import { Rocket, Bot, Wrench, ArrowRightLeft } from 'lucide-react';
 import { AdminContractFeesManager } from '@/components/admin/AdminContractFeesManager';
 import { AdminLPMigrationManager } from '@/components/admin/AdminLPMigrationManager';
 
