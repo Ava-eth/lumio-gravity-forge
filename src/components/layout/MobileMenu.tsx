@@ -11,7 +11,6 @@ import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { useSearch } from "@/hooks/useSearch";
 import { 
   Menu, 
-  X, 
   Search, 
   UserIcon, 
   ShieldCheck, 
@@ -24,8 +23,12 @@ import {
   Rocket,
   GraduationCap,
   Trophy,
+  ArrowDownUp,
+  Gift,
+  Bot,
+  Gamepad2,
   BookOpen,
-  ArrowDownUp
+  Settings
 } from "lucide-react";
 import {
   Sheet,
@@ -34,6 +37,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import lumioLogo from "@/assets/lumio-ai-logo.svg";
+import rewardBox from "@/assets/reward-box.png";
 
 export function MobileMenu() {
   const [open, setOpen] = useState(false);
@@ -174,6 +179,28 @@ export function MobileMenu() {
               Create NFT
             </Button>
 
+            {/* Lumio AI */}
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => handleNavigate('/lumio-ai')}
+            >
+              <img src={lumioLogo} className="w-4 h-4 mr-3" alt="" />
+              Lumio AI
+            </Button>
+
+            {/* Rewards */}
+            {isConnected && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={() => handleNavigate('/rewards')}
+              >
+                <img src={rewardBox} className="w-4 h-4 mr-3 object-contain" alt="" />
+                Rewards
+              </Button>
+            )}
+
             <Button
               variant="ghost"
               className="w-full justify-start"
@@ -186,10 +213,28 @@ export function MobileMenu() {
             <Button
               variant="ghost"
               className="w-full justify-start"
+              onClick={() => handleNavigate('/games')}
+            >
+              <Gamepad2 className="w-4 h-4 mr-3" />
+              Games
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
               onClick={() => handleNavigate('/top-traders')}
             >
               <Trophy className="w-4 h-4 mr-3" />
               Top Traders
+            </Button>
+
+            <Button
+              variant="ghost"
+              className="w-full justify-start"
+              onClick={() => handleNavigate('/about')}
+            >
+              <BookOpen className="w-4 h-4 mr-3" />
+              About Us
             </Button>
 
             {isConnected && user && (
@@ -203,6 +248,24 @@ export function MobileMenu() {
                   My Profile
                 </Button>
 
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => handleNavigate('/activity')}
+                >
+                  <Activity className="w-4 h-4 mr-3" />
+                  Activity
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  className="w-full justify-start"
+                  onClick={() => handleNavigate('/settings')}
+                >
+                  <Settings className="w-4 h-4 mr-3" />
+                  Settings
+                </Button>
+
                 {isAdmin && (
                   <Button
                     variant="ghost"
@@ -213,15 +276,6 @@ export function MobileMenu() {
                     Admin Panel
                   </Button>
                 )}
-
-                <Button
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={() => handleNavigate('/activity')}
-                >
-                  <Activity className="w-4 h-4 mr-3" />
-                  Activity
-                </Button>
               </>
             )}
           </nav>
