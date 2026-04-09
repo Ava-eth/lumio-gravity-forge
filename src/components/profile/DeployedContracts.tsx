@@ -67,7 +67,9 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       
       let syncedCount = 0;
       const { ethers } = await import('ethers');
-      const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+      // Use Gravity RPC as default for sync; individual contracts checked per-chain in loop
+      const gravityProvider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+      const monadProvider = new ethers.JsonRpcProvider('https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9');
       
       // Ownable ABI for checking contract owner
       const OWNABLE_ABI = ['function owner() view returns (address)'];
@@ -83,6 +85,9 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
             
           if (existing) continue; // Already synced
           
+          // Try Gravity first, fall back to Monad
+          const isMonadVersion = factoryVersion === 'V3';
+          const provider = isMonadVersion ? monadProvider : gravityProvider;
           // Verify this user owns the collection on-chain
           const contract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
           const owner = await contract.owner();
