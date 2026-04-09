@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
-  Send, User, Zap, Plus,
+  Send, User, Plus,
   ArrowLeft, Bot, Headphones, MessageCircle, Lock,
   Menu, Settings, ChevronDown, Pencil, X,
-  Clock, Crown, Gift, Code2, Copy, Check,
+  Clock, Gift, Code2, Copy, Check,
   Users, Share2, Coins, Moon, Sun, ChevronRight,
   Shield, Key, ExternalLink, Loader2, AlertCircle, BookOpen
 } from "lucide-react";
