@@ -4,6 +4,7 @@ import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contract
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { gravityChain } from '@/config/chains';
 
 export interface CollectionStats {
   collectionAddress: string;
