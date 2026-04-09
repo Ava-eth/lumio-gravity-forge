@@ -1,6 +1,5 @@
-import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck, Gift, Bot } from "lucide-react";
+import { Search, User, Plus, Menu, ChevronDown, LogOut, UserIcon, Activity, Award, Palette, Music, Gamepad2, Camera, Flame, X, ShieldCheck, Gift, Bot, Trophy } from "lucide-react";
 import lumioLogo from "@/assets/lumio-ai-logo.svg";
-import { FaTrophy } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";

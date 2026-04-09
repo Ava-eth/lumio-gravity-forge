@@ -1,5 +1,4 @@
 import { Twitter } from "lucide-react";
-import { FaDiscord } from "react-icons/fa";
 import { Button } from "@/components/ui/button";
 import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
