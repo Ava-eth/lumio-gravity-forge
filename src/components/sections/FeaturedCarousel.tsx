@@ -183,7 +183,7 @@ function CollectionCard({
             <FaGem className="w-2 h-2 text-primary/60" /> Floor
           </span>
           <span className="font-bold text-primary">
-            {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} G` : "—"}
+            {typeof collection.floor_price === "number" && collection.floor_price > 0 ? `${collection.floor_price.toFixed(2)} ${'chain_id' in collection && (collection as any).chain_id === 143 ? 'MON' : 'G'}` : "—"}
           </span>
         </div>
       </div>
