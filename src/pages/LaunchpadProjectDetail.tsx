@@ -91,6 +91,7 @@ const LaunchpadProjectDetail = () => {
     depositTokensToEscrow,
     startPresale,
     withdrawRaisedFunds,
+    finalizePresale,
     isPending: isTransactionPending,
     isConfirming: isTransactionConfirming,
     isSuccess: transactionSuccess,
@@ -102,12 +103,13 @@ const LaunchpadProjectDetail = () => {
   const usdtContribute = useUsdtContribute();
 
   // Track which action is in progress
-  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | null>(null);
+  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | 'finalize' | null>(null);
   const isContributing = activeAction === 'contribute' && (isTransactionPending || isTransactionConfirming);
   const isClaiming = activeAction === 'claim' && (isTransactionPending || isTransactionConfirming);
   const isRefunding = activeAction === 'refund' && (isTransactionPending || isTransactionConfirming);
   const isStartingPresale = activeAction === 'startPresale' && (isTransactionPending || isTransactionConfirming);
   const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
+  const isFinalizing = activeAction === 'finalize' && (isTransactionPending || isTransactionConfirming);
 
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
@@ -168,8 +170,12 @@ const LaunchpadProjectDetail = () => {
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
   const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
-  const canClaim = isPresaleEnded && isFunded && onChainContribution > 0n;
-  const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n;
+  // On-chain status: 0=PENDING, 1=PRESALE_ACTIVE, 2=PRESALE_ENDED, 3=LAUNCHED, 4=FAILED, 5=CANCELLED
+  const onChainStatus = onChainProject?.status != null ? Number(onChainProject.status) : null;
+  const needsFinalization = isPresaleEnded && onChainStatus === 1; // Still PRESALE_ACTIVE but time has passed
+  const isFinalized = onChainStatus === 3 || onChainStatus === 4; // LAUNCHED or FAILED
+  const canClaim = (isFinalized || (isPresaleEnded && isFunded)) && onChainContribution > 0n && !needsFinalization;
+  const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n && !needsFinalization;
 
   // Handle contribution
   const handleContribute = async () => {
@@ -271,6 +277,19 @@ const LaunchpadProjectDetail = () => {
     }
   };
 
+  // Handle finalize presale (must be called before claim/refund)
+  const handleFinalize = async () => {
+    if (!hasChainId) return;
+    try {
+      setActiveAction('finalize');
+      await finalizePresale(Number(chainProjectId));
+    } catch (err: any) {
+      console.error("Finalize error:", err);
+      toast.error(err?.message || "Failed to finalize presale");
+      setActiveAction(null);
+    }
+  };
+
   // Handle claim tokens
   const handleClaim = async () => {
     if (!hasChainId) return;
@@ -365,19 +384,22 @@ const LaunchpadProjectDetail = () => {
   activeAction === 'claim' ? 'Claiming Tokens' :
   activeAction === 'refund' ? 'Processing Refund' :
   activeAction === 'startPresale' ? 'Activating Presale' :
-  activeAction === 'withdraw' ? 'Withdrawing Funds' : 'Transaction';
+  activeAction === 'withdraw' ? 'Withdrawing Funds' :
+  activeAction === 'finalize' ? 'Finalizing Presale' : 'Transaction';
 
   // Refetch data after successful transactions
   useEffect(() => {
     if (transactionSuccess && activeAction) {
       refetchProject();
       refetchContributions();
+      const prevAction = activeAction;
       setActiveAction(null);
       toast.success(
-        activeAction === 'contribute' ? "Contribution successful!" :
-        activeAction === 'claim' ? "Tokens claimed successfully!" :
-        activeAction === 'startPresale' ? "Presale activated on-chain!" :
-        activeAction === 'withdraw' ? "Funds withdrawn successfully!" :
+        prevAction === 'contribute' ? "Contribution successful!" :
+        prevAction === 'claim' ? "Tokens claimed successfully!" :
+        prevAction === 'startPresale' ? "Presale activated on-chain!" :
+        prevAction === 'withdraw' ? "Funds withdrawn successfully!" :
+        prevAction === 'finalize' ? "Presale finalized! Contributors can now claim tokens." :
         "Refund processed successfully!"
       );
     }
@@ -1379,8 +1401,37 @@ const LaunchpadProjectDetail = () => {
                       </p>
                     </div>
                     
+                    {/* Finalize Presale (required before claim/refund) */}
+                    {isConnected && needsFinalization && hasChainId &&
+                  <div className="space-y-3">
+                        <Separator />
+                        <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
+                          <p className="text-sm text-yellow-500 mb-2">
+                            This presale has ended but hasn't been finalized on-chain yet. Anyone can finalize it to enable {isFunded ? 'token claims' : 'refunds'}.
+                          </p>
+                          <Button
+                            className="w-full"
+                            size="lg"
+                            variant="outline"
+                            onClick={handleFinalize}
+                            disabled={isFinalizing}>
+                            {isFinalizing ?
+                              <>
+                                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                Finalizing...
+                              </> :
+                              <>
+                                <Check className="h-4 w-4 mr-2" />
+                                Finalize Presale
+                              </>
+                            }
+                          </Button>
+                        </div>
+                      </div>
+                    }
+
                     {/* Claim/Refund Actions */}
-                    {isConnected && onChainContribution && onChainContribution > 0n &&
+                    {isConnected && onChainContribution && onChainContribution > 0n && !needsFinalization &&
                   <div className="space-y-3">
                         <Separator />
                         <div className="p-3 rounded-lg bg-muted/50">
