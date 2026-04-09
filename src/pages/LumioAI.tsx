@@ -326,7 +326,6 @@ interface SavedChat {
   id: string;
   title: string;
   messages: ChatMessage[];
-  mode: Mode;
   createdAt: number;
   updatedAt: number;
 }
@@ -403,12 +402,11 @@ export default function LumioAI() {
   const navigate = useNavigate();
   const publicClient = usePublicClient();
 
-  const [mode, setMode] = useState<Mode>("support");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
+  const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [credits, setCredits] = useState(BASE_DAILY_CREDITS);
-  const [showModeMenu, setShowModeMenu] = useState(false);
+  const [showModeMenu] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<SidebarView>("main");
   const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
