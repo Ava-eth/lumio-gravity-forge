@@ -404,9 +404,8 @@ export default function LumioAI() {
 
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
-  const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [showModeMenu] = useState(false);
+  const [credits, setCredits] = useState(BASE_DAILY_CREDITS);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<SidebarView>("main");
   const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
