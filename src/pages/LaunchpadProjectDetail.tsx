@@ -277,6 +277,19 @@ const LaunchpadProjectDetail = () => {
     }
   };
 
+  // Handle finalize presale (must be called before claim/refund)
+  const handleFinalize = async () => {
+    if (!hasChainId) return;
+    try {
+      setActiveAction('finalize');
+      await finalizePresale(Number(chainProjectId));
+    } catch (err: any) {
+      console.error("Finalize error:", err);
+      toast.error(err?.message || "Failed to finalize presale");
+      setActiveAction(null);
+    }
+  };
+
   // Handle claim tokens
   const handleClaim = async () => {
     if (!hasChainId) return;
