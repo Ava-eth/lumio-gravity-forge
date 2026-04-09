@@ -96,16 +96,17 @@ export function useGTokenPrice() {
  * formatGAmount(1500)    // "1.5k G"
  * formatGAmount(60560)   // "60.56k G"
  * formatGAmount(1500000) // "1.5M G"
+ * formatGAmount(500, { currencySymbol: 'MON' }) // "500 MON"
  */
 export function formatGAmount(
   amount: number | string | null | undefined,
-  options: { showG?: boolean; decimals?: number } = {}
+  options: { showG?: boolean; decimals?: number; currencySymbol?: string } = {}
 ): string {
-  const { showG = true, decimals = 2 } = options;
+  const { showG = true, decimals = 2, currencySymbol = 'G' } = options;
   const num = typeof amount === 'string' ? parseFloat(amount) : (amount ?? 0);
   
   if (isNaN(num) || num === 0) {
-    return showG ? '0 G' : '0';
+    return showG ? `0 ${currencySymbol}` : '0';
   }
 
   let formatted: string;
@@ -123,7 +124,13 @@ export function formatGAmount(
     formatted = num.toFixed(4);
   }
 
-  return showG ? `${formatted} G` : formatted;
+  return showG ? `${formatted} ${currencySymbol}` : formatted;
+}
+
+/** Helper to get currency symbol from chain_id */
+export function getCurrencySymbol(chainId?: number): string {
+  if (chainId === 143) return 'MON';
+  return 'G';
 }
 
 /**
