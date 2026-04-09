@@ -353,8 +353,7 @@ function generateChatTitle(messages: ChatMessage[]): string {
 
 /* ═══════════ Types ═══════════ */
 
-type Mode = "support" | "agent";
-type SidebarView = "main" | "history" | "earn" | "settings" | "developer";
+type SidebarView = "main" | "history" | "earn" | "developer";
 
 interface ChatMessage {
   id: string;
@@ -365,29 +364,14 @@ interface ChatMessage {
   metadata?: Record<string, unknown>[];
 }
 
-const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; description: string; available: boolean }> = {
-  support:  { label: "Support",         icon: Headphones, description: "Guides, troubleshooting & diagnostics",   available: true },
-  agent:    { label: "Market Agent",    icon: Bot,        description: "Trade, buy, list, create & execute",  available: true },
-};
-
-const QUICK_ACTIONS_BY_MODE: Record<Mode, { label: string; prompt: string }[]> = {
-  support: [
-    { label: "How to list NFT", prompt: "How do I list my NFT for sale on Lumio?" },
-    { label: "Minting guide", prompt: "Walk me through creating and minting an NFT" },
-    { label: "Metadata not loading", prompt: "My collection metadata isn't showing up on Lumio. The images are broken and traits aren't displaying." },
-    { label: "Listing failed", prompt: "I tried to list my NFT but the transaction keeps failing. What could be wrong?" },
-    { label: "Presale setup", prompt: "How do I create a token presale on Lumio Launch?" },
-    { label: "Staking explained", prompt: "How does NFT staking and Lumio Points work?" },
-  ],
-  agent: [
-    { label: "Buy an NFT", prompt: "I want to buy an NFT. Show me what's available on the marketplace" },
-    { label: "List my NFT", prompt: "Show me my NFTs and help me list one for sale" },
-    { label: "My Portfolio", prompt: "What NFTs do I own? Show me my full portfolio" },
-    { label: "Floor Prices", prompt: "Show me the cheapest NFTs available right now across all collections" },
-    { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain" },
-    { label: "Launch Token", prompt: "Help me launch a token with a presale on Lumio Launchpad" },
-  ],
-};
+const QUICK_ACTIONS: { label: string; prompt: string; icon: string }[] = [
+  { label: "Browse NFTs", prompt: "I want to buy an NFT. Show me what's available on the marketplace", icon: "🖼️" },
+  { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain", icon: "🚀" },
+  { label: "Launch Presale", prompt: "Help me launch a token with a presale on Lumio Launchpad", icon: "💎" },
+  { label: "Swap Tokens", prompt: "I want to swap tokens on DegenSwap", icon: "🔄" },
+  { label: "My Portfolio", prompt: "What NFTs do I own? Show me my full portfolio", icon: "📊" },
+  { label: "Contact Support", prompt: "I need to talk to support", icon: "🎧" },
+];
 
 /* ═══════════ Simple Markdown ═══════════ */
 
