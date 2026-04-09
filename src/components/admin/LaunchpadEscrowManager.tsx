@@ -36,7 +36,7 @@ function EscrowTable({
   explorerBase: string;
 }) {
   const { escrows, isLoading, refetch } = useLaunchpadEscrows(chainId);
-  const { adminWithdrawEscrow, hash, isPending, isConfirming } = useLaunchpadFactory(chainId);
+  const { adminWithdrawEscrow, hash, isPending, isConfirming } = useLaunchpadFactory();
 
   const [selectedProject, setSelectedProject] = useState<number | null>(null);
   const [withdrawTokens, setWithdrawTokens] = useState(true);
