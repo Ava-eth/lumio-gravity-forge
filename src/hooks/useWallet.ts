@@ -192,7 +192,7 @@ export const useWalletConnection = () => {
         ? connectors.find(c => c.id === connectorId) || connectors[0]
         : connectors[0];
       if (connector) {
-        await connect({ connector });
+        await connectAsync({ connector });
       }
     } catch (error) {
       console.error('Error connecting wallet:', error);
