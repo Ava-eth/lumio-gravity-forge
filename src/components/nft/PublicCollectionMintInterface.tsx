@@ -101,6 +101,7 @@ function V2MintInterface({
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
   const { recordActivity } = useActivity();
+  const { getTxUrl } = useCollectionChain(collectionAddress);
   
   // Special handling for LUMIO OG Badge collection
   const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
@@ -827,7 +828,7 @@ function V2MintInterface({
               <span className="font-semibold">Successfully minted {quantity} NFT{quantity > 1 ? 's' : ''}!</span>
             </div>
             <a
-              href={`https://explorer.gravity.xyz/tx/${hash}`}
+              href={getTxUrl(hash)}
               target="_blank"
               rel="noopener noreferrer"
               className="text-green-500/80 hover:text-green-500 text-sm flex items-center gap-1"
