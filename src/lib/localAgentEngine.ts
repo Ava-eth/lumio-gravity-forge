@@ -11,6 +11,8 @@ interface AgentResponse {
   actions?: Partial<AIAction>[];
   images?: { id: number; svg: string }[];
   metadata?: Record<string, unknown>[];
+  /** Context tag passed back so the agent can track workflow state */
+  workflowHint?: string;
 }
 
 /* ═══════════ Knowledge Base ═══════════ */
@@ -21,6 +23,10 @@ interface KBEntry {
   matchAll?: boolean;
   reply: string;
   actions?: Partial<AIAction>[];
+  /** If set, the response carries a workflowHint for follow-up routing */
+  workflowHint?: string;
+  /** Priority boost — higher = preferred when scores tie */
+  priority?: number;
 }
 
 const KNOWLEDGE_BASE: KBEntry[] = [
@@ -38,6 +44,95 @@ const KNOWLEDGE_BASE: KBEntry[] = [
       { type: 'open_support' as any, label: 'Open Support Chat', description: 'Submit a ticket or request admin help' },
     ],
   },
+
+  // ═══════════════════════════════════════════════════════════════
+  // GUIDED WORKFLOW: Deploy Collection → Metadata → Upload → Mint
+  // ═══════════════════════════════════════════════════════════════
+
+  // Step 1: Deploy a collection (enhanced with workflow awareness)
+  {
+    keywords: ['deploy', 'collection', 'nft collection', 'create collection', 'new collection'],
+    priority: 10,
+    reply: "Let's **deploy your NFT collection**! 🚀\n\nI support both **Gravity Chain** and **Monad**. Make sure your wallet is connected to the right network.\n\n**What I'll need:**\n- Collection name & symbol\n- Max supply\n- Mint price per NFT\n- Royalty percentage (0-10%)\n\nClick below to go to the collection creator, or tell me the details and I'll set it up for you!\n\n> **Tip:** After deployment, I'll guide you through adding metadata, uploading images to IPFS, and setting up your collection for minting.",
+    actions: [
+      { type: 'navigate', label: 'Create Collection', description: 'Deploy via UI wizard', params: { path: '/create' } },
+    ],
+    workflowHint: 'deploy_collection',
+  },
+
+  // Step 2: Post-deployment — "What should I do next?" after deploy_collection
+  {
+    keywords: ['collection', 'deployed', 'what should i do next', 'deploy', 'completed', 'created', 'transaction submitted', 'create collection'],
+    matchAll: false,
+    priority: 15,
+    reply: "🎉 **Collection deployed successfully!**\n\nHere's what to do next:\n\n**Step 1 → Add Metadata**\nYour NFTs need metadata (name, description, image, traits). I can help you:\n- **Generate metadata** from a template\n- **Upload your own** metadata files\n\n**Step 2 → Upload to IPFS**\nOnce metadata is ready, I'll upload it to IPFS/R2 storage and set the base URI on your contract.\n\n**Step 3 → Mint NFTs**\nAfter metadata is set, you can start minting!\n\nWhat would you like to do first?",
+    actions: [
+      { type: 'navigate' as any, label: '📝 Generate Metadata', description: 'Create metadata from a template', params: { prompt: 'generate metadata for my collection' } },
+      { type: 'navigate' as any, label: '📤 Upload Metadata to IPFS', description: 'Upload existing metadata folder', params: { prompt: 'upload metadata to ipfs' } },
+      { type: 'navigate', label: '👤 View My Collections', description: 'Go to profile to manage', params: { path: '/profile' } },
+    ],
+    workflowHint: 'post_deploy',
+  },
+
+  // Step 2a: Generate metadata
+  {
+    keywords: ['generate metadata', 'create metadata', 'metadata template', 'make metadata', 'build metadata', 'metadata for my collection'],
+    priority: 12,
+    reply: "📝 **Let's create your NFT metadata!**\n\nTell me about your collection and I'll generate the metadata files:\n\n**I need:**\n1. **Collection name** (e.g., \"Cosmic Cats\")\n2. **Number of NFTs** (how many metadata files?)\n3. **Description template** (what each NFT represents)\n4. **Traits/attributes** (e.g., background, color, rarity)\n\n**Example:** *\"Generate 10 metadata files for 'Cosmic Cats' with traits: background (space, galaxy, nebula), fur (orange, black, white), eyes (green, blue, gold)\"*\n\nOr if you already have your metadata ready, I can help you **upload it directly** to IPFS!",
+    actions: [
+      { type: 'navigate' as any, label: '📤 Upload Existing Metadata', description: 'I already have metadata files', params: { prompt: 'upload metadata to ipfs' } },
+    ],
+    workflowHint: 'generate_metadata',
+  },
+
+  // Step 2b: Upload metadata to IPFS
+  {
+    keywords: ['upload metadata', 'upload to ipfs', 'ipfs upload', 'upload folder', 'set metadata', 'upload images', 'upload nft'],
+    priority: 12,
+    reply: "📤 **Upload Metadata to IPFS**\n\nI'll upload your metadata and images to decentralized storage, then set the base URI on your collection contract.\n\n**How it works:**\n1. Your files are uploaded to **Cloudflare R2** (reliable & fast)\n2. I set the **baseURI** on your NFT contract on-chain\n3. Metadata syncs automatically with Lumio\n\n**Options:**\n- If you used the **Metadata Builder** above, click \"Upload & Set Metadata\"\n- Or go to your **Profile → Collection → Set Base URI** to do it manually\n- You can also paste an existing IPFS URI (e.g., `ipfs://QmXXX.../`)\n\n**Supported on:** Gravity Chain & Monad",
+    actions: [
+      { type: 'navigate', label: '👤 My Collections', description: 'Manage collection metadata', params: { path: '/profile' } },
+    ],
+    workflowHint: 'upload_metadata',
+  },
+
+  // Step 3: Set base URI
+  {
+    keywords: ['set base uri', 'base uri', 'set uri', 'update uri', 'metadata uri', 'set baseuri'],
+    priority: 12,
+    reply: "🔗 **Set Base URI on your collection**\n\nThe base URI tells your NFT contract where to find metadata files.\n\n**Format:** `https://your-storage.com/folder/` or `ipfs://QmHash/`\n- The contract appends `tokenId.json` → e.g., `baseURI/0.json`, `baseURI/1.json`\n- Make sure the URI ends with `/`\n\n**How to set it:**\n1. Go to **Profile** → select your collection\n2. Click **\"Set Base URI\"**\n3. Paste your URI and confirm the transaction\n\nOr tell me the **collection address** and **URI** and I'll do it right here!",
+    actions: [
+      { type: 'navigate', label: 'Go to Profile', description: 'Set base URI from collection page', params: { path: '/profile' } },
+    ],
+    workflowHint: 'set_base_uri',
+  },
+
+  // Step 4: Mint NFTs (post-metadata)
+  {
+    keywords: ['mint nft', 'start minting', 'mint from collection', 'ready to mint', 'how to mint'],
+    priority: 12,
+    reply: "⛏️ **Ready to mint!**\n\nNow that your metadata is set, you can start minting NFTs.\n\n**From your collection page:**\n1. Go to **Profile** → select your deployed collection\n2. Click **\"Mint NFTs\"**\n3. Choose quantity and confirm the transaction\n\n**Mint phases (V3 collections):**\n- **OG Phase** — for OG allowlisted wallets\n- **Whitelist Phase** — for WL holders\n- **Public Phase** — open to everyone\n\n**Or** visit **Live Mints** to see all active collections you can mint from.\n\n**Costs:**\n- Gravity: 50 G per NFT\n- Monad: 50 MON per NFT",
+    actions: [
+      { type: 'navigate', label: 'My Collections', description: 'Mint from your collection', params: { path: '/profile' } },
+      { type: 'navigate', label: 'Live Mints', description: 'Browse active mints', params: { path: '/live' } },
+    ],
+    workflowHint: 'mint_nfts',
+  },
+
+  // Complete guided workflow prompt
+  {
+    keywords: ['full workflow', 'step by step', 'guide me', 'walk me through', 'end to end', 'full process'],
+    priority: 15,
+    reply: "🗺️ **Complete NFT Collection Workflow**\n\nHere's the full process from start to finish:\n\n**1. Deploy Collection** → Create your NFT smart contract\n**2. Prepare Metadata** → Generate or create JSON files + images\n**3. Upload to Storage** → Upload metadata folder to IPFS/R2\n**4. Set Base URI** → Point your contract to the metadata\n**5. Configure Phases** → Set up mint phases (OG, WL, Public)\n**6. Start Minting** → Mint NFTs or open to public\n**7. List on Marketplace** → Sell your NFTs on Lumio\n\nWorks on **Gravity Chain** and **Monad**!\n\nWhich step would you like to start with?",
+    actions: [
+      { type: 'navigate', label: '🚀 Deploy Collection', description: 'Start from step 1', params: { path: '/create' } },
+      { type: 'navigate', label: '👤 My Collections', description: 'Continue from where you left off', params: { path: '/profile' } },
+    ],
+  },
+
+  // ═══════════════════════════════════════════════════════════════
+  // ORIGINAL KB ENTRIES (existing functionality preserved)
+  // ═══════════════════════════════════════════════════════════════
 
   // ─── NFT Listing ───
   {
@@ -146,37 +241,58 @@ const KNOWLEDGE_BASE: KBEntry[] = [
     ],
   },
 
-  // ─── Metadata ───
+  // ─── Metadata (troubleshooting) ───
   {
-    keywords: ['metadata', 'not loading', 'images broken', 'traits', 'ipfs'],
-    reply: "**Metadata troubleshooting:**\n\n1. **Check your baseURI** — it should point to a valid IPFS gateway or HTTP endpoint\n2. **Format:** Each token needs a JSON file at `baseURI/tokenId` (no extension)\n3. **Required fields:** `name`, `description`, `image`, and `attributes` array\n4. **IPFS tips:** Use `ipfs://` URIs; Lumio resolves them automatically\n\n**Common fixes:**\n- Trailing slash on baseURI (`ipfs://QmHash/` not `ipfs://QmHash`)\n- JSON must be valid — check for trailing commas\n- Images should be under 10MB for best loading\n\nNeed to update your baseURI? Go to your collection page and click \"Set Base URI\".",
+    keywords: ['metadata', 'not loading', 'images broken', 'traits'],
+    reply: "**Metadata troubleshooting:**\n\n1. **Check your baseURI** — it should point to a valid IPFS gateway or HTTP endpoint\n2. **Format:** Each token needs a JSON file at `baseURI/tokenId.json`\n3. **Required fields:** `name`, `description`, `image`, and `attributes` array\n4. **IPFS tips:** Use `ipfs://` URIs; Lumio resolves them automatically\n\n**Common fixes:**\n- Trailing slash on baseURI (`ipfs://QmHash/` not `ipfs://QmHash`)\n- JSON must be valid — check for trailing commas\n- Images should be under 10MB for best loading\n\nNeed to update your baseURI? Go to your collection page and click \"Set Base URI\".",
   },
 
   // ─── Gas / Fees ───
   {
     keywords: ['gas', 'fees', 'cost', 'expensive', 'transaction fee'],
-    reply: "**Lumio Platform Fees:**\n\n- **Token deployment:** 2,000 G\n- **Launch/Presale setup:** 2,000 G (additional)\n- **Platform fee on contributions:** 10%\n- **Marketplace trading fee:** Varies by collection royalties\n- **Gas fees:** Standard Gravity Chain gas costs apply\n\n**Tips to save:**\n- Bundle operations when possible\n- Check gas prices during off-peak hours\n- Use limit orders on DegenSwap to avoid slippage",
+    reply: "**Lumio Platform Fees:**\n\n**Gravity Chain:**\n- Collection deployment: **550 G**\n- NFT mint: **50 G** per NFT\n- Token deployment: **2,000 G**\n- Launch/Presale: **4,000 G** total\n\n**Monad:**\n- Collection deployment: **1,000 MON**\n- NFT mint: **50 MON** per NFT\n\n**Marketplace:**\n- Platform commission: **2.5%** on sales\n- Presale platform fee: **10%** on contributions\n\n**Tips:** Bundle operations when possible. Gas fees vary by network congestion.",
   },
 
   // ─── Bridge ───
   {
-    keywords: ['bridge', 'transfer', 'cross-chain', 'monad', 'base'],
-    reply: "**Cross-chain bridging:**\n\nLumio supports bridging between multiple chains:\n- **Gravity Chain** (primary)\n- **Monad** (supported)\n- **Base** (coming soon)\n\nUse the Bridge page to move assets between chains. Make sure you have native tokens on both chains for gas fees.",
+    keywords: ['bridge', 'transfer', 'cross-chain'],
+    reply: "**Cross-chain bridging:**\n\nLumio supports operations on:\n- **Gravity Chain** (primary)\n- **Monad** (fully supported)\n- **Base** (coming soon)\n\nUse the Bridge page to move assets between chains. Make sure you have native tokens on both chains for gas fees.",
     actions: [
       { type: 'navigate', label: 'Go to Bridge', description: 'Bridge assets cross-chain', params: { path: '/bridge' } },
+    ],
+  },
+
+  // ─── Monad-specific ───
+  {
+    keywords: ['monad', 'mon', 'monad network'],
+    priority: 8,
+    reply: "**Monad Network on Lumio** 🟣\n\nLumio fully supports Monad (Chain ID 143)!\n\n**What you can do on Monad:**\n- 🖼️ Deploy NFT collections (V3 only)\n- ⛏️ Mint NFTs (50 MON per mint)\n- 🏪 List & trade on the marketplace\n- 📤 Upload metadata & set base URI\n\n**To switch:** Connect your wallet and switch to Monad network. The agent automatically detects your chain.\n\n**Fees:** 1,000 MON for collection deployment, 50 MON per NFT mint.",
+    actions: [
+      { type: 'navigate', label: 'Deploy on Monad', description: 'Create a collection on Monad', params: { path: '/create' } },
+    ],
+  },
+
+  // ─── Gravity-specific ───
+  {
+    keywords: ['gravity', 'gravity chain', 'g token'],
+    priority: 8,
+    reply: "**Gravity Chain on Lumio** ⚡\n\nGravity is Lumio's primary chain.\n\n**What you can do:**\n- 🖼️ Deploy NFT collections (V2 or V3)\n- 🚀 Launch tokens via Launchpad\n- 🔄 Swap on DegenSwap\n- 🏪 Full marketplace (buy, sell, auction, offers)\n\n**Fees:** 550 G for collection deployment, 50 G per NFT mint, 2,000 G for token deployment.",
+    actions: [
+      { type: 'navigate', label: 'Create Collection', description: 'Deploy on Gravity', params: { path: '/create' } },
+      { type: 'navigate', label: 'Launchpad', description: 'Token launches', params: { path: '/launchpad' } },
     ],
   },
 
   // ─── Wallet ───
   {
     keywords: ['wallet', 'connect', 'metamask', 'disconnect'],
-    reply: "**Wallet connection:**\n\n- Click the wallet button in the top-right corner\n- Supported wallets: MetaMask, WalletConnect, and more\n- Make sure you're on the **Gravity Chain** network\n- Your wallet address is your identity on Lumio\n\n**Troubleshooting:**\n- Clear your browser cache if connection fails\n- Make sure your wallet extension is up to date\n- Try disconnecting and reconnecting",
+    reply: "**Wallet connection:**\n\n- Click the wallet button in the top-right corner\n- Supported wallets: MetaMask, WalletConnect, and more\n- Make sure you're on the **Gravity Chain** or **Monad** network\n- Your wallet address is your identity on Lumio\n\n**Troubleshooting:**\n- Clear your browser cache if connection fails\n- Make sure your wallet extension is up to date\n- Try disconnecting and reconnecting",
   },
 
   // ─── LUMI Token ───
   {
-    keywords: ['lumi', 'token', 'earn', 'balance'],
-    reply: "**LUMI Token:**\n\n- LUMI is earned through platform activity — **not for sale**\n- Use LUMI to earn daily credits\n- Daily credits = 5 base + floor(LUMI balance ÷ 2)\n- Earn LUMI by using the Market Agent, referring friends, and participating in the ecosystem",
+    keywords: ['lumi', 'earn', 'balance', 'rewards'],
+    reply: "**LUMI Rewards:**\n\n- LUMI is earned through platform activity — **not for sale**\n- Earn LUMI by using the Market Agent, referring friends, and trading\n- Share your referral link to earn bonus LUMI when friends sign up\n- Check your LUMI balance in the sidebar",
   },
 
   // ─── Games ───
@@ -200,7 +316,7 @@ const KNOWLEDGE_BASE: KBEntry[] = [
   // ─── Help / Support (general) ───
   {
     keywords: ['help', 'how', 'guide', 'tutorial'],
-    reply: "I'm here to help! Here are the most common topics:\n\n🖼️ **NFTs** — Buy, sell, mint, and manage collections\n🚀 **Launchpad** — Deploy tokens and run presales\n🔄 **Swap** — Trade tokens on DegenSwap\n💰 **Staking** — Earn Lumio Points with your NFTs\n🎮 **Games** — Mystery boxes, raffles, and more\n🌉 **Bridge** — Cross-chain asset transfers\n🎧 **Support** — Talk to our team\n\nWhat would you like to know more about?",
+    reply: "I'm here to help! Here are the most common topics:\n\n🖼️ **\"Buy an NFT\"** — Browse and purchase NFTs\n🚀 **\"Deploy a collection\"** — Create a new NFT collection\n🪙 **\"Deploy a token\"** — Create a new ERC-20\n🔄 **\"Swap tokens\"** — Trade on DegenSwap\n📊 **\"My portfolio\"** — View your holdings\n💰 **\"Floor prices\"** — Check collection prices\n🗺️ **\"Full workflow\"** — End-to-end guided NFT launch\n🎧 **\"Contact support\"** — Talk to our team\n\nWhat would you like to know more about?",
     actions: [
       { type: 'open_support' as any, label: 'Contact Support', description: 'Open a support ticket' },
     ],
@@ -220,7 +336,7 @@ const KNOWLEDGE_BASE: KBEntry[] = [
   // ─── What is Lumio ───
   {
     keywords: ['what is lumio', 'about lumio', 'what does lumio do'],
-    reply: "**Lumio** is a full-featured NFT marketplace and DeFi platform built on Gravity Chain! 🌟\n\n**Key features:**\n- 🖼️ NFT Marketplace (buy, sell, auction, offers)\n- 🚀 Token Launchpad (deploy ERC-20s, run presales)\n- 🔄 DegenSwap (token trading, liquidity pools)\n- 💎 NFT Staking & Rewards\n- 🎮 Games (mystery boxes, raffles)\n- 📚 Bootcamp (Web3 education)\n- 🤖 Market Agent (that's me!)\n\nAll on Gravity Chain with Monad support coming!",
+    reply: "**Lumio** is a full-featured NFT marketplace and DeFi platform! 🌟\n\n**Key features:**\n- 🖼️ NFT Marketplace (buy, sell, auction, offers)\n- 🚀 Token Launchpad (deploy ERC-20s, run presales)\n- 🔄 DegenSwap (token trading, liquidity pools)\n- 💎 NFT Staking & Rewards\n- 🎮 Games (mystery boxes, raffles)\n- 📚 Bootcamp (Web3 education)\n- 🤖 Market Agent (that's me!)\n\nSupported on **Gravity Chain** and **Monad**!",
   },
 
   // ─── Top Traders ───
@@ -238,6 +354,24 @@ const KNOWLEDGE_BASE: KBEntry[] = [
     reply: "Discover the top **creators** on Lumio — artists and builders who deploy collections and drive the ecosystem.",
     actions: [
       { type: 'navigate', label: 'View Creators', description: 'Browse top creators', params: { path: '/creators' } },
+    ],
+  },
+
+  // ─── Verify Collection ───
+  {
+    keywords: ['verify', 'verification', 'verified', 'blue check'],
+    reply: "**Collection Verification** ✅\n\nTo get your collection verified on Lumio:\n1. Deploy your collection on the platform\n2. Go to **Profile** → select your collection\n3. Click **\"Request Verification\"**\n4. Our team will review and verify within 24-48 hours\n\nVerified collections get a blue checkmark and higher visibility!",
+    actions: [
+      { type: 'navigate', label: 'My Collections', description: 'Request verification', params: { path: '/profile' } },
+    ],
+  },
+
+  // ─── Allowlist / Whitelist ───
+  {
+    keywords: ['allowlist', 'whitelist', 'wl', 'og list'],
+    reply: "**Allowlist Management (V3 Collections):**\n\n1. Go to **Profile** → select your V3 collection\n2. Open **Phase Management**\n3. Add wallet addresses to OG or WL phases\n4. Set phase-specific pricing and supply caps\n\n**Tip:** You can import addresses from a CSV or add them individually.",
+    actions: [
+      { type: 'navigate', label: 'Manage Collection', description: 'Set up allowlists', params: { path: '/profile' } },
     ],
   },
 ];
@@ -266,7 +400,10 @@ function scoreEntry(entry: KBEntry, normalizedInput: string): number {
     return normalizedInput.includes(normalizeText(kw)) ? sum + kw.length : sum;
   }, 0);
 
-  return ratio * 100 + lengthBonus;
+  // Apply priority boost
+  const priorityBoost = (entry.priority || 0) * 5;
+
+  return ratio * 100 + lengthBonus + priorityBoost;
 }
 
 /* ═══════════ Main Engine ═══════════ */
@@ -295,12 +432,13 @@ export function generateLocalResponse(
         requiresWallet: a.type !== 'navigate' && (a.type as string) !== 'open_support',
         status: 'pending' as const,
       })),
+      workflowHint: best.workflowHint,
     };
   }
 
   // Fallback response
   return {
-    reply: "I'm not sure what you're looking for. Here are some things I can help with:\n\n🖼️ **\"Buy an NFT\"** — Browse and purchase NFTs\n🚀 **\"Deploy a token\"** — Create a new ERC-20\n🔄 **\"Swap tokens\"** — Trade on DegenSwap\n📊 **\"My portfolio\"** — View your holdings\n💰 **\"Floor prices\"** — Check collection prices\n🎧 **\"Contact support\"** — Talk to our team\n\nTry one of these or ask a specific question!",
+    reply: "I'm not sure what you're looking for. Here are some things I can help with:\n\n🖼️ **\"Buy an NFT\"** — Browse and purchase NFTs\n🚀 **\"Deploy a collection\"** — Create a new NFT collection\n🔄 **\"Swap tokens\"** — Trade on DegenSwap\n📊 **\"My portfolio\"** — View your holdings\n💰 **\"Floor prices\"** — Check collection prices\n🗺️ **\"Full workflow\"** — End-to-end guided NFT launch\n🎧 **\"Contact support\"** — Talk to our team\n\nTry one of these or ask a specific question!",
     actions: [
       { type: 'navigate', label: 'Marketplace', description: 'Browse NFTs', params: { path: '/marketplace' }, id: crypto.randomUUID(), requiresWallet: false, status: 'pending' as const },
       { type: 'navigate', label: 'Launchpad', description: 'Token launches', params: { path: '/launchpad' }, id: crypto.randomUUID(), requiresWallet: false, status: 'pending' as const },
