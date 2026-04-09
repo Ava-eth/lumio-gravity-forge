@@ -3,6 +3,7 @@ import { ChevronDown, Layers, DollarSign, Info, Grid3X3, Hash } from "lucide-rea
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 
 interface Trait {
   trait_type: string;
