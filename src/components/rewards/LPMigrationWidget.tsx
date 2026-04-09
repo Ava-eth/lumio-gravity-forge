@@ -59,8 +59,7 @@ export function LPMigrationWidget() {
         abi: LP_MIGRATION_ABI,
         functionName: "claim",
         args: [BigInt(sigData.lp_amount_wei), BigInt(sigData.nonce), sigData.signature as `0x${string}`],
-        chainId,
-      });
+      } as any);
 
       setTxHash(hash);
       setStep("waiting");
@@ -112,7 +111,7 @@ export function LPMigrationWidget() {
 
   if (!eligibility?.eligible) {
     return (
-      <Card className="border-yellow-500/20 bg-yellow-500/5">
+      <Card className="border-destructive/20 bg-destructive/5">
         <CardHeader className="pb-3">
           <CardTitle className="text-base flex items-center gap-2">
             <ArrowRightLeft className="w-5 h-5" />
@@ -233,9 +232,9 @@ export function LPMigrationWidget() {
         )}
 
         {step === "done" && (
-          <Alert className="border-green-500/30 bg-green-500/10">
-            <CheckCircle2 className="h-4 w-4 text-green-500" />
-            <AlertDescription className="text-green-600">
+          <Alert className="border-primary/30 bg-primary/10">
+            <CheckCircle2 className="h-4 w-4 text-primary" />
+            <AlertDescription className="text-primary">
               Claim successful! Tokens have been transferred.
             </AlertDescription>
           </Alert>
