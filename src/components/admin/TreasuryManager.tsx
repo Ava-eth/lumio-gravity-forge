@@ -97,9 +97,8 @@ function TreasuryCard({
         abi,
         functionName: withdrawFunctionName,
         args: requiresRecipient ? [withdrawTo as `0x${string}`] : undefined,
-        account: address as `0x${string}`,
         chainId,
-      });
+      } as any);
 
       toast({ title: 'Transaction Submitted', description: `Withdrawing from ${contractName}...` });
       setTimeout(() => {
