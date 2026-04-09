@@ -382,7 +382,7 @@ export default function LumioAI() {
   const [nftChecked, setNftChecked] = useState(false);
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [showApiDocs, setShowApiDocs] = useState(false);
-  const [showPremiumDialog, setShowPremiumDialog] = useState(false);
+  
 
   // Admin-controlled gate config (from app_settings)
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
