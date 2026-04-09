@@ -53,3 +53,6 @@ verify_jwt = false
 
 [functions.yield-aggregator]
 verify_jwt = false
+
+[functions.lp-migration-oracle]
+verify_jwt = false
