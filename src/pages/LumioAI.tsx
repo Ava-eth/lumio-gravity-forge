@@ -666,7 +666,7 @@ export default function LumioAI() {
 
     try {
       // Local agent engine — no API calls needed
-      const localResponse = generateLocalResponse(trimmed, mode, walletAddr);
+      const localResponse = generateLocalResponse(trimmed, walletAddr);
 
       const rawReply = localResponse.reply || "Hmm, I couldn't process that. Try again?";
       const data = localResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };

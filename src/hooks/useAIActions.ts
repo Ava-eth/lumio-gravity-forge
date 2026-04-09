@@ -148,6 +148,8 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   create_pool:            { requiresWallet: true, label: 'Create Pool', safetyThreshold: 100 },
   place_limit_order:      { requiresWallet: true, label: 'Place Limit Order', safetyThreshold: 50 },
   cancel_limit_order:     { requiresWallet: true, label: 'Cancel Limit Order' },
+  // Support
+  open_support:           { requiresWallet: false, label: 'Open Support' },
 };
 
 /* ═══════════ Parse AI response for actions ═══════════ */
