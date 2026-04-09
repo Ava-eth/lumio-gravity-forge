@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { ERC20_FACTORY_CONFIG, ERC20_TOKEN_ABI } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,11 +17,18 @@ import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 
 export function UserERC20Manager() {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { toast } = useToast();
   const [selectedToken, setSelectedToken] = useState<string>('');
   const [discordLinked, setDiscordLinked] = useState(false);
   const [userTokens, setUserTokens] = useState<string[]>([]);
+
+  // Resolve active chain for write operations
+  const isMonad = chain?.id === monadChain.id;
+  const activeChain = isMonad ? monadChain : gravityChain;
+  const rpcUrl = isMonad ? monadChain.rpcUrls.default.http[0] : 'https://rpc.gravity.xyz';
+  const explorerBase = isMonad ? monadChain.blockExplorers?.default?.url || 'https://monadexplorer.com' : 'https://explorer.gravity.xyz';
+  const currencySymbol = isMonad ? 'MON' : 'G';
 
   // Check Discord linking
   useEffect(() => {
@@ -58,7 +65,7 @@ export function UserERC20Manager() {
       for (const token of tokens) {
         try {
           // Check ownership via contract read
-          const response = await fetch(`https://rpc.gravity.xyz`, {
+          const response = await fetch(rpcUrl, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -160,6 +167,8 @@ export function UserERC20Manager() {
               address={tokenAddr}
               onSelect={setSelectedToken}
               isSelected={selectedToken === tokenAddr}
+              explorerBase={explorerBase}
+              activeChainId={activeChain.id}
             />
           ))}
         </CardContent>
@@ -192,15 +201,15 @@ export function UserERC20Manager() {
               </TabsList>
 
               <TabsContent value="vesting">
-                <VestingPanel tokenAddress={selectedToken} />
+                <VestingPanel tokenAddress={selectedToken} activeChain={activeChain} />
               </TabsContent>
 
               <TabsContent value="locking">
-                <LockingPanel tokenAddress={selectedToken} />
+                <LockingPanel tokenAddress={selectedToken} activeChain={activeChain} />
               </TabsContent>
 
               <TabsContent value="governance">
-                <GovernancePanel tokenAddress={selectedToken} />
+                <GovernancePanel tokenAddress={selectedToken} activeChain={activeChain} />
               </TabsContent>
             </Tabs>
           </CardContent>
@@ -214,34 +223,42 @@ export function UserERC20Manager() {
 function TokenCard({ 
   address, 
   onSelect, 
-  isSelected 
+  isSelected,
+  explorerBase,
+  activeChainId,
 }: { 
   address: string; 
   onSelect: (addr: string) => void;
   isSelected: boolean;
+  explorerBase: string;
+  activeChainId: number;
 }) {
   const { data: name } = useReadContract({
     address: address as `0x${string}`,
     abi: ERC20_TOKEN_ABI,
     functionName: 'name',
+    chainId: activeChainId,
   });
 
   const { data: symbol } = useReadContract({
     address: address as `0x${string}`,
     abi: ERC20_TOKEN_ABI,
     functionName: 'symbol',
+    chainId: activeChainId,
   });
 
   const { data: totalSupply } = useReadContract({
     address: address as `0x${string}`,
     abi: ERC20_TOKEN_ABI,
     functionName: 'totalSupply',
+    chainId: activeChainId,
   });
 
   const { data: decimals } = useReadContract({
     address: address as `0x${string}`,
     abi: ERC20_TOKEN_ABI,
     functionName: 'decimals',
+    chainId: activeChainId,
   });
 
   return (
@@ -260,7 +277,7 @@ function TokenCard({
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => window.open(`https://explorer.gravity.xyz/address/${address}`, '_blank')}
+                  onClick={() => window.open(`${explorerBase}/address/${address}`, '_blank')}
                 >
                   <ExternalLink className="h-3 w-3" />
                 </Button>
@@ -288,7 +305,7 @@ function TokenCard({
 }
 
 // Vesting Panel
-function VestingPanel({ tokenAddress }: { tokenAddress: string }) {
+function VestingPanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: typeof gravityChain }) {
   const { address } = useAccount();
   const { toast } = useToast();
   const [beneficiary, setBeneficiary] = useState('');
@@ -320,8 +337,8 @@ function VestingPanel({ tokenAddress }: { tokenAddress: string }) {
         BigInt(Number(duration) * 86400),
       ],
       account: address,
-      chain: gravityChain,
-    });
+      chain: activeChain,
+    } as any);
   };
 
   useEffect(() => {
@@ -412,7 +429,7 @@ function VestingPanel({ tokenAddress }: { tokenAddress: string }) {
 }
 
 // Locking Panel
-function LockingPanel({ tokenAddress }: { tokenAddress: string }) {
+function LockingPanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: typeof gravityChain }) {
   const { address } = useAccount();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
@@ -440,8 +457,8 @@ function LockingPanel({ tokenAddress }: { tokenAddress: string }) {
         BigInt(Number(duration) * 86400),
       ],
       account: address,
-      chain: gravityChain,
-    });
+      chain: activeChain,
+    } as any);
   };
 
   useEffect(() => {
@@ -507,7 +524,7 @@ function LockingPanel({ tokenAddress }: { tokenAddress: string }) {
 }
 
 // Governance Panel
-function GovernancePanel({ tokenAddress }: { tokenAddress: string }) {
+function GovernancePanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: typeof gravityChain }) {
   const { address } = useAccount();
   const { toast } = useToast();
   const [description, setDescription] = useState('');
@@ -531,8 +548,8 @@ function GovernancePanel({ tokenAddress }: { tokenAddress: string }) {
       functionName: 'createProposal',
       args: [description],
       account: address,
-      chain: gravityChain,
-    });
+      chain: activeChain,
+    } as any);
   };
 
   useEffect(() => {
