@@ -434,7 +434,7 @@ const LaunchpadTokenDeploy = () => {
                 <AlertDescription className="flex items-center justify-between">
                   <span>Token deployed successfully!</span>
                   <a
-                href={`https://explorer.gravity.xyz/tx/${hash}`}
+                href={`${chain?.id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/tx/${hash}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 text-primary hover:underline">
