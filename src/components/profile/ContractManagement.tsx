@@ -308,7 +308,7 @@ export function ContractManagement() {
                       <div className="flex items-center gap-2">
                         <code className="text-xs">{contract.contract_address}</code>
                         <a
-                          href={`https://explorer.gravity.xyz/address/${contract.contract_address}$?tab`}
+                          href={`${(contract as any).chain_id === 143 ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${contract.contract_address}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="text-primary hover:underline"

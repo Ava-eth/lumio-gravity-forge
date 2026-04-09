@@ -67,7 +67,9 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
       
       let syncedCount = 0;
       const { ethers } = await import('ethers');
-      const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+      const chainId = contract.chain_id || 1625;
+      const rpcUrl = chainId === 143 ? 'https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9' : 'https://rpc.gravity.xyz';
+      const provider = new ethers.JsonRpcProvider(rpcUrl);
       
       // Ownable ABI for checking contract owner
       const OWNABLE_ABI = ['function owner() view returns (address)'];
