@@ -664,11 +664,11 @@ export default function LumioAI() {
     }
 
     try {
-      const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
-      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode, wallet_address: walletAddr } });
-      if (error) throw error;
+      // Local agent engine — no API calls needed
+      const localResponse = generateLocalResponse(trimmed, mode, walletAddr);
 
-      const rawReply = data.reply || "Hmm, I couldn't process that. Try again?";
+      const rawReply = localResponse.reply || "Hmm, I couldn't process that. Try again?";
+      const data = localResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };
 
       // Parse executable actions from the AI response (agent mode only)
       let actions: AIAction[] = [];
