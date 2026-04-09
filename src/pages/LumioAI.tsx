@@ -10,6 +10,7 @@ import {
 import lumioLogo from "@/assets/lumio-ai-logo.svg";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { generateLocalResponse } from "@/lib/localAgentEngine";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
