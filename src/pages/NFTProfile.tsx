@@ -125,11 +125,11 @@ export default function NFTProfile() {
   
   // Check verification status for external collections
   const { data: isVerifiedOnChain } = useReadContract({
-    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+    address: (isMonad ? MONAD_CONTRACTS.OPEN_MARKET : OPEN_MARKET_CONFIG.address) as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
     functionName: 'verifiedCollections',
     args: [collectionAddress as `0x${string}`],
-    chainId: gravityChain.id,
+    chainId: collectionChainId,
     query: {
       enabled: !isLumioCollection && !!collectionAddress,
     }
@@ -577,7 +577,7 @@ export default function NFTProfile() {
           tokenIdBigInt
         ],
         account: address as `0x${string}`,
-        chain: gravityChain,
+        chain: collectionChain as any,
       });
 
       await new Promise(resolve => setTimeout(resolve, 3000));
@@ -863,8 +863,8 @@ export default function NFTProfile() {
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <Badge variant="outline" className="font-mono">ERC721</Badge>
               <Badge variant="outline" className="flex items-center gap-1">
-                <img src={gravityLogo} alt="Gravity" className="w-3 h-3 rounded-full" />
-                GRAVITY
+                <img src={chainLogo} alt={chainName} className="w-3 h-3 rounded-full" />
+                {chainName.toUpperCase()}
               </Badge>
               <Badge variant="outline" className="font-mono">TOKEN #{tokenId}</Badge>
             </div>
