@@ -578,12 +578,12 @@ export default function LumioAI() {
       let updated: SavedChat[];
       if (activeChatId) {
         updated = prev.map((c) =>
-          c.id === activeChatId ? { ...c, title, messages, mode, updatedAt: now } : c
+          c.id === activeChatId ? { ...c, title, messages, updatedAt: now } : c
         );
       } else {
         const newId = crypto.randomUUID();
         setActiveChatId(newId);
-        updated = [{ id: newId, title, messages, mode, createdAt: now, updatedAt: now }, ...prev];
+        updated = [{ id: newId, title, messages, createdAt: now, updatedAt: now }, ...prev];
       }
       saveChatHistory(walletAddr, updated);
       return updated;
@@ -599,7 +599,7 @@ export default function LumioAI() {
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) setShowModeMenu(false);
+      // removed mode menu handler
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -637,13 +637,9 @@ export default function LumioAI() {
     setInput("");
     setIsLoading(true);
 
-    // Only deduct credits in agent mode — support is free
-    let agentCost = 0;
-    if (mode === "agent") {
-      agentCost = calcAgentCost(trimmed);
-      const newCredits = deductCredit(walletAddr, agentCost, dailyCredits);
-      setCredits(newCredits);
-    }
+    const agentCost = calcAgentCost(trimmed);
+    const newCredits = deductCredit(walletAddr, agentCost, dailyCredits);
+    setCredits(newCredits);
 
     try {
       // Local agent engine — no API calls needed
@@ -656,7 +652,7 @@ export default function LumioAI() {
       let actions: AIAction[] = [];
       let cleanReply = rawReply;
 
-      if (mode === "agent") {
+      if (true) {
         if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
           actions = data.actions.map((a: Record<string, unknown>) => ({
             id: crypto.randomUUID(),
@@ -668,21 +664,20 @@ export default function LumioAI() {
             estimatedCost: a.estimatedCost as string | undefined,
             status: 'pending' as const,
           }));
-        } else {
-          actions = parseActionsFromReply(rawReply);
-          cleanReply = stripActionBlocks(rawReply);
-        }
+      } else {
+        actions = parseActionsFromReply(rawReply);
+        cleanReply = stripActionBlocks(rawReply);
       }
 
       // Parse generated SVG images (agent mode)
       let generatedImages: GeneratedImage[] | undefined;
-      if (mode === "agent" && data.images && Array.isArray(data.images) && data.images.length > 0) {
+      if (data.images && Array.isArray(data.images) && data.images.length > 0) {
         generatedImages = data.images.map((img: { id: number; svg: string }) => ({
           id: crypto.randomUUID(),
           name: `${img.id}.svg`,
           svg: img.svg,
         }));
-      } else if (mode === "agent") {
+      } else {
         // Fallback: parse SVGs from reply text
         const svgRegex = /```svg\s*\n([\s\S]*?)```/g;
         const svgs: GeneratedImage[] = [];
@@ -703,9 +698,9 @@ export default function LumioAI() {
 
       // Parse metadata blocks (agent mode)
       let metadataItems: Record<string, unknown>[] | undefined;
-      if (mode === "agent" && data.metadata && Array.isArray(data.metadata)) {
+      if (data.metadata && Array.isArray(data.metadata)) {
         metadataItems = data.metadata;
-      } else if (mode === "agent") {
+      } else {
         const metaRegex = /```metadata\s*\n([\s\S]*?)```/g;
         const metas: Record<string, unknown>[] = [];
         let metaMatch: RegExpExecArray | null;
@@ -742,18 +737,7 @@ export default function LumioAI() {
         aiActions.addActions(actions);
       }
 
-      // Auto-downgrade to support mode if credits are no longer sufficient for agent
-      if (mode === "agent" && agentCost > 0) {
-        const remaining = getCredits(walletAddr, dailyCredits);
-        if (remaining < AGENT_CREDIT_COST) {
-          setMode("support");
-          setMessages((prev) => [...prev, {
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold more LUMI to earn more daily credits.",
-          }]);
-        }
-      }
+
 
       // Award LUMI for meaningful responses
       const reward = calculateLumiReward(cleanReply);
@@ -793,10 +777,7 @@ export default function LumioAI() {
 
   const loadChat = (chat: SavedChat) => {
     setMessages(chat.messages);
-    // Respect LUMI gate when loading saved chats; map legacy "premium" to "support"
-    const rawMode = chat.mode as string;
-    const savedMode: Mode = rawMode === "premium" ? "support" : (rawMode === "agent" ? "agent" : "support");
-    setMode(savedMode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : savedMode);
+
     setActiveChatId(chat.id);
     setSidebarView("main");
     setSidebarOpen(false);
