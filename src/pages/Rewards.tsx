@@ -25,6 +25,7 @@ import { RewardSpotlight } from '@/components/rewards/RewardSpotlight';
 import { DailyLPClaim } from '@/components/rewards/DailyLPClaim';
 import { LPEarningsHistory } from '@/components/rewards/LPEarningsHistory';
 import { useToast } from '@/hooks/use-toast';
+import { LPMigrationWidget } from '@/components/rewards/LPMigrationWidget';
 
 // Icon mapping for dynamic icons
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -662,6 +663,9 @@ function OverviewSection() {
 
       {/* Daily LP Claim - Featured Spotlight */}
       <DailyLPClaim walletAddress={address} variant="spotlight" />
+
+      {/* LP Migration Widget */}
+      <LPMigrationWidget />
 
       {/* LP Balance Card */}
       <LPBalanceDisplay walletAddress={address} />
