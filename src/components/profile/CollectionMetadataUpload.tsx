@@ -8,6 +8,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { supabase } from '@/integrations/supabase/client';
+import { useCollectionChain } from '@/hooks/useCollectionChain';
 
 interface CollectionMetadataUploadProps {
   contractAddress: string;
