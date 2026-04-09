@@ -384,19 +384,22 @@ const LaunchpadProjectDetail = () => {
   activeAction === 'claim' ? 'Claiming Tokens' :
   activeAction === 'refund' ? 'Processing Refund' :
   activeAction === 'startPresale' ? 'Activating Presale' :
-  activeAction === 'withdraw' ? 'Withdrawing Funds' : 'Transaction';
+  activeAction === 'withdraw' ? 'Withdrawing Funds' :
+  activeAction === 'finalize' ? 'Finalizing Presale' : 'Transaction';
 
   // Refetch data after successful transactions
   useEffect(() => {
     if (transactionSuccess && activeAction) {
       refetchProject();
       refetchContributions();
+      const prevAction = activeAction;
       setActiveAction(null);
       toast.success(
-        activeAction === 'contribute' ? "Contribution successful!" :
-        activeAction === 'claim' ? "Tokens claimed successfully!" :
-        activeAction === 'startPresale' ? "Presale activated on-chain!" :
-        activeAction === 'withdraw' ? "Funds withdrawn successfully!" :
+        prevAction === 'contribute' ? "Contribution successful!" :
+        prevAction === 'claim' ? "Tokens claimed successfully!" :
+        prevAction === 'startPresale' ? "Presale activated on-chain!" :
+        prevAction === 'withdraw' ? "Funds withdrawn successfully!" :
+        prevAction === 'finalize' ? "Presale finalized! Contributors can now claim tokens." :
         "Refund processed successfully!"
       );
     }
