@@ -319,11 +319,13 @@ interface ChatMessage {
 }
 
 const QUICK_ACTIONS: { label: string; prompt: string; icon: string }[] = [
+  { label: "Deploy Collection", prompt: "I want to deploy a new NFT collection", icon: "🚀" },
+  { label: "Full Workflow", prompt: "Walk me through the full process of creating and launching an NFT collection step by step", icon: "🗺️" },
   { label: "Browse NFTs", prompt: "I want to buy an NFT. Show me what's available on the marketplace", icon: "🖼️" },
-  { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain", icon: "🚀" },
+  { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain", icon: "🪙" },
   { label: "Launch Presale", prompt: "Help me launch a token with a presale on Lumio Launchpad", icon: "💎" },
   { label: "Swap Tokens", prompt: "I want to swap tokens on DegenSwap", icon: "🔄" },
-  { label: "My Portfolio", prompt: "What NFTs do I own? Show me my full portfolio", icon: "📊" },
+  { label: "Upload Metadata", prompt: "I need to upload metadata to IPFS for my NFT collection", icon: "📤" },
   { label: "Contact Support", prompt: "I need to talk to support", icon: "🎧" },
 ];
 
