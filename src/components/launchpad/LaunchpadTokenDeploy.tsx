@@ -32,7 +32,7 @@ interface TokenConfig {
 }
 
 const LaunchpadTokenDeploy = () => {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [deployedTokenAddress, setDeployedTokenAddress] = useState<string | null>(null);

@@ -1,6 +1,8 @@
 import { useActivity } from './useActivity';
 import { useWallet } from './useWallet';
 import { supabase } from '@/integrations/supabase/client';
+import { useAccount } from 'wagmi';
+import { monadChain } from '@/config/chains';
 
 /**
  * Hook to automatically record user activities across the platform
