@@ -305,7 +305,7 @@ function TokenCard({
 }
 
 // Vesting Panel
-function VestingPanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: typeof gravityChain }) {
+function VestingPanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: any }) {
   const { address } = useAccount();
   const { toast } = useToast();
   const [beneficiary, setBeneficiary] = useState('');
@@ -429,7 +429,7 @@ function VestingPanel({ tokenAddress, activeChain }: { tokenAddress: string; act
 }
 
 // Locking Panel
-function LockingPanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: typeof gravityChain }) {
+function LockingPanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: any }) {
   const { address } = useAccount();
   const { toast } = useToast();
   const [amount, setAmount] = useState('');
@@ -524,7 +524,7 @@ function LockingPanel({ tokenAddress, activeChain }: { tokenAddress: string; act
 }
 
 // Governance Panel
-function GovernancePanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: typeof gravityChain }) {
+function GovernancePanel({ tokenAddress, activeChain }: { tokenAddress: string; activeChain: any }) {
   const { address } = useAccount();
   const { toast } = useToast();
   const [description, setDescription] = useState('');

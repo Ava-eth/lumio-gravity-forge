@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { createPublicClient, http } from 'viem';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 import { GravityExplorerAPI } from '@/services/gravityExplorerApi';
 
@@ -10,11 +10,20 @@ const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 // Debug mode - set to false in production for performance
 const DEBUG = import.meta.env.DEV && false;
 
-// Create public client for RPC calls
-const publicClient = createPublicClient({
-  chain: gravityChain,
+// Create public clients for each chain
+const gravityClient = createPublicClient({
+  chain: gravityChain as any,
   transport: http('https://rpc.gravity.xyz'),
 });
+
+const monadClient = createPublicClient({
+  chain: monadChain as any,
+  transport: http(monadChain.rpcUrls.default.http[0]),
+});
+
+function getPublicClientForChain(chainId?: number) {
+  return chainId === monadChain.id ? monadClient : gravityClient;
+}
 
 // ERC721 minimal ABI for tokenURI
 const ERC721_ABI = [
