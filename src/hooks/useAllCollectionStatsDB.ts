@@ -49,7 +49,8 @@ export function useAllCollectionStatsDB() {
           last_synced_at,
           is_verified,
           collection_type,
-          collection_page_priority
+          collection_page_priority,
+          chain_id
         `)
         .order('collection_page_priority', { ascending: false, nullsFirst: false });
 
@@ -94,6 +95,7 @@ export function useAllCollectionStatsDB() {
         contract_type: 'ERC721',
         trending_score: col.collection_page_priority || 0,
         collection_type: col.collection_type || 'external' as const,
+        chain_id: col.chain_id || 1625,
       }));
 
       DEBUG && console.log(`🔄 Transformed ${transformed.length} collections`);
