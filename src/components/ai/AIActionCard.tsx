@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AIAction, AIActionStatus, AIActionType } from '@/hooks/useAIActions';
+import { useAccount } from 'wagmi';
+import { monadChain } from '@/config/chains';
 
 /* ═══════════ Action Icons ═══════════ */
 
@@ -146,15 +148,7 @@ export function AIActionCard({ action, onExecute, onCancel }: AIActionCardProps)
 
       {/* Transaction hash */}
       {action.txHash && (
-        <a
-          href={`https://explorer.gravity.xyz/tx/${action.txHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs pl-9 mb-2 flex items-center gap-1 underline hover:opacity-80"
-        >
-          <ExternalLink className="h-3 w-3" />
-          View on Explorer
-        </a>
+        <TxExplorerLink txHash={action.txHash} />
       )}
 
       {/* Error */}
