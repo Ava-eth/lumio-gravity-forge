@@ -1631,7 +1631,7 @@ export default function Profile() {
                         try {
                           let syncedCount = 0;
                           const { ethers } = await import('ethers');
-                          const provider = new ethers.JsonRpcProvider(chain?.id === 143 ? 'https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9' : 'https://rpc.gravity.xyz');
+                          const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
                           const OWNABLE_ABI = ['function owner() view returns (address)'];
                           const ERC721_ABI = [
                             'function name() view returns (string)',
