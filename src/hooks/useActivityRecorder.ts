@@ -11,6 +11,8 @@ import { monadChain } from '@/config/chains';
 export function useActivityRecorder() {
   const { recordActivity } = useActivity();
   const { address } = useWallet();
+  const { chain } = useAccount();
+  const currencySymbol = chain?.id === monadChain.id ? 'MON' : 'G';
 
   // Helper to get or create user and return user_id (uses connected wallet)
   const getUserId = async (): Promise<string | null> => {
