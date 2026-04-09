@@ -95,7 +95,7 @@ export function CreateAuctionDialog({
         <DialogHeader>
           <DialogTitle>Create Auction</DialogTitle>
           <DialogDescription>
-            Set your minimum bid and auction duration. A 5 G listing fee is required.
+            Set your minimum bid and auction duration. A 5 {currencySymbol} listing fee is required.
           </DialogDescription>
         </DialogHeader>
 
