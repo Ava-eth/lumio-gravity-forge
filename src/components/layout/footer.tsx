@@ -4,11 +4,18 @@ import { Button } from "@/components/ui/button";
 import { ContactForm } from "@/components/contact/ContactForm";
 import logo from "@/assets/logo.png";
 import gravityLogo from "@/assets/gravity-logo.png";
+import monadLogo from "@/assets/monad-logo.png";
 import galxeLogo from "@/assets/Galxe-logo.svg";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
+import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 
 export function Footer() {
   const { usdPrice, isLoading } = useGTokenPrice();
+  const { chain } = useAccount();
+  const isMonad = chain?.id === monadChain.id;
+  const currencyLogo = isMonad ? monadLogo : gravityLogo;
+  const currencyLabel = isMonad ? 'MON' : 'G';
   
   return (
     <footer className="sticky bottom-0 z-40 bg-zinc-900/95 backdrop-blur-lg border-t border-border/50">
@@ -44,10 +51,10 @@ export function Footer() {
             </a>
           </div>
 
-          {/* Right side - G Price + Socials */}
+          {/* Right side - Token Price + Socials */}
           <div className="flex items-center gap-3 sm:gap-4">
             <div className="flex items-center gap-1.5 bg-zinc-800/80 rounded-lg px-2.5 py-1.5 border border-zinc-700/50">
-              <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full" />
+              <img src={currencyLogo} alt={currencyLabel} className="h-4 w-4 rounded-full" />
               <span className="text-xs sm:text-sm font-semibold text-white">
                 {isLoading ? "..." : `$${usdPrice?.toFixed(4) || "0.0045"}`}
               </span>
