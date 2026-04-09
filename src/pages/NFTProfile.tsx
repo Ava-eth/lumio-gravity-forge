@@ -98,8 +98,13 @@ export default function NFTProfile() {
   const { collectionAddress, tokenId } = useParams<{ collectionAddress: string; tokenId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const publicClient = usePublicClient({ chainId: gravityChain.id });
   const { isConnected, address } = useWallet();
+  
+  // Detect collection chain (Monad vs Gravity)
+  const { chainId: collectionChainId, isMonad, currencySymbol, chain: collectionChain, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
+  const chainLogo = isMonad ? monadLogo : gravityLogo;
+  
+  const publicClient = usePublicClient({ chainId: collectionChainId });
   
   // Pre-compute safe tokenId BigInt for use in hooks
   const tokenIdBigInt = safeBigInt(tokenId);
