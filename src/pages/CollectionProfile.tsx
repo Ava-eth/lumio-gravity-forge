@@ -63,7 +63,9 @@ import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import gravityLogo from "@/assets/gravity-logo.png";
+import monadLogo from "@/assets/monad-logo.png";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 import { PhaseManager } from "@/components/collection/PhaseManager";
 import { Settings } from "lucide-react";
 
