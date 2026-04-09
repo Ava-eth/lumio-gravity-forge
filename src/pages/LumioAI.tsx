@@ -629,7 +629,6 @@ export default function LumioAI() {
   /* ── Handlers ── */
   const sendMessage = async (content?: string) => {
     const trimmed = (content || input).trim();
-    // Support mode is free; agent mode requires credits
     if (!trimmed || isLoading || isBlacklisted || chatGated) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: trimmed };
