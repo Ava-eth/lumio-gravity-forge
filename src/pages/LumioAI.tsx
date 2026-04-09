@@ -29,52 +29,7 @@ import { useNFTCollectionFactory, type CreateCollectionParams } from "@/hooks/us
 import { useDegenSwapWrite } from "@/hooks/useDegenSwap";
 import { useWriteContract } from "wagmi";
 
-/* ═══════════ Credits ═══════════ */
-
-const BASE_DAILY_CREDITS = 5;
-const AGENT_CREDIT_COST = 1.5; // flat cost per agent message
-
-/** Daily credits = 5 base + floor(lumiBalance / 2) */
-function getDailyCredits(lumiBalance: number): number {
-  return BASE_DAILY_CREDITS + (lumiBalance > 0 ? Math.floor(lumiBalance / 2) : 0);
-}
-
-function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDITS): number {
-  const key = `lumio_ai_credits_${walletAddress}`;
-  try {
-    const stored = localStorage.getItem(key);
-    const today = new Date().toDateString();
-    if (!stored) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
-      return maxCredits;
-    }
-    const data = JSON.parse(stored);
-    // Reset if new day OR if max credits changed (e.g. LUMI balance changed)
-    if (data.date !== today || (data.max ?? BASE_DAILY_CREDITS) !== maxCredits) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
-      return maxCredits;
-    }
-    const credits = typeof data.credits === "number" ? Math.min(data.credits, maxCredits) : maxCredits;
-    if (credits !== data.credits) {
-      localStorage.setItem(key, JSON.stringify({ credits, date: today, max: maxCredits }));
-    }
-    return credits;
-  } catch {
-    return maxCredits;
-  }
-}
-
-function deductCredit(walletAddress: string, cost: number, maxCredits: number = BASE_DAILY_CREDITS): number {
-  const key = `lumio_ai_credits_${walletAddress}`;
-  const current = getCredits(walletAddress, maxCredits);
-  const next = Math.max(0, Math.round((current - cost) * 100) / 100);
-  localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString(), max: maxCredits }));
-  return next;
-}
-
-function calcAgentCost(_message: string): number {
-  return AGENT_CREDIT_COST;
-}
+/* ═══════════ (Credits system removed — LUMI rewards only) ═══════════ */
 
 /* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
 
@@ -173,7 +128,7 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
-const AGENT_LUMI_THRESHOLD = 5; // LUMI tokens required to unlock Agent mode
+
 
 function getCachedStats(wallet: string): AIUserStats {
   try {
