@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAccount } from "wagmi";
 import { Loader2, Coins, Info, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
+import { monadChain } from "@/config/chains";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLaunchpadFactory, useLaunchpadStats as useFactoryStats } from "@/hooks/useLaunchpadFactory";

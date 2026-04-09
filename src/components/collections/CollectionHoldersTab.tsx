@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { resolveUrl } from '@/lib/ipfs-resolver';
+import { useCollectionChain } from '@/hooks/useCollectionChain';
 
 function shortenAddress(addr: string) {
   return addr ? `${addr.slice(0, 6)}...${addr.slice(-4)}` : '';

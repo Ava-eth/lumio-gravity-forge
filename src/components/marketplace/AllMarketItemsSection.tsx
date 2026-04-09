@@ -5,6 +5,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExternalLink, CheckCircle, XCircle, Clock, Pause } from "lucide-react";
 import { formatEther } from "viem";
+import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 
 export function AllMarketItemsSection() {
   const { items, loading, error } = useOpenMarketAllItems();

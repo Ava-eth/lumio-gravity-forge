@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 
 type ActivityType = "sale" | "listing" | "offer" | "transfer" | "mint" | "all";
 

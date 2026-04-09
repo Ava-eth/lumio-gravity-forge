@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { Card, CardContent } from "@/components/ui/card";
