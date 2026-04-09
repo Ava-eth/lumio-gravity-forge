@@ -1188,6 +1188,7 @@ export type Database = {
         Row: {
           block_number: number | null
           buyer_address: string | null
+          chain_id: number
           collection_address: string
           collection_is_verified: boolean | null
           created_at: string | null
@@ -1206,6 +1207,7 @@ export type Database = {
         Insert: {
           block_number?: number | null
           buyer_address?: string | null
+          chain_id?: number
           collection_address: string
           collection_is_verified?: boolean | null
           created_at?: string | null
@@ -1224,6 +1226,7 @@ export type Database = {
         Update: {
           block_number?: number | null
           buyer_address?: string | null
+          chain_id?: number
           collection_address?: string
           collection_is_verified?: boolean | null
           created_at?: string | null
@@ -1846,6 +1849,7 @@ export type Database = {
           avg_price: number | null
           banner_image: string | null
           category: string | null
+          chain_id: number
           collection_address: string
           collection_image: string | null
           collection_name: string
@@ -1885,6 +1889,7 @@ export type Database = {
           avg_price?: number | null
           banner_image?: string | null
           category?: string | null
+          chain_id?: number
           collection_address: string
           collection_image?: string | null
           collection_name: string
@@ -1924,6 +1929,7 @@ export type Database = {
           avg_price?: number | null
           banner_image?: string | null
           category?: string | null
+          chain_id?: number
           collection_address?: string
           collection_image?: string | null
           collection_name?: string
@@ -1967,6 +1973,7 @@ export type Database = {
           auction_id: number | null
           auction_start_time: string | null
           buyer_id: string | null
+          chain_id: number
           contract_address: string | null
           created_at: string
           currency: string
@@ -1994,6 +2001,7 @@ export type Database = {
           auction_id?: number | null
           auction_start_time?: string | null
           buyer_id?: string | null
+          chain_id?: number
           contract_address?: string | null
           created_at?: string
           currency?: string
@@ -2021,6 +2029,7 @@ export type Database = {
           auction_id?: number | null
           auction_start_time?: string | null
           buyer_id?: string | null
+          chain_id?: number
           contract_address?: string | null
           created_at?: string
           currency?: string
