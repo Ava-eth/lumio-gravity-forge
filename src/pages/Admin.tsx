@@ -63,6 +63,7 @@ import { LaunchpadVerificationManager } from '@/components/admin/LaunchpadVerifi
 import { AIUsersAdmin } from '@/components/admin/AIUsersAdmin';
 import { Rocket, Bot, Wrench } from 'lucide-react';
 import { AdminContractFeesManager } from '@/components/admin/AdminContractFeesManager';
+import { AdminLPMigrationManager } from '@/components/admin/AdminLPMigrationManager';
 
 type AdminView = 
   | 'dashboard'
@@ -97,6 +98,7 @@ type AdminView =
   | 'rewards'
   | 'ai-users'
   | 'about'
+  | 'lp-migration'
   | 'settings';
 
 export default function Admin() {
@@ -182,6 +184,7 @@ export default function Admin() {
     { id: 'raffle' as AdminView, label: 'LP Raffle', icon: Ticket },
     { id: 'mystery-boxes' as AdminView, label: 'Mystery Boxes', icon: Package },
     { id: 'rewards' as AdminView, label: 'Rewards Manager', icon: Coins },
+    { id: 'lp-migration' as AdminView, label: 'LP Migration', icon: ArrowRightLeft },
     { id: 'ai-users' as AdminView, label: 'AI Users', icon: Bot },
     { id: 'about' as AdminView, label: 'About Us', icon: BookOpen },
     { id: 'contracts' as AdminView, label: 'Contracts', icon: Code },
@@ -462,6 +465,18 @@ export default function Admin() {
         );
       case 'rewards':
         return <AdminRewardsManager />;
+      case 'lp-migration':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">LP Migration</h2>
+              <p className="text-muted-foreground mt-1">
+                Configure LP-to-Token migration. Set presale gate, contract addresses, and exchange rate.
+              </p>
+            </div>
+            <AdminLPMigrationManager />
+          </div>
+        );
       case 'ai-users':
         return <AIUsersAdmin />;
       case 'about':
