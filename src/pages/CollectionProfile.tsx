@@ -828,15 +828,15 @@ const CollectionProfile = () => {
                       </svg>
                     </Button>
                   )}
-                  {/* Gravity Explorer - Always show */}
+                  {/* Explorer - Chain-aware */}
                   <Button 
                     variant="ghost" 
                     size="icon" 
                     className="h-7 w-7" 
-                    onClick={() => window.open(`https://explorer.gravity.xyz/address/${collectionAddress}`, '_blank')}
-                    title="View on Explorer"
+                    onClick={() => window.open(getAddressUrl(collectionAddress!), '_blank')}
+                    title={`View on ${chainName} Explorer`}
                   >
-                    <img src={gravityLogo} alt="G" className="w-4 h-4" />
+                    <img src={chainLogo} alt={chainName} className="w-4 h-4" />
                   </Button>
                 </div>
               </div>
@@ -877,7 +877,7 @@ const CollectionProfile = () => {
                 <span className="text-lg md:text-xl font-bold text-lumio-primary">
                   {calculatedFloorPrice > 0 ? calculatedFloorPrice.toFixed(2) : "—"}
                 </span>
-                <img src={gravityLogo} alt="G" className="w-4 h-4" />
+                <img src={chainLogo} alt={currencySymbol} className="w-4 h-4" />
               </div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Floor Price</p>
             </div>
