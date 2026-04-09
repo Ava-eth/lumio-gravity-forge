@@ -292,7 +292,7 @@ export function generateLocalResponse(
       actions: best.actions?.map(a => ({
         ...a,
         id: crypto.randomUUID(),
-        requiresWallet: a.type !== 'navigate' && a.type !== 'open_support',
+        requiresWallet: a.type !== 'navigate' && (a.type as string) !== 'open_support',
         status: 'pending' as const,
       })),
     };

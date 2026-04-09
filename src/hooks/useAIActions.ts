@@ -66,7 +66,9 @@ export type AIActionType =
   | 'cancel_limit_order'
   // Utility
   | 'show_gas_price'
-  | 'explain_fees';
+  | 'explain_fees'
+  // Support
+  | 'open_support';
 
 export type AIActionStatus = 'pending' | 'confirming' | 'executing' | 'success' | 'error' | 'cancelled';
 
