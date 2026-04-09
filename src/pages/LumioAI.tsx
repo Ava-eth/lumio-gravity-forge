@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
-  Send, User, Zap, Plus,
+  Send, User, Plus,
   ArrowLeft, Bot, Headphones, MessageCircle, Lock,
   Menu, Settings, ChevronDown, Pencil, X,
-  Clock, Crown, Gift, Code2, Copy, Check,
+  Clock, Gift, Code2, Copy, Check,
   Users, Share2, Coins, Moon, Sun, ChevronRight,
   Shield, Key, ExternalLink, Loader2, AlertCircle, BookOpen
 } from "lucide-react";
@@ -29,52 +29,7 @@ import { useNFTCollectionFactory, type CreateCollectionParams } from "@/hooks/us
 import { useDegenSwapWrite } from "@/hooks/useDegenSwap";
 import { useWriteContract } from "wagmi";
 
-/* ═══════════ Credits ═══════════ */
-
-const BASE_DAILY_CREDITS = 5;
-const AGENT_CREDIT_COST = 1.5; // flat cost per agent message
-
-/** Daily credits = 5 base + floor(lumiBalance / 2) */
-function getDailyCredits(lumiBalance: number): number {
-  return BASE_DAILY_CREDITS + (lumiBalance > 0 ? Math.floor(lumiBalance / 2) : 0);
-}
-
-function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDITS): number {
-  const key = `lumio_ai_credits_${walletAddress}`;
-  try {
-    const stored = localStorage.getItem(key);
-    const today = new Date().toDateString();
-    if (!stored) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
-      return maxCredits;
-    }
-    const data = JSON.parse(stored);
-    // Reset if new day OR if max credits changed (e.g. LUMI balance changed)
-    if (data.date !== today || (data.max ?? BASE_DAILY_CREDITS) !== maxCredits) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
-      return maxCredits;
-    }
-    const credits = typeof data.credits === "number" ? Math.min(data.credits, maxCredits) : maxCredits;
-    if (credits !== data.credits) {
-      localStorage.setItem(key, JSON.stringify({ credits, date: today, max: maxCredits }));
-    }
-    return credits;
-  } catch {
-    return maxCredits;
-  }
-}
-
-function deductCredit(walletAddress: string, cost: number, maxCredits: number = BASE_DAILY_CREDITS): number {
-  const key = `lumio_ai_credits_${walletAddress}`;
-  const current = getCredits(walletAddress, maxCredits);
-  const next = Math.max(0, Math.round((current - cost) * 100) / 100);
-  localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString(), max: maxCredits }));
-  return next;
-}
-
-function calcAgentCost(_message: string): number {
-  return AGENT_CREDIT_COST;
-}
+/* ═══════════ (Credits system removed — LUMI rewards only) ═══════════ */
 
 /* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
 
@@ -173,7 +128,7 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
-const AGENT_LUMI_THRESHOLD = 5; // LUMI tokens required to unlock Agent mode
+
 
 function getCachedStats(wallet: string): AIUserStats {
   try {
@@ -405,7 +360,7 @@ export default function LumioAI() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [credits, setCredits] = useState(BASE_DAILY_CREDITS);
+  
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<SidebarView>("main");
   const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
@@ -427,7 +382,7 @@ export default function LumioAI() {
   const [nftChecked, setNftChecked] = useState(false);
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [showApiDocs, setShowApiDocs] = useState(false);
-  const [showPremiumDialog, setShowPremiumDialog] = useState(false);
+  
 
   // Admin-controlled gate config (from app_settings)
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
@@ -450,12 +405,11 @@ export default function LumioAI() {
   const hasConversation = messages.length > 0;
   const displayName = user?.display_name || user?.wallet_address?.slice(0, 6) || "there";
   const walletAddr = user?.wallet_address || "";
-  const dailyCredits = getDailyCredits(userStats.lumi_balance);
+  
 
   /* ── Effects ── */
   useEffect(() => {
     if (!walletAddr) return;
-    setCredits(getCredits(walletAddr, dailyCredits));
     setChatHistory(getChatHistory(walletAddr));
 
     // Load stats: try Supabase first, fall back to localStorage cache
@@ -476,11 +430,6 @@ export default function LumioAI() {
     checkAndRecordReferral(walletAddr, fingerprint.current);
   }, [walletAddr]);
 
-  // Re-sync credits when LUMI balance (and thus dailyCredits) updates
-  useEffect(() => {
-    if (!walletAddr) return;
-    setCredits(getCredits(walletAddr, dailyCredits));
-  }, [dailyCredits]);
 
   // NFT gate check — restore stored key if already generated
   useEffect(() => {
@@ -615,8 +564,8 @@ export default function LumioAI() {
         <h1 className="text-3xl font-bold text-white mb-2">Market Agent</h1>
         <p className="text-white/80 text-lg mb-1">Your intelligent marketplace assistant</p>
         <p className="text-white/55 text-sm mb-8 max-w-sm">
-          Connect your wallet to access Lumio AI. You&apos;ll receive{" "}
-          <strong className="text-white">5 free credits daily</strong> during the beta.
+          Connect your wallet to access Market Agent and start earning{" "}
+          <strong className="text-white">LUMI rewards</strong> for every interaction.
         </p>
         <WalletSwitcher variant="outline" size="lg" />
         <button onClick={() => navigate(-1)} className="text-white/50 text-sm hover:text-white transition-colors">
@@ -636,9 +585,6 @@ export default function LumioAI() {
     setInput("");
     setIsLoading(true);
 
-    const agentCost = calcAgentCost(trimmed);
-    const newCredits = deductCredit(walletAddr, agentCost, dailyCredits);
-    setCredits(newCredits);
 
     try {
       // Local agent engine — no API calls needed
@@ -1280,7 +1226,7 @@ export default function LumioAI() {
             <span className="text-sm font-semibold text-orange-500">LUMI</span>
           </div>
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-            LUMI credits are earned daily based on your Lumio token holdings. The more you hold, the more you receive.
+            LUMI is earned through platform activity — using the agent, referring friends, and participating in the ecosystem.
           </p>
 
         </div>
@@ -1322,17 +1268,6 @@ export default function LumioAI() {
           </div>
         </div>
 
-        {/* Credit usage info */}
-        <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-          <p className="text-xs font-semibold text-gray-600 mb-1">Credit Usage</p>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500">Per message</span>
-              <span className="font-medium text-orange-600">1.5 credits</span>
-            </div>
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">You get {dailyCredits} daily credits (LUMI ÷ 2, min 5). </p>
-        </div>
 
         {/* Referral Section */}
         <div>
@@ -1356,8 +1291,8 @@ export default function LumioAI() {
             </div>
             <div className="h-6 w-px bg-gray-200" />
             <div className="text-center">
-              <p className="text-lg font-bold text-gray-800">{credits}</p>
-              <p className="text-[11px] text-gray-400">Credits Left</p>
+              <p className="text-lg font-bold text-gray-800">{userStats.total_prompts}</p>
+              <p className="text-[11px] text-gray-400">Prompts</p>
             </div>
           </div>
         </div>
@@ -1408,13 +1343,9 @@ Content-Type: application/json`}</pre>
               <p className="font-semibold text-gray-800 text-sm mb-2">Modes</p>
               <p className="text-xs text-gray-500 mb-3">The API exposes two operational modes.</p>
               <div className="space-y-2">
-                <div className="p-2.5 rounded-lg bg-green-50 border border-green-100">
-                  <p className="text-xs font-semibold text-green-700">support <span className="font-normal text-green-600">— Free</span></p>
-                  <p className="text-[11px] text-green-600 mt-0.5">Guidance, diagnostics & how-to. No actions emitted.</p>
-                </div>
                 <div className="p-2.5 rounded-lg bg-orange-50 border border-orange-100">
-                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 1.5 credits / message</span></p>
-                  <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations. Requires holding {AGENT_LUMI_THRESHOLD} LUMI.</p>
+                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— Unlimited</span></p>
+                  <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations.</p>
                 </div>
               </div>
             </div>
@@ -1624,14 +1555,12 @@ Content-Type: application/json`}</pre>
               </div>
             </div>
 
-            {/* Credit System */}
+            {/* LUMI Rewards */}
             <div className="p-4 rounded-xl border border-gray-100">
-              <p className="font-semibold text-gray-800 text-sm mb-2">Credit System</p>
+              <p className="font-semibold text-gray-800 text-sm mb-2">LUMI Rewards</p>
               <div className="space-y-2 text-xs text-gray-500">
-                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1.5 credits</strong>. Support mode is free and unlimited.</p>
-                <p>Credits are distributed daily based on your Lumio token holdings — they are not purchasable.</p>
-                <p>Free users receive <strong>{BASE_DAILY_CREDITS} credits/day</strong>. LUMI holders get <strong>LUMI ÷ 2</strong> credits/day (minimum {BASE_DAILY_CREDITS}).</p>
-                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode.</p>
+                <p>Every meaningful interaction earns you <strong>LUMI tokens</strong> automatically.</p>
+                <p>Refer friends to earn <strong>+1 LUMI</strong> per referral. LUMI is not purchasable — only earned through activity.</p>
               </div>
             </div>
 
@@ -1698,12 +1627,8 @@ if (data.actions?.length) {
                   <span>Missing or invalid API key</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="font-mono text-red-400 shrink-0">402</span>
-                  <span>No credits remaining (agent mode only)</span>
-                </div>
-                <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">403</span>
-                  <span>Insufficient LUMI balance for agent mode</span>
+                  <span>Forbidden — blacklisted or unauthorized</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">500</span>
@@ -1939,37 +1864,16 @@ if (data.actions?.length) {
 
       </nav>
 
-      {/* Premium card */}
-      <div className="mx-3 mb-2 p-3 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shrink-0">
-        <div className="flex items-center gap-2 mb-1.5">
-          <Crown className="h-4 w-4" />
-          <span className="font-semibold text-sm">Go Premium</span>
-        </div>
-        <p className="text-white/80 text-xs leading-relaxed mb-2.5">Unlimited credits, priority responses & exclusive features.</p>
-        <button
-          onClick={() => setShowPremiumDialog(true)}
-          className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors"
-        >
-          Upgrade
-        </button>
-      </div>
-
-      {/* Credits & LUMI bar */}
+      {/* LUMI balance bar */}
       <div className="px-4 py-3 border-t border-gray-100 shrink-0">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs text-gray-500">LUMI Balance</span>
-          <span className="text-sm font-semibold text-orange-600">{userStats.lumi_balance.toFixed(2)}</span>
-        </div>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-500">Daily Credits</span>
+          <span className="text-xs text-gray-500">LUMI Balance</span>
           <div className="flex items-center gap-1">
-            <Zap className="h-3 w-3 text-orange-500" />
-            <span className="text-sm font-semibold text-gray-800">{credits}/{dailyCredits}</span>
+            <Coins className="h-3 w-3 text-orange-500" />
+            <span className="text-sm font-semibold text-orange-600">{userStats.lumi_balance.toFixed(2)}</span>
           </div>
         </div>
-        <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / dailyCredits) * 100}%` }} />
-        </div>
+        <p className="text-[10px] text-gray-400 mt-1">Earned through usage &amp; referrals</p>
       </div>
     </div>
   );
@@ -1978,56 +1882,6 @@ if (data.actions?.length) {
   return (
     <>
 
-    {/* Premium Dialog */}
-    {showPremiumDialog && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowPremiumDialog(false)}>
-        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 text-center">
-            <Crown className="h-10 w-10 text-white mx-auto mb-3" />
-            <h2 className="text-2xl font-bold text-white">Go Premium</h2>
-            <p className="text-white/80 text-sm mt-1">Unlock the full power of Market Agent</p>
-          </div>
-          <div className="p-6 space-y-4">
-            <div className="space-y-3">
-              {[
-                { icon: Zap, text: "Unlimited daily credits" },
-                { icon: Crown, text: "Priority AI responses" },
-                { icon: Code2, text: "Advanced API access" },
-                { icon: Shield, text: "Early access to new features" },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                    <item.icon className="h-4 w-4 text-orange-500" />
-                  </div>
-                  <span className="text-sm text-gray-700">{item.text}</span>
-                </div>
-              ))}
-            </div>
-            <div className="p-4 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
-              <p className="text-xs text-orange-600/70 uppercase tracking-wider font-semibold mb-1">Premium Card</p>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Purchase a <strong className="text-orange-600">Lumio Premium Card NFT</strong> to unlock unlimited access.
-                Premium Cards are available on the Lumio Marketplace.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowPremiumDialog(false)}
-                className="flex-1 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
-              >
-                Maybe Later
-              </button>
-              <button
-                onClick={() => { setShowPremiumDialog(false); navigate("/collections"); }}
-                className="flex-1 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
-              >
-                Browse Cards
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    )}
     <div className="h-screen bg-orange-50 flex relative overflow-hidden">
       {/* Overlay */}
       {sidebarOpen && <div className="fixed inset-0 bg-black/30 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
@@ -2092,11 +1946,6 @@ if (data.actions?.length) {
               <Coins className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
               <span className="text-gray-800 text-xs md:text-sm font-semibold">{userStats.lumi_balance.toFixed(2)}</span>
               <span className="text-gray-400 text-[10px] md:text-xs hidden sm:inline">LUMI</span>
-            </div>
-            <div className="flex items-center gap-1 md:gap-1.5 bg-white rounded-full px-2 md:px-3 py-1 md:py-1.5 shadow-sm border border-orange-200/50">
-              <Zap className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
-              <span className="text-gray-800 text-xs md:text-sm font-semibold">{credits}</span>
-              <span className="text-gray-400 text-[10px] md:text-xs">/{dailyCredits}</span>
             </div>
             <button
               onClick={() => navigate("/")}
@@ -2181,13 +2030,6 @@ if (data.actions?.length) {
                     </div>
                   </div>
                 )}
-                {credits === 0 && !isLoading && (
-                  <div className="mx-auto text-center p-4 bg-white rounded-2xl border border-orange-200/60 shadow-sm max-w-md">
-                    <Zap className="h-5 w-5 text-orange-400 mx-auto mb-2" />
-                    <p className="text-gray-800 font-semibold text-sm">No credits remaining</p>
-                    <p className="text-gray-400 text-xs mt-1">Daily credits reset at midnight. Top up for unlimited access.</p>
-                  </div>
-                )}
                 <div ref={messagesEndRef} />
               </div>
             </div>
@@ -2221,7 +2063,7 @@ if (data.actions?.length) {
                 <button
                   key={action.label}
                   onClick={() => sendMessage(action.prompt)}
-                  disabled={isLoading || credits <= 0}
+                  disabled={isLoading}
                   className="flex items-center gap-2 bg-white border border-orange-200/60 rounded-2xl px-4 py-3 text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span>{action.icon}</span>
