@@ -18,9 +18,10 @@ import {
   MARKETPLACE_V1_ABI, 
   MARKETPLACE_V2_CONFIG,
   OPEN_MARKET_CONFIG,
-  OPEN_MARKET_V1_CONFIG 
+  OPEN_MARKET_V1_CONFIG,
+  MONAD_CONTRACTS,
 } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 
 interface TreasuryCardProps {
   title: string;
@@ -32,8 +33,12 @@ interface TreasuryCardProps {
   abi: readonly any[];
   ownerAddress?: string;
   isOwner: boolean;
-  requiresRecipient?: boolean; // For functions like withdrawDust(address to)
+  requiresRecipient?: boolean;
   onWithdrawSuccess?: () => void;
+  chainId?: number;
+  chainName?: string;
+  currency?: string;
+  explorerBase?: string;
 }
 
 function TreasuryCard({
@@ -47,6 +52,10 @@ function TreasuryCard({
   isOwner,
   requiresRecipient = false,
   onWithdrawSuccess,
+  chainId,
+  chainName = 'Gravity',
+  currency = 'G',
+  explorerBase = 'https://explorer.gravity.xyz',
 }: TreasuryCardProps) {
   const { toast } = useToast();
   const { address, chain } = useAccount();
@@ -56,90 +65,53 @@ function TreasuryCard({
   const { writeContractAsync, data: hash } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
-  // Get contract balance
+  // Get contract balance on the correct chain
   const { data: balanceData, refetch: refetchBalance, isLoading: balanceLoading } = useBalance({
     address: contractAddress as `0x${string}`,
+    chainId,
   });
 
-  const balanceInG = balanceData ? formatEther(balanceData.value) : '0';
+  const balanceFormatted = balanceData ? formatEther(balanceData.value) : '0';
   const hasBalance = balanceData && balanceData.value > 0n;
 
   const handleWithdraw = async () => {
     if (!address || !isOwner) {
-      toast({
-        title: 'Not Authorized',
-        description: 'Only the contract owner can withdraw funds.',
-        variant: 'destructive',
-      });
+      toast({ title: 'Not Authorized', description: 'Only the contract owner can withdraw funds.', variant: 'destructive' });
       return;
     }
-
     if (!hasBalance) {
-      toast({
-        title: 'No Funds',
-        description: 'There are no funds to withdraw.',
-        variant: 'destructive',
-      });
+      toast({ title: 'No Funds', description: 'There are no funds to withdraw.', variant: 'destructive' });
       return;
     }
 
-    // Validate recipient address if required
-    const withdrawTo = requiresRecipient 
-      ? (recipientAddress.trim() || address) 
-      : undefined;
-    
-    if (requiresRecipient && withdrawTo) {
-      if (!/^0x[a-fA-F0-9]{40}$/.test(withdrawTo)) {
-        toast({
-          title: 'Invalid Address',
-          description: 'Please enter a valid Ethereum address for the recipient.',
-          variant: 'destructive',
-        });
-        return;
-      }
+    const withdrawTo = requiresRecipient ? (recipientAddress.trim() || address) : undefined;
+    if (requiresRecipient && withdrawTo && !/^0x[a-fA-F0-9]{40}$/.test(withdrawTo)) {
+      toast({ title: 'Invalid Address', description: 'Please enter a valid address.', variant: 'destructive' });
+      return;
     }
 
     setIsWithdrawing(true);
-
     try {
       const txHash = await writeContractAsync({
         address: contractAddress as `0x${string}`,
-        abi: abi,
+        abi,
         functionName: withdrawFunctionName,
         args: requiresRecipient ? [withdrawTo as `0x${string}`] : undefined,
-        account: address as `0x${string}`,
-        chain: chain || gravityChain,
-      });
+        chainId,
+      } as any);
 
-      toast({
-        title: 'Transaction Submitted',
-        description: `Withdrawing from ${contractName}...`,
-      });
-
-      // Wait a bit then refetch
+      toast({ title: 'Transaction Submitted', description: `Withdrawing from ${contractName}...` });
       setTimeout(() => {
         refetchBalance();
         if (onWithdrawSuccess) onWithdrawSuccess();
       }, 3000);
-
-      toast({
-        title: 'Withdrawal Initiated! 🎉',
-        description: `Transaction: ${txHash.slice(0, 10)}...`,
-      });
+      toast({ title: 'Withdrawal Initiated! 🎉', description: `Transaction: ${txHash.slice(0, 10)}...` });
     } catch (error: any) {
       console.error('Withdrawal error:', error);
-      
       if (error.message?.includes('User rejected')) {
-        toast({
-          title: 'Transaction Cancelled',
-          description: 'You rejected the transaction.',
-        });
+        toast({ title: 'Transaction Cancelled', description: 'You rejected the transaction.' });
       } else {
-        toast({
-          title: 'Withdrawal Failed',
-          description: error.shortMessage || error.message || 'Failed to withdraw funds.',
-          variant: 'destructive',
-        });
+        toast({ title: 'Withdrawal Failed', description: error.shortMessage || error.message || 'Failed to withdraw funds.', variant: 'destructive' });
       }
     } finally {
       setIsWithdrawing(false);
@@ -150,35 +122,27 @@ function TreasuryCard({
 
   return (
     <Card className="relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-32 h-32 opacity-5">
-        {icon}
-      </div>
+      <div className="absolute top-0 right-0 w-32 h-32 opacity-5">{icon}</div>
       <CardHeader>
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary">
-            {icon}
-          </div>
-          <div>
-            <CardTitle className="text-lg">{title}</CardTitle>
+          <div className="p-2 rounded-lg bg-primary/10 text-primary">{icon}</div>
+          <div className="flex-1">
+            <div className="flex items-center gap-2">
+              <CardTitle className="text-lg">{title}</CardTitle>
+              <Badge variant="outline" className="text-xs">{chainName}</Badge>
+            </div>
             <CardDescription>{description}</CardDescription>
           </div>
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        {/* Contract Address */}
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Contract:</span>
-          <a
-            href={`https://explorer.gravity.xyz/address/${contractAddress}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-blue-500 hover:underline font-mono text-xs"
-          >
+          <a href={`${explorerBase}/address/${contractAddress}`} target="_blank" rel="noopener noreferrer" className="text-blue-500 hover:underline font-mono text-xs">
             {contractAddress.slice(0, 10)}...{contractAddress.slice(-8)}
           </a>
         </div>
 
-        {/* Balance */}
         <div className="flex items-center justify-between">
           <span className="text-muted-foreground">Balance:</span>
           <div className="flex items-center gap-2">
@@ -186,83 +150,53 @@ function TreasuryCard({
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : (
               <>
-                <span className="text-2xl font-bold text-primary">
-                  {Number(balanceInG).toFixed(4)}
-                </span>
-                <span className="text-lg text-muted-foreground">G</span>
+                <span className="text-2xl font-bold text-primary">{Number(balanceFormatted).toFixed(4)}</span>
+                <span className="text-lg text-muted-foreground">{currency}</span>
               </>
             )}
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6"
-              onClick={() => refetchBalance()}
-              disabled={balanceLoading}
-            >
+            <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => refetchBalance()} disabled={balanceLoading}>
               <RefreshCw className={`w-3 h-3 ${balanceLoading ? 'animate-spin' : ''}`} />
             </Button>
           </div>
         </div>
 
-        {/* Owner Status */}
         <div className="flex items-center justify-between text-sm">
           <span className="text-muted-foreground">Owner Status:</span>
-          <Badge variant={isOwner ? 'default' : 'secondary'}>
-            {isOwner ? 'You are owner' : 'Not owner'}
-          </Badge>
+          <Badge variant={isOwner ? 'default' : 'secondary'}>{isOwner ? 'You are owner' : 'Not owner'}</Badge>
         </div>
 
         <Separator />
 
-        {/* Recipient Address Input (for withdrawDust) */}
         {requiresRecipient && (
           <div className="space-y-2">
-            <Label htmlFor="recipient" className="text-sm">
-              Recipient Address
-            </Label>
+            <Label htmlFor={`recipient-${contractAddress}`} className="text-sm">Recipient Address</Label>
             <Input
-              id="recipient"
+              id={`recipient-${contractAddress}`}
               type="text"
               placeholder={address || "0x..."}
               value={recipientAddress}
               onChange={(e) => setRecipientAddress(e.target.value)}
               className="font-mono text-sm"
             />
-            <p className="text-xs text-muted-foreground">
-              Leave empty to withdraw to your connected wallet
-            </p>
+            <p className="text-xs text-muted-foreground">Leave empty to withdraw to your connected wallet</p>
           </div>
         )}
 
-        {/* Withdraw Button */}
         <Button
           onClick={handleWithdraw}
-          disabled={
-            !isOwner || 
-            !hasBalance || 
-            isProcessing || 
-            (requiresRecipient && recipientAddress.trim() !== '' && !/^0x[a-fA-F0-9]{40}$/.test(recipientAddress.trim()))
-          }
+          disabled={!isOwner || !hasBalance || isProcessing || (requiresRecipient && recipientAddress.trim() !== '' && !/^0x[a-fA-F0-9]{40}$/.test(recipientAddress.trim()))}
           className="w-full"
           variant={hasBalance ? 'default' : 'secondary'}
         >
           {isProcessing ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              {isConfirming ? 'Confirming...' : 'Withdrawing...'}
-            </>
+            <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{isConfirming ? 'Confirming...' : 'Withdrawing...'}</>
           ) : (
-            <>
-              <ArrowDownToLine className="w-4 h-4 mr-2" />
-              Withdraw {hasBalance ? `${Number(balanceInG).toFixed(4)} G` : '(No funds)'}
-            </>
+            <><ArrowDownToLine className="w-4 h-4 mr-2" />Withdraw {hasBalance ? `${Number(balanceFormatted).toFixed(4)} ${currency}` : '(No funds)'}</>
           )}
         </Button>
 
         {!isOwner && (
-          <p className="text-xs text-muted-foreground text-center">
-            Connect the contract owner wallet to withdraw
-          </p>
+          <p className="text-xs text-muted-foreground text-center">Connect the contract owner wallet to withdraw</p>
         )}
       </CardContent>
     </Card>
@@ -272,186 +206,68 @@ function TreasuryCard({
 export default function TreasuryManager() {
   const { address } = useAccount();
 
-  // Get Factory V1 owner (deprecated, but may still have funds)
-  const { data: factoryV1Owner } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V1_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V1_CONFIG.abi,
-    functionName: 'owner',
-  });
+  // ── Gravity Contracts ──
+  const { data: factoryV1Owner } = useReadContract({ address: NFT_COLLECTION_FACTORY_V1_CONFIG.address as `0x${string}`, abi: NFT_COLLECTION_FACTORY_V1_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
+  const { data: factoryV2Owner } = useReadContract({ address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`, abi: NFT_COLLECTION_FACTORY_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
+  const { data: factoryV3Owner } = useReadContract({ address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`, abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
+  const { data: lumioMarketV1Treasury } = useReadContract({ address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`, abi: MARKETPLACE_V1_ABI, functionName: 'treasury', chainId: gravityChain.id });
+  const { data: marketplaceV2Owner } = useReadContract({ address: MARKETPLACE_V2_CONFIG.address as `0x${string}`, abi: MARKETPLACE_V2_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
+  const { data: openMarketV2Owner } = useReadContract({ address: OPEN_MARKET_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
+  const { data: openMarketV1Owner } = useReadContract({ address: OPEN_MARKET_V1_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_V1_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
+  const { data: launchpadFactoryOwner } = useReadContract({ address: LAUNCHPAD_FACTORY_ADDRESS, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id });
 
-  // Get Factory V2 owner (current default)
-  const { data: factoryV2Owner } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_CONFIG.abi,
-    functionName: 'owner',
-  });
+  // ── Monad Contracts ──
+  const { data: monadFactoryOwner } = useReadContract({ address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY as `0x${string}`, abi: NFT_COLLECTION_FACTORY_CONFIG.abi, functionName: 'owner', chainId: monadChain.id });
+  const { data: monadMarketplaceOwner } = useReadContract({ address: MONAD_CONTRACTS.MARKETPLACE as `0x${string}`, abi: MARKETPLACE_V2_CONFIG.abi, functionName: 'owner', chainId: monadChain.id });
+  const { data: monadOpenMarketOwner } = useReadContract({ address: MONAD_CONTRACTS.OPEN_MARKET as `0x${string}`, abi: OPEN_MARKET_CONFIG.abi, functionName: 'owner', chainId: monadChain.id });
+  const { data: monadLaunchpadOwner } = useReadContract({ address: MONAD_CONTRACTS.LAUNCHPAD as `0x${string}`, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: monadChain.id });
 
-  // Get Factory V3 owner (multi-phase minting)
-  const { data: factoryV3Owner } = useReadContract({
-    address: NFT_COLLECTION_FACTORY_V3_CONFIG.address as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
-    functionName: 'owner',
-  });
-
-  // Get Lumio Marketplace V1 treasury (not owner!)
-  const { data: lumioMarketV1Treasury } = useReadContract({
-    address: MARKETPLACE_V1_CONTRACT_ADDRESS as `0x${string}`,
-    abi: MARKETPLACE_V1_ABI,
-    functionName: 'treasury',
-  });
-
-  // Get Marketplace V2 owner (uses Ownable pattern)
-  const { data: marketplaceV2Owner } = useReadContract({
-    address: MARKETPLACE_V2_CONFIG.address as `0x${string}`,
-    abi: MARKETPLACE_V2_CONFIG.abi,
-    functionName: 'owner',
-  });
-
-  // Get Open Market V2 owner
-  const { data: openMarketV2Owner } = useReadContract({
-    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_CONFIG.abi,
-    functionName: 'owner',
-  });
-
-  // Get Open Market V1 owner
-  const { data: openMarketV1Owner } = useReadContract({
-    address: OPEN_MARKET_V1_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_V1_CONFIG.abi,
-    functionName: 'owner',
-  });
-
-  // Get Launchpad Factory owner
-  const { data: launchpadFactoryOwner } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
-    abi: LAUNCHPAD_FACTORY_ABI,
-    functionName: 'owner',
-  });
-
-  const isFactoryV1Owner = address && factoryV1Owner && address.toLowerCase() === (factoryV1Owner as string).toLowerCase();
-  const isFactoryV2Owner = address && factoryV2Owner && address.toLowerCase() === (factoryV2Owner as string).toLowerCase();
-  const isFactoryV3Owner = address && factoryV3Owner && address.toLowerCase() === (factoryV3Owner as string).toLowerCase();
-  const isLumioMarketV1Treasury = address && lumioMarketV1Treasury && address.toLowerCase() === (lumioMarketV1Treasury as string).toLowerCase();
-  const isMarketplaceV2Owner = address && marketplaceV2Owner && address.toLowerCase() === (marketplaceV2Owner as string).toLowerCase();
-  const isOpenMarketV2Owner = address && openMarketV2Owner && address.toLowerCase() === (openMarketV2Owner as string).toLowerCase();
-  const isOpenMarketV1Owner = address && openMarketV1Owner && address.toLowerCase() === (openMarketV1Owner as string).toLowerCase();
-  const isLaunchpadFactoryOwner = address && launchpadFactoryOwner && address.toLowerCase() === (launchpadFactoryOwner as string).toLowerCase();
+  const isOwnerOf = (owner: unknown) => address && owner && address.toLowerCase() === String(owner).toLowerCase();
 
   return (
     <div className="space-y-6">
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Wallet className="w-5 h-5" />
-            Treasury Management
-          </CardTitle>
-          <CardDescription>
-            View and withdraw accumulated platform fees from smart contracts.
-            Each contract holds fees from different platform activities.
-          </CardDescription>
+          <CardTitle className="flex items-center gap-2"><Wallet className="w-5 h-5" />Treasury Management</CardTitle>
+          <CardDescription>View and withdraw accumulated platform fees from smart contracts across all chains.</CardDescription>
         </CardHeader>
       </Card>
 
-      {/* Treasury Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* NFT Collection Factory V2 - Current Default */}
-        <TreasuryCard
-          title="Factory V2 (Current)"
-          description="Deployment fees + Mint platform fees"
-          icon={<Factory className="w-6 h-6" />}
-          contractAddress={NFT_COLLECTION_FACTORY_CONFIG.address}
-          contractName="NFT Collection Factory V2"
-          withdrawFunctionName="withdrawTreasury"
-          abi={NFT_COLLECTION_FACTORY_CONFIG.abi}
-          isOwner={!!isFactoryV2Owner}
-        />
-
-        {/* NFT Collection Factory V3 - Multi-phase minting */}
-        <TreasuryCard
-          title="Factory V3 (Multi-Phase)"
-          description="OG/WL/Public phase minting fees"
-          icon={<Factory className="w-6 h-6" />}
-          contractAddress={NFT_COLLECTION_FACTORY_V3_CONFIG.address}
-          contractName="NFT Collection Factory V3"
-          withdrawFunctionName="withdrawTreasury"
-          abi={NFT_COLLECTION_FACTORY_V3_CONFIG.abi}
-          isOwner={!!isFactoryV3Owner}
-        />
-
-        {/* NFT Collection Factory V1 - Deprecated but may have funds */}
-        <TreasuryCard
-          title="Factory V1 (Legacy)"
-          description="Deprecated - withdraw remaining funds"
-          icon={<Factory className="w-6 h-6" />}
-          contractAddress={NFT_COLLECTION_FACTORY_V1_CONFIG.address}
-          contractName="NFT Collection Factory V1"
-          withdrawFunctionName="withdrawTreasury"
-          abi={NFT_COLLECTION_FACTORY_V1_CONFIG.abi}
-          isOwner={!!isFactoryV1Owner}
-        />
-
-        {/* Lumio Marketplace V1 - Sales Fees for Factory Collections */}
-        <TreasuryCard
-          title="Marketplace V1"
-          description="2.5% sales fees from V1 collections"
-          icon={<ShoppingCart className="w-6 h-6" />}
-          contractAddress={MARKETPLACE_V1_CONTRACT_ADDRESS}
-          contractName="Lumio Marketplace V1"
-          withdrawFunctionName="withdrawDust"
-          abi={MARKETPLACE_V1_ABI}
-          isOwner={!!isLumioMarketV1Treasury}
-          requiresRecipient={true}
-        />
-
-        {/* Lumio Marketplace V2 - New features, multi-factory support */}
-        <TreasuryCard
-          title="Marketplace V2"
-          description="2.5% sales fees, offers, auctions"
-          icon={<ShoppingCart className="w-6 h-6" />}
-          contractAddress={MARKETPLACE_V2_CONFIG.address}
-          contractName="Lumio Marketplace V2"
-          withdrawFunctionName="withdrawDust"
-          abi={MARKETPLACE_V2_CONFIG.abi}
-          isOwner={!!isMarketplaceV2Owner}
-          requiresRecipient={true}
-        />
-
-        {/* Open Market V2 - Sales Fees for External Collections (with Collection Offers) */}
-        <TreasuryCard
-          title="Open Market V2"
-          description="2.5% sales fees from external collections + collection offers"
-          icon={<Globe className="w-6 h-6" />}
-          contractAddress={OPEN_MARKET_CONFIG.address}
-          contractName="Open Market V2"
-          withdrawFunctionName="withdraw"
-          abi={OPEN_MARKET_CONFIG.abi}
-          isOwner={!!isOpenMarketV2Owner}
-        />
-
-        {/* Open Market V1 - Legacy Sales Fees */}
-        <TreasuryCard
-          title="Open Market V1"
-          description="2.5% sales fees from legacy external listings"
-          icon={<Globe className="w-6 h-6" />}
-          contractAddress={OPEN_MARKET_V1_CONFIG.address}
-          contractName="Open Market V1"
-          withdrawFunctionName="withdraw"
-          abi={OPEN_MARKET_V1_CONFIG.abi}
-          isOwner={!!isOpenMarketV1Owner}
-        />
-
-        {/* Launchpad Factory - Deployment + Launch + Platform Fees */}
-        <TreasuryCard
-          title="Launchpad Factory"
-          description="Deployment fees, launch fees, 10% platform cut"
-          icon={<Rocket className="w-6 h-6" />}
-          contractAddress={LAUNCHPAD_FACTORY_ADDRESS}
-          contractName="Launchpad Factory"
-          withdrawFunctionName="withdrawTreasury"
-          abi={LAUNCHPAD_FACTORY_ABI}
-          isOwner={!!isLaunchpadFactoryOwner}
-        />
+      {/* ── Gravity Chain ── */}
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold flex items-center gap-2">
+          <Badge variant="outline">Gravity</Badge>
+          Gravity Chain Contracts
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <TreasuryCard title="Factory V2 (Current)" description="Deployment fees + Mint platform fees" icon={<Factory className="w-6 h-6" />} contractAddress={NFT_COLLECTION_FACTORY_CONFIG.address} contractName="NFT Collection Factory V2" withdrawFunctionName="withdrawTreasury" abi={NFT_COLLECTION_FACTORY_CONFIG.abi} isOwner={!!isOwnerOf(factoryV2Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Factory V3 (Multi-Phase)" description="OG/WL/Public phase minting fees" icon={<Factory className="w-6 h-6" />} contractAddress={NFT_COLLECTION_FACTORY_V3_CONFIG.address} contractName="NFT Collection Factory V3" withdrawFunctionName="withdrawTreasury" abi={NFT_COLLECTION_FACTORY_V3_CONFIG.abi} isOwner={!!isOwnerOf(factoryV3Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Factory V1 (Legacy)" description="Deprecated - withdraw remaining funds" icon={<Factory className="w-6 h-6" />} contractAddress={NFT_COLLECTION_FACTORY_V1_CONFIG.address} contractName="NFT Collection Factory V1" withdrawFunctionName="withdrawTreasury" abi={NFT_COLLECTION_FACTORY_V1_CONFIG.abi} isOwner={!!isOwnerOf(factoryV1Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Marketplace V1" description="2.5% sales fees from V1 collections" icon={<ShoppingCart className="w-6 h-6" />} contractAddress={MARKETPLACE_V1_CONTRACT_ADDRESS} contractName="Lumio Marketplace V1" withdrawFunctionName="withdrawDust" abi={MARKETPLACE_V1_ABI} isOwner={!!isOwnerOf(lumioMarketV1Treasury)} requiresRecipient={true} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Marketplace V2" description="2.5% sales fees, offers, auctions" icon={<ShoppingCart className="w-6 h-6" />} contractAddress={MARKETPLACE_V2_CONFIG.address} contractName="Lumio Marketplace V2" withdrawFunctionName="withdrawDust" abi={MARKETPLACE_V2_CONFIG.abi} isOwner={!!isOwnerOf(marketplaceV2Owner)} requiresRecipient={true} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Open Market V2" description="2.5% sales fees from external collections" icon={<Globe className="w-6 h-6" />} contractAddress={OPEN_MARKET_CONFIG.address} contractName="Open Market V2" withdrawFunctionName="withdraw" abi={OPEN_MARKET_CONFIG.abi} isOwner={!!isOwnerOf(openMarketV2Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Open Market V1" description="2.5% sales fees from legacy listings" icon={<Globe className="w-6 h-6" />} contractAddress={OPEN_MARKET_V1_CONFIG.address} contractName="Open Market V1" withdrawFunctionName="withdraw" abi={OPEN_MARKET_V1_CONFIG.abi} isOwner={!!isOwnerOf(openMarketV1Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Launchpad Factory" description="Deployment fees, launch fees, 10% platform cut" icon={<Rocket className="w-6 h-6" />} contractAddress={LAUNCHPAD_FACTORY_ADDRESS} contractName="Launchpad Factory" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(launchpadFactoryOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+        </div>
       </div>
+
+      <Separator />
+
+      {/* ── Monad Chain ── */}
+      <div className="space-y-3">
+        <h3 className="text-lg font-semibold flex items-center gap-2">
+          <Badge variant="outline" className="border-purple-500 text-purple-500">Monad</Badge>
+          Monad Chain Contracts
+        </h3>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <TreasuryCard title="NFT Factory (Monad)" description="Deployment fees + Mint platform fees" icon={<Factory className="w-6 h-6" />} contractAddress={MONAD_CONTRACTS.NFT_COLLECTION_FACTORY} contractName="Monad NFT Factory" withdrawFunctionName="withdrawTreasury" abi={NFT_COLLECTION_FACTORY_CONFIG.abi} isOwner={!!isOwnerOf(monadFactoryOwner)} chainId={monadChain.id} chainName="Monad" currency="MON" explorerBase="https://explorer.monad.xyz" />
+          <TreasuryCard title="Marketplace (Monad)" description="2.5% sales fees from Monad collections" icon={<ShoppingCart className="w-6 h-6" />} contractAddress={MONAD_CONTRACTS.MARKETPLACE} contractName="Monad Marketplace" withdrawFunctionName="withdrawDust" abi={MARKETPLACE_V2_CONFIG.abi} isOwner={!!isOwnerOf(monadMarketplaceOwner)} requiresRecipient={true} chainId={monadChain.id} chainName="Monad" currency="MON" explorerBase="https://explorer.monad.xyz" />
+          <TreasuryCard title="Open Market (Monad)" description="2.5% sales fees from Monad external collections" icon={<Globe className="w-6 h-6" />} contractAddress={MONAD_CONTRACTS.OPEN_MARKET} contractName="Monad Open Market" withdrawFunctionName="withdraw" abi={OPEN_MARKET_CONFIG.abi} isOwner={!!isOwnerOf(monadOpenMarketOwner)} chainId={monadChain.id} chainName="Monad" currency="MON" explorerBase="https://explorer.monad.xyz" />
+          <TreasuryCard title="Launchpad (Monad)" description="Deployment fees, launch fees, platform cut" icon={<Rocket className="w-6 h-6" />} contractAddress={MONAD_CONTRACTS.LAUNCHPAD} contractName="Monad Launchpad" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(monadLaunchpadOwner)} chainId={monadChain.id} chainName="Monad" currency="MON" explorerBase="https://explorer.monad.xyz" />
+        </div>
+      </div>
+
+      <Separator />
 
       {/* Fee Breakdown Info */}
       <Card>
@@ -461,20 +277,15 @@ export default function TreasuryManager() {
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-sm">
             <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                Factory V2 (Current)
-              </h4>
+              <h4 className="font-semibold flex items-center gap-2">Factory V2 (Current)</h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li>Collection Deployment: 50 G</li>
+                <li>Collection Deployment: 50 G / 1000 MON</li>
                 <li>Mint Platform Fee: Variable %</li>
                 <li>Bulk whitelist support</li>
               </ul>
             </div>
             <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                <Factory className="w-4 h-4" />
-                Factory V3 (Multi-Phase)
-              </h4>
+              <h4 className="font-semibold flex items-center gap-2"><Factory className="w-4 h-4" />Factory V3 (Multi-Phase)</h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>OG, WL, Public mint phases</li>
                 <li>Per-phase pricing & limits</li>
@@ -482,40 +293,21 @@ export default function TreasuryManager() {
               </ul>
             </div>
             <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                <Factory className="w-4 h-4" />
-                Factory V1 (Legacy)
-              </h4>
+              <h4 className="font-semibold flex items-center gap-2"><Factory className="w-4 h-4" />Factory V1 (Legacy)</h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Deprecated for new deployments</li>
                 <li>Existing collections still work</li>
               </ul>
             </div>
             <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                <ShoppingCart className="w-4 h-4" />
-                Marketplace V1
-              </h4>
+              <h4 className="font-semibold flex items-center gap-2"><ShoppingCart className="w-4 h-4" />Marketplace</h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Sales Fee: 2.5% of sale price</li>
-                <li>V1 Factory collections only</li>
+                <li>Both Gravity and Monad</li>
               </ul>
             </div>
             <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                Marketplace V2
-              </h4>
-              <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li>Sales Fee: 2.5% of sale price</li>
-                <li>Offers, auctions, royalty splits</li>
-                <li>Multi-factory support (V1 + V2)</li>
-              </ul>
-            </div>
-            <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                <Globe className="w-4 h-4" />
-                Open Market V2
-              </h4>
+              <h4 className="font-semibold flex items-center gap-2"><Globe className="w-4 h-4" />Open Market</h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
                 <li>Sales Fee: 2.5% of sale price</li>
                 <li>External/public collections</li>
@@ -523,13 +315,11 @@ export default function TreasuryManager() {
               </ul>
             </div>
             <div className="space-y-2">
-              <h4 className="font-semibold flex items-center gap-2">
-                <Globe className="w-4 h-4" />
-                Open Market V1 (Legacy)
-              </h4>
+              <h4 className="font-semibold flex items-center gap-2"><Rocket className="w-4 h-4" />Launchpad</h4>
               <ul className="list-disc list-inside text-muted-foreground space-y-1">
-                <li>Sales Fee: 2.5% of sale price</li>
-                <li>Legacy external listings</li>
+                <li>Deploy Fee + Launch Fee</li>
+                <li>10% platform cut on contributions</li>
+                <li>Gravity & Monad support</li>
               </ul>
             </div>
           </div>
