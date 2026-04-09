@@ -5,6 +5,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { CopyableAddress } from "@/components/ui/copyable-address";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
+import { NetworkSwitcher } from "@/components/ui/network-switcher";
 import { useWallet } from "@/hooks/useWallet";
 import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 import { useSearch } from "@/hooks/useSearch";
@@ -225,8 +226,15 @@ export function MobileMenu() {
             )}
           </nav>
 
-          {/* Wallet Actions */}
-          <div className="pt-4 border-t space-y-2">
+          {/* Network & Wallet Actions */}
+          <div className="pt-4 border-t space-y-3">
+            {/* Network Switcher - visible only on mobile where navbar hides it */}
+            {isConnected && (
+              <div className="flex items-center gap-2 px-1">
+                <span className="text-sm text-muted-foreground">Network:</span>
+                <NetworkSwitcher />
+              </div>
+            )}
             {!isConnected ? (
               <WalletSwitcher variant="default" size="default" />
             ) : (
