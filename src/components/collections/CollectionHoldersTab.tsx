@@ -51,6 +51,7 @@ function NftThumbnail({ src }: { src: string }) {
 export function CollectionHoldersTab({ collectionAddress, totalSupply }: { collectionAddress: string; totalSupply: number }) {
   const { holders, isLoading, totalHolders } = useCollectionHolders(collectionAddress);
   const { isAdmin } = useAdminPrivileges();
+  const { getAddressUrl } = useCollectionChain(collectionAddress);
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const handleExportCSV = () => {
@@ -145,7 +146,7 @@ export function CollectionHoldersTab({ collectionAddress, totalSupply }: { colle
                     <span className="font-medium truncate">{shortenAddress(holder.address)}</span>
                     <CopyButton text={holder.address} />
                     <a
-                      href={`https://explorer.gravity.xyz/address/${holder.address}`}
+                      href={getAddressUrl(holder.address)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
