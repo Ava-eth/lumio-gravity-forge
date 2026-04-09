@@ -69,6 +69,7 @@ export interface LaunchpadProject {
   reputation_score: number;
   is_verified: boolean;
   is_featured: boolean;
+  factory_address: string | null;
   created_at: string;
   updated_at: string;
   // Computed fields

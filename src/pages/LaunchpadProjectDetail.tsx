@@ -1505,7 +1505,7 @@ const LaunchpadProjectDetail = () => {
                       </Button>
                       <Button variant="outline" size="sm" asChild>
                         <a
-                        href={`https://explorer.gravity.xyz/address/${project.token_address}`}
+                        href={`${project.factory_address && project.factory_address.toLowerCase() === '0x2bf7eb0228f894785289e621cb777b3252ea359b' ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${project.token_address}`}
                         target="_blank"
                         rel="noopener noreferrer">
 

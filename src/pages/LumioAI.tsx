@@ -1061,7 +1061,8 @@ export default function LumioAI() {
       }
 
       // Auto-continue the conversation with workflow-aware follow-up
-      const explorerLink = txHash ? `https://explorer.gravity.xyz/tx/${txHash}` : '';
+      const explorerBase = (publicClient?.chain?.id === 143) ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
+      const explorerLink = txHash ? `${explorerBase}/tx/${txHash}` : '';
       let continuationMsg: string;
 
       // Detect what type of action was completed and tailor the follow-up
