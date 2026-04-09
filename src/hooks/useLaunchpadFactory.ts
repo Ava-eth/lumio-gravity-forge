@@ -1517,9 +1517,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'addToWhitelist',
           args: [BigInt(projectId), addresses as `0x${string}`[]],
         });
@@ -1541,9 +1541,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'removeFromWhitelist',
           args: [BigInt(projectId), addresses as `0x${string}`[]],
         });
@@ -1591,14 +1591,16 @@ export function useLaunchpadFactory() {
 /**
  * Hook for reading all escrows (admin use)
  */
-export function useLaunchpadEscrows() {
+export function useLaunchpadEscrows(chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getAllEscrows',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
     },
   });
@@ -1618,15 +1620,17 @@ export function useLaunchpadEscrows() {
 /**
  * Hook for reading escrow info for a specific project
  */
-export function useEscrowInfo(projectId: number | undefined) {
+export function useEscrowInfo(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getEscrowInfo',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -1645,15 +1649,17 @@ export function useEscrowInfo(projectId: number | undefined) {
 /**
  * Hook for reading creator withdrawable amount
  */
-export function useCreatorWithdrawable(projectId: number | undefined) {
+export function useCreatorWithdrawable(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getCreatorWithdrawable',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -1669,15 +1675,17 @@ export function useCreatorWithdrawable(projectId: number | undefined) {
 /**
  * Hook for reading required tokens for escrow deposit
  */
-export function useRequiredTokens(projectId: number | undefined) {
+export function useRequiredTokens(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getRequiredTokens',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
