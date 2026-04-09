@@ -861,57 +861,60 @@ export enum ProjectStatus {
 
 /**
  * Hook for reading launchpad factory stats
+ * @param chainId - Optional chain ID. If provided, reads from that chain's launchpad. Defaults to Gravity.
  */
-export function useLaunchpadStats() {
+export function useLaunchpadStats(chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data: projectCount } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'projectCount',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
     },
   });
 
   const { data: totalVolume } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'totalVolume',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
     },
   });
 
   const { data: deploymentFee } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'deploymentFee',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
     },
   });
 
   const { data: launchFeeData } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'launchFee',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
     },
   });
 
   const { data: platformFeePercent } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'platformFeePercent',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
     },
   });
 
@@ -932,21 +935,24 @@ export function useLaunchpadStats() {
     deployFeeRaw: deployFeeRaw ?? 0n,
     launchFeeRaw: launchFeeRaw ?? 0n,
     platformFeePercent: platformFeePercent != null ? Number(platformFeePercent) : 10,
+    currency: launchpad.currency,
   };
 }
 
 /**
  * Hook for reading a specific project's data
  */
-export function useLaunchpadProject(projectId: number | undefined) {
+export function useLaunchpadProject(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getProject',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -987,15 +993,17 @@ export function useLaunchpadProject(projectId: number | undefined) {
 /**
  * Hook for reading user's contribution to a project
  */
-export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined) {
+export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getContribution',
     args: projectId !== undefined && userAddress ? [BigInt(projectId), userAddress] : undefined,
     query: {
-      enabled: projectId !== undefined && !!userAddress && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && !!userAddress && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
