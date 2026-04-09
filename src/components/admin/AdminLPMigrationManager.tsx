@@ -1,0 +1,256 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useLPMigrationConfig, useUpdateLPMigrationConfig } from "@/hooks/useLPMigration";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Save, ArrowRightLeft, Shield } from "lucide-react";
+import { toast } from "sonner";
+
+export function AdminLPMigrationManager() {
+  const { data: config, isLoading } = useLPMigrationConfig();
+  const updateConfig = useUpdateLPMigrationConfig();
+
+  const [form, setForm] = useState<Record<string, any>>({});
+  const [dirty, setDirty] = useState(false);
+
+  // Fetch launchpad projects for the presale selector
+  const { data: projects = [] } = useQuery({
+    queryKey: ["admin-launchpad-projects-for-migration"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("launchpad_projects")
+        .select("id, token_name, token_symbol, status")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+  });
+
+  // Initialize form from config
+  const getVal = (key: string) => {
+    if (key in form) return form[key];
+    return config?.[key as keyof typeof config] ?? "";
+  };
+
+  const setVal = (key: string, value: any) => {
+    setForm((prev) => ({ ...prev, [key]: value }));
+    setDirty(true);
+  };
+
+  const handleSave = () => {
+    if (!dirty || Object.keys(form).length === 0) return;
+    updateConfig.mutate(form as any, {
+      onSuccess: () => {
+        setForm({});
+        setDirty(false);
+      },
+    });
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <Loader2 className="w-6 h-6 animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Status Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <ArrowRightLeft className="w-5 h-5" />
+                LP-to-Token Migration
+              </CardTitle>
+              <CardDescription>
+                Configure the LP migration system. Users exchange LP for tokens via signed claims.
+              </CardDescription>
+            </div>
+            <Badge variant={getVal("is_enabled") ? "default" : "secondary"}>
+              {getVal("is_enabled") ? "ACTIVE" : "DISABLED"}
+            </Badge>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          {/* Enable Toggle */}
+          <div className="flex items-center justify-between p-4 border rounded-lg">
+            <div>
+              <Label className="text-base font-medium">Enable Migration</Label>
+              <p className="text-sm text-muted-foreground">
+                When enabled, eligible users can swap LP for tokens
+              </p>
+            </div>
+            <Switch
+              checked={!!getVal("is_enabled")}
+              onCheckedChange={(v) => setVal("is_enabled", v)}
+            />
+          </div>
+
+          {/* Presale Gate */}
+          <div className="space-y-2">
+            <Label>Gate by Presale Project</Label>
+            <Select
+              value={getVal("presale_project_id") || "none"}
+              onValueChange={(v) =>
+                setVal("presale_project_id", v === "none" ? null : v)
+              }
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select a presale project..." />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No gate (open to all)</SelectItem>
+                {projects.map((p: any) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.token_name} ({p.token_symbol}) — {p.status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <p className="text-xs text-muted-foreground">
+              Only users who contributed to this presale can claim
+            </p>
+          </div>
+
+          {/* Token Config */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Token Symbol</Label>
+              <Input
+                value={getVal("token_symbol")}
+                onChange={(e) => setVal("token_symbol", e.target.value)}
+                placeholder="e.g. LUMIO"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Token Decimals</Label>
+              <Input
+                type="number"
+                value={getVal("token_decimals")}
+                onChange={(e) => setVal("token_decimals", Number(e.target.value))}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Exchange Rate (tokens per LP)</Label>
+              <Input
+                type="number"
+                step="0.001"
+                value={getVal("exchange_rate")}
+                onChange={(e) => setVal("exchange_rate", Number(e.target.value))}
+              />
+              <p className="text-xs text-muted-foreground">
+                e.g. 1 = 1 LP = 1 token, 0.5 = 2 LP = 1 token
+              </p>
+            </div>
+            <div className="space-y-2">
+              <Label>Max Claim Per Wallet (0 = unlimited)</Label>
+              <Input
+                type="number"
+                value={getVal("max_claim_per_wallet")}
+                onChange={(e) =>
+                  setVal("max_claim_per_wallet", Number(e.target.value))
+                }
+              />
+            </div>
+          </div>
+
+          {/* Contract Addresses */}
+          <div className="space-y-4">
+            <h3 className="text-sm font-semibold flex items-center gap-2">
+              <Shield className="w-4 h-4" /> Contract Addresses
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Gravity Contract</Label>
+                <Input
+                  value={getVal("gravity_contract_address")}
+                  onChange={(e) =>
+                    setVal("gravity_contract_address", e.target.value)
+                  }
+                  placeholder="0x..."
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Monad Contract</Label>
+                <Input
+                  value={getVal("monad_contract_address")}
+                  onChange={(e) =>
+                    setVal("monad_contract_address", e.target.value)
+                  }
+                  placeholder="0x..."
+                  className="font-mono text-xs"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label>Token Address (Gravity)</Label>
+                <Input
+                  value={getVal("token_address_gravity")}
+                  onChange={(e) =>
+                    setVal("token_address_gravity", e.target.value)
+                  }
+                  placeholder="0x..."
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Token Address (Monad)</Label>
+                <Input
+                  value={getVal("token_address_monad")}
+                  onChange={(e) =>
+                    setVal("token_address_monad", e.target.value)
+                  }
+                  placeholder="0x..."
+                  className="font-mono text-xs"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Oracle Signer */}
+          <div className="space-y-2">
+            <Label>Oracle Signer Address</Label>
+            <Input
+              value={getVal("oracle_signer_address")}
+              onChange={(e) => setVal("oracle_signer_address", e.target.value)}
+              placeholder="0x... (derived from LP_MIGRATION_SIGNER_PRIVATE_KEY)"
+              className="font-mono text-xs"
+            />
+            <p className="text-xs text-muted-foreground">
+              Must match the public address of the signer key configured in edge function secrets
+            </p>
+          </div>
+
+          {/* Save Button */}
+          <Button
+            onClick={handleSave}
+            disabled={!dirty || updateConfig.isPending}
+            className="w-full"
+          >
+            {updateConfig.isPending ? (
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="w-4 h-4 mr-2" />
+            )}
+            Save Configuration
+          </Button>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
