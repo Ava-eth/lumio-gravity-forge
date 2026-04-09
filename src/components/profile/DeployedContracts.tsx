@@ -85,6 +85,9 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
             
           if (existing) continue; // Already synced
           
+          // Try Gravity first, fall back to Monad
+          const isMonadVersion = factoryVersion === 'V3';
+          const provider = isMonadVersion ? monadProvider : gravityProvider;
           // Verify this user owns the collection on-chain
           const contract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
           const owner = await contract.owner();
