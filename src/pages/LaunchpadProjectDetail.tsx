@@ -170,8 +170,12 @@ const LaunchpadProjectDetail = () => {
   // Check if presale is funded (raised >= soft cap)
   const isFunded = onChainProject ? Number(onChainProject.totalRaised) >= Number(onChainProject.presaleConfig?.softCap || 0) : false;
   const isPresaleEnded = onChainProject?.presaleConfig ? onChainProject.presaleConfig.endTime <= Math.floor(Date.now() / 1000) : false;
-  const canClaim = isPresaleEnded && isFunded && onChainContribution > 0n;
-  const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n;
+  // On-chain status: 0=PENDING, 1=PRESALE_ACTIVE, 2=PRESALE_ENDED, 3=LAUNCHED, 4=FAILED, 5=CANCELLED
+  const onChainStatus = onChainProject?.status != null ? Number(onChainProject.status) : null;
+  const needsFinalization = isPresaleEnded && onChainStatus === 1; // Still PRESALE_ACTIVE but time has passed
+  const isFinalized = onChainStatus === 3 || onChainStatus === 4; // LAUNCHED or FAILED
+  const canClaim = (isFinalized || (isPresaleEnded && isFunded)) && onChainContribution > 0n && !needsFinalization;
+  const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n && !needsFinalization;
 
   // Handle contribution
   const handleContribute = async () => {
