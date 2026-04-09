@@ -15,6 +15,8 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AIAction, AIActionStatus, AIActionType } from '@/hooks/useAIActions';
+import { useAccount } from 'wagmi';
+import { monadChain } from '@/config/chains';
 
 /* ═══════════ Action Icons ═══════════ */
 
@@ -66,6 +68,22 @@ const STATUS_CONFIG: Record<AIActionStatus, { color: string; label: string }> = 
   error: { color: 'bg-red-50 border-red-200 text-red-700', label: 'Failed' },
   cancelled: { color: 'bg-gray-50 border-gray-200 text-gray-500', label: 'Cancelled' },
 };
+
+function TxExplorerLink({ txHash }: { txHash: string }) {
+  const { chain } = useAccount();
+  const explorerBase = chain?.id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
+  return (
+    <a
+      href={`${explorerBase}/tx/${txHash}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="text-xs pl-9 mb-2 flex items-center gap-1 underline hover:opacity-80"
+    >
+      <ExternalLink className="h-3 w-3" />
+      View on Explorer
+    </a>
+  );
+}
 
 interface AIActionCardProps {
   action: AIAction;
@@ -146,15 +164,7 @@ export function AIActionCard({ action, onExecute, onCancel }: AIActionCardProps)
 
       {/* Transaction hash */}
       {action.txHash && (
-        <a
-          href={`https://explorer.gravity.xyz/tx/${action.txHash}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs pl-9 mb-2 flex items-center gap-1 underline hover:opacity-80"
-        >
-          <ExternalLink className="h-3 w-3" />
-          View on Explorer
-        </a>
+        <TxExplorerLink txHash={action.txHash} />
       )}
 
       {/* Error */}

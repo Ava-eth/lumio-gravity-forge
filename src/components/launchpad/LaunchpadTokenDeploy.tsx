@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAccount } from "wagmi";
 import { Loader2, Coins, Info, CheckCircle2, AlertTriangle, ExternalLink } from "lucide-react";
+import { monadChain } from "@/config/chains";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLaunchpadFactory, useLaunchpadStats as useFactoryStats } from "@/hooks/useLaunchpadFactory";
@@ -31,7 +32,7 @@ interface TokenConfig {
 }
 
 const LaunchpadTokenDeploy = () => {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { toast } = useToast();
   const [step, setStep] = useState(1);
   const [deployedTokenAddress, setDeployedTokenAddress] = useState<string | null>(null);
@@ -433,7 +434,7 @@ const LaunchpadTokenDeploy = () => {
                 <AlertDescription className="flex items-center justify-between">
                   <span>Token deployed successfully!</span>
                   <a
-                href={`https://explorer.gravity.xyz/tx/${hash}`}
+                href={`${chain?.id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/tx/${hash}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center gap-1 text-primary hover:underline">

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import { formatDistanceToNow } from "date-fns";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 
 type ActivityType = "sale" | "listing" | "offer" | "transfer" | "mint" | "all";
 
@@ -58,6 +59,7 @@ function getActivityIcon(type: string) {
 
 export function NFTActivityTab({ collectionAddress, tokenId }: NFTActivityTabProps) {
   const [activeFilter, setActiveFilter] = useState<ActivityType>("all");
+  const { getTxUrl } = useCollectionChain(collectionAddress);
 
   // Fetch activities for this specific NFT
   const { data: activities = [], isLoading } = useQuery({
@@ -179,7 +181,7 @@ export function NFTActivityTab({ collectionAddress, tokenId }: NFTActivityTabPro
                   <td className="p-3 text-right text-muted-foreground">
                     {activity.tx_hash ? (
                       <a
-                        href={`https://explorer.gravity.xyz/tx/${activity.tx_hash}`}
+                        href={getTxUrl(activity.tx_hash)}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="hover:text-primary hover:underline"
