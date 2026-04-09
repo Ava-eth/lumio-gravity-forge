@@ -804,6 +804,18 @@ export default function LumioAI() {
       aiActions.updateAction(actionId, updates);
     };
 
+    // Handle open_support action — dispatch event to open SupportTicketDialog
+    if (action.type === 'open_support') {
+      window.dispatchEvent(new CustomEvent('open-support-chat', {
+        detail: { subject: 'Inquiry from Market Agent', category: 'general' },
+      }));
+      updateActionInMessages(action.id, {
+        status: 'success',
+        resultMessage: 'Support form opened!',
+      });
+      return;
+    }
+
     // Read-only actions
     if (!action.requiresWallet) {
       updateActionInMessages(action.id, { status: 'executing' });
