@@ -1978,51 +1978,6 @@ if (data.actions?.length) {
   /* ═══════════ RENDER ═══════════ */
   return (
     <>
-    {/* Agent Gate Dialog — shown on click when user doesn't hold enough LUMI */}
-    {showAgentGateDialog && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowAgentGateDialog(false)}>
-        <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-5 text-center">
-            <Lock className="h-8 w-8 text-white mx-auto mb-2" />
-            <h2 className="text-xl font-bold text-white">Market Agent Locked</h2>
-            <p className="text-white/80 text-sm mt-1">Hold {AGENT_LUMI_THRESHOLD} LUMI to unlock</p>
-          </div>
-          <div className="p-5 space-y-4">
-            <div className="p-3 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
-              <p className="text-xs text-gray-500 mb-1">Your LUMI Balance</p>
-              <p className="text-xl font-bold text-gray-800">{userStats.lumi_balance.toFixed(2)} <span className="text-sm font-semibold text-orange-500">LUMI</span></p>
-              <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
-                <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${Math.min((userStats.lumi_balance / AGENT_LUMI_THRESHOLD) * 100, 100)}%` }} />
-              </div>
-              <p className="text-[11px] text-gray-400 mt-1">{Math.max(0, AGENT_LUMI_THRESHOLD - userStats.lumi_balance).toFixed(0)} more LUMI needed</p>
-            </div>
-            <div className="space-y-2 text-xs text-gray-500">
-              <p className="font-medium text-gray-700 text-sm">How to earn LUMI:</p>
-              <div className="flex items-start gap-2">
-                <Coins className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
-                <span>Hold Lumio tokens — credits are distributed daily based on your share</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <MessageCircle className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
-                <span>Use Support mode (free) to earn bonus LUMI from quality prompts</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Users className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
-                <span>Refer friends — earn +1 LUMI per referral</span>
-              </div>
-            </div>
-            <div className="relative group">
-              <p className="text-[10px] text-gray-300 text-center cursor-help">LUMI is not for sale — earned through platform participation</p>
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 w-52 bg-gray-800 text-white text-[10px] leading-relaxed rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
-                After the Lumio presale concludes, participants can claim their tokens via the Launchpad.
-              </div>
-            </div>
-            <button
-              onClick={() => setShowAgentGateDialog(false)}
-              className="w-full py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
-            >
-              Got it
-            </button>
           </div>
         </div>
       </div>
