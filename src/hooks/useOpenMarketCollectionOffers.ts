@@ -211,8 +211,8 @@ export function useOpenMarketCollectionOffers(
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_V2_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'makeCollectionOffer',
         args: [
           collectionAddress as `0x${string}`,
@@ -221,13 +221,13 @@ export function useOpenMarketCollectionOffers(
         ],
         value: totalValue,
         account: address,
-        chain: gravityChain,
+        chain: activeChain,
       });
 
       setTxHash(hash);
 
       // Wait for confirmation and record to database
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const publicClient = getPublicClient(config, { chainId: activeChain.id });
       if (publicClient) {
         const receipt = await publicClient.waitForTransactionReceipt({ hash });
         
@@ -238,7 +238,7 @@ export function useOpenMarketCollectionOffers(
             if (!('topics' in log) || !(log as any).topics) continue;
             const logWithTopics = log as { data: `0x${string}`; topics: [`0x${string}`, ...`0x${string}`[]] };
             const decoded = decodeEventLog({
-              abi: OPEN_MARKET_V2_CONFIG.abi,
+              abi: activeOpenMarket.abi,
               data: logWithTopics.data,
               topics: logWithTopics.topics,
             }) as { eventName?: string; args?: { collectionOfferId?: bigint } };
@@ -344,8 +344,8 @@ export function useOpenMarketCollectionOffers(
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_V2_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'acceptCollectionOffer',
         args: [
           collectionAddress as `0x${string}`,
@@ -353,13 +353,13 @@ export function useOpenMarketCollectionOffers(
           BigInt(offerId),
         ],
         account: address,
-        chain: gravityChain,
+        chain: activeChain,
       });
 
       setTxHash(hash);
 
       // Wait for confirmation
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const publicClient = getPublicClient(config, { chainId: activeChain.id });
       if (publicClient) {
         const receipt = await publicClient.waitForTransactionReceipt({ hash });
 
@@ -447,18 +447,18 @@ export function useOpenMarketCollectionOffers(
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_V2_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'cancelCollectionOffer',
         args: [BigInt(offerId)],
         account: address,
-        chain: gravityChain,
+        chain: activeChain,
       });
 
       setTxHash(hash);
 
       // Wait for confirmation
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const publicClient = getPublicClient(config, { chainId: activeChain.id });
       if (publicClient) {
         await publicClient.waitForTransactionReceipt({ hash });
 
@@ -524,11 +524,11 @@ export function useOpenMarketCollectionOffers(
  */
 export function useOpenMarketCollectionOfferById(offerId: number | undefined) {
   const { data, isLoading, refetch } = useReadContract({
-    address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_V2_CONFIG.abi,
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
     functionName: 'getCollectionOfferById',
     args: offerId !== undefined ? [BigInt(offerId)] : undefined,
-    chainId: gravityChain.id,
+    chainId: activeChain.id,
     query: {
       enabled: offerId !== undefined,
     },
