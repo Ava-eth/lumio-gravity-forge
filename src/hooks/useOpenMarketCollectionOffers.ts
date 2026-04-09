@@ -4,8 +4,9 @@ import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { getPublicClient } from 'wagmi/actions';
 import { useQueryClient, useQuery } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
-import { OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
+import { getOpenMarketConfigForChain } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 import { supabase } from '@/integrations/supabase/client';
 
 const DEBUG = import.meta.env.DEV && false;
@@ -65,11 +66,15 @@ export function useOpenMarketCollectionOffers(
   collectionAddress: string | undefined
 ): UseOpenMarketCollectionOffersResult {
   const { toast } = useToast();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const queryClient = useQueryClient();
   const config = useConfig();
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
+
+  const isMonad = chain?.id === monadChain.id;
+  const activeChain = isMonad ? monadChain : gravityChain;
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
 
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({
     hash: txHash,
@@ -81,11 +86,11 @@ export function useOpenMarketCollectionOffers(
     isLoading: isLoadingOffers, 
     refetch 
   } = useReadContract({
-    address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_V2_CONFIG.abi,
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
     functionName: 'getCollectionOffers',
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
-    chainId: gravityChain.id,
+    chainId: activeChain.id,
     query: {
       enabled: !!collectionAddress,
       refetchInterval: 30000, // Refresh every 30 seconds
@@ -95,10 +100,10 @@ export function useOpenMarketCollectionOffers(
 
   // Read next collection offer ID (for iterating through all offers)
   const { data: nextOfferId } = useReadContract({
-    address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_V2_CONFIG.abi,
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
     functionName: 'nextCollectionOfferId',
-    chainId: gravityChain.id,
+    chainId: activeChain.id,
     query: {
       enabled: !!collectionAddress,
       refetchInterval: 30000,
@@ -112,7 +117,7 @@ export function useOpenMarketCollectionOffers(
     queryFn: async () => {
       if (!collectionAddress || !nextOfferId || nextOfferId === 0n) return [];
       
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const publicClient = getPublicClient(config, { chainId: activeChain.id });
       if (!publicClient) return [];
 
       const normalizedCollection = collectionAddress.toLowerCase();
@@ -122,8 +127,8 @@ export function useOpenMarketCollectionOffers(
       for (let i = 1; i < Number(nextOfferId); i++) {
         try {
           const offer = await publicClient.readContract({
-            address: OPEN_MARKET_V2_CONFIG.address as `0x${string}`,
-            abi: OPEN_MARKET_V2_CONFIG.abi,
+            address: activeOpenMarket.address as `0x${string}`,
+            abi: activeOpenMarket.abi,
             functionName: 'getCollectionOfferById',
             args: [BigInt(i)],
           } as any) as RawCollectionOffer;
