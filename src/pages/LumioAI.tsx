@@ -1058,11 +1058,22 @@ export default function LumioAI() {
         });
       }
 
-      // Auto-continue the conversation after a successful transaction
+      // Auto-continue the conversation with workflow-aware follow-up
       const explorerLink = txHash ? `https://explorer.gravity.xyz/tx/${txHash}` : '';
-      const continuationMsg = explorerLink
-        ? `My "${action.label}" transaction was submitted successfully. Tx: ${explorerLink} — What should I do next?`
-        : `The "${action.label}" action completed. What should I do next?`;
+      let continuationMsg: string;
+
+      // Detect what type of action was completed and tailor the follow-up
+      if (hookName === 'factory.createCollection') {
+        continuationMsg = `My collection has been deployed successfully! ${explorerLink ? `Transaction: ${explorerLink}` : ''} — The collection is now on-chain. What should I do next to set up metadata and start minting?`;
+      } else if (hookName === 'collection.setBaseURI') {
+        continuationMsg = `Base URI has been set on my collection. Metadata is now linked! How do I start minting NFTs?`;
+      } else if (hookName === 'launchpad.createToken') {
+        continuationMsg = `My token has been deployed successfully! ${explorerLink ? `Transaction: ${explorerLink}` : ''} — What options do I have now? Can I launch a presale?`;
+      } else {
+        continuationMsg = explorerLink
+          ? `My "${action.label}" transaction was submitted successfully. Tx: ${explorerLink} — What should I do next?`
+          : `The "${action.label}" action completed. What should I do next?`;
+      }
       // Small delay so the user sees the success state before the follow-up
       setTimeout(() => sendMessage(continuationMsg), 1200);
     } catch (e) {
