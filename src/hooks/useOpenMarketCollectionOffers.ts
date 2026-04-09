@@ -523,12 +523,17 @@ export function useOpenMarketCollectionOffers(
  * Hook to get a single collection offer by ID
  */
 export function useOpenMarketCollectionOfferById(offerId: number | undefined) {
+  const { chain } = useAccount();
+  const isMonad = chain?.id === monadChain.id;
+  const activeChainLocal = isMonad ? monadChain : gravityChain;
+  const openMarket = getOpenMarketConfigForChain(chain?.id);
+  
   const { data, isLoading, refetch } = useReadContract({
-    address: activeOpenMarket.address as `0x${string}`,
-    abi: activeOpenMarket.abi,
+    address: openMarket.address as `0x${string}`,
+    abi: openMarket.abi,
     functionName: 'getCollectionOfferById',
     args: offerId !== undefined ? [BigInt(offerId)] : undefined,
-    chainId: activeChain.id,
+    chainId: activeChainLocal.id,
     query: {
       enabled: offerId !== undefined,
     },
