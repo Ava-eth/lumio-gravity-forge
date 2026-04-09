@@ -1978,10 +1978,6 @@ if (data.actions?.length) {
   /* ═══════════ RENDER ═══════════ */
   return (
     <>
-          </div>
-        </div>
-      </div>
-    )}
 
     {/* Premium Dialog */}
     {showPremiumDialog && (
