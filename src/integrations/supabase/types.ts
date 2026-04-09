@@ -1540,6 +1540,101 @@ export type Database = {
         }
         Relationships: []
       }
+      lp_migration_claims: {
+        Row: {
+          chain: string
+          claimed_at: string
+          created_at: string
+          id: string
+          lp_spent: number
+          nonce: number
+          tokens_received: number
+          tx_hash: string | null
+          wallet_address: string
+        }
+        Insert: {
+          chain: string
+          claimed_at?: string
+          created_at?: string
+          id?: string
+          lp_spent?: number
+          nonce: number
+          tokens_received?: number
+          tx_hash?: string | null
+          wallet_address: string
+        }
+        Update: {
+          chain?: string
+          claimed_at?: string
+          created_at?: string
+          id?: string
+          lp_spent?: number
+          nonce?: number
+          tokens_received?: number
+          tx_hash?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      lp_migration_config: {
+        Row: {
+          created_at: string
+          exchange_rate: number
+          gravity_contract_address: string | null
+          id: string
+          is_enabled: boolean
+          max_claim_per_wallet: number | null
+          monad_contract_address: string | null
+          oracle_signer_address: string | null
+          presale_project_id: string | null
+          token_address_gravity: string | null
+          token_address_monad: string | null
+          token_decimals: number | null
+          token_symbol: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exchange_rate?: number
+          gravity_contract_address?: string | null
+          id?: string
+          is_enabled?: boolean
+          max_claim_per_wallet?: number | null
+          monad_contract_address?: string | null
+          oracle_signer_address?: string | null
+          presale_project_id?: string | null
+          token_address_gravity?: string | null
+          token_address_monad?: string | null
+          token_decimals?: number | null
+          token_symbol?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exchange_rate?: number
+          gravity_contract_address?: string | null
+          id?: string
+          is_enabled?: boolean
+          max_claim_per_wallet?: number | null
+          monad_contract_address?: string | null
+          oracle_signer_address?: string | null
+          presale_project_id?: string | null
+          token_address_gravity?: string | null
+          token_address_monad?: string | null
+          token_decimals?: number | null
+          token_symbol?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_migration_config_presale_project_id_fkey"
+            columns: ["presale_project_id"]
+            isOneToOne: false
+            referencedRelation: "launchpad_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lp_raffle_tickets: {
         Row: {
           created_at: string
