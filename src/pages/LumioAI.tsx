@@ -648,22 +648,21 @@ export default function LumioAI() {
       const rawReply = localResponse.reply || "Hmm, I couldn't process that. Try again?";
       const data = localResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };
 
-      // Parse executable actions from the AI response (agent mode only)
+      // Parse executable actions from the AI response
       let actions: AIAction[] = [];
       let cleanReply = rawReply;
 
-      if (true) {
-        if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
-          actions = data.actions.map((a: Record<string, unknown>) => ({
-            id: crypto.randomUUID(),
-            type: a.type as AIAction['type'],
-            label: (a.label as string) || String(a.type),
-            description: (a.description as string) || '',
-            params: (a.params as Record<string, unknown>) || {},
-            requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
-            estimatedCost: a.estimatedCost as string | undefined,
-            status: 'pending' as const,
-          }));
+      if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
+        actions = data.actions.map((a: Record<string, unknown>) => ({
+          id: crypto.randomUUID(),
+          type: a.type as AIAction['type'],
+          label: (a.label as string) || String(a.type),
+          description: (a.description as string) || '',
+          params: (a.params as Record<string, unknown>) || {},
+          requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
+          estimatedCost: a.estimatedCost as string | undefined,
+          status: 'pending' as const,
+        }));
       } else {
         actions = parseActionsFromReply(rawReply);
         cleanReply = stripActionBlocks(rawReply);
