@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
       // Check LP balance
       const { data: lpData } = await supabase
         .from("lp_balances")
-        .select("balance")
+        .select("balance, total_spent")
         .eq("user_wallet", wallet)
         .single();
 
