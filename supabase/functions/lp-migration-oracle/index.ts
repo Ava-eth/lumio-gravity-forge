@@ -218,6 +218,29 @@ Deno.serve(async (req) => {
         nonce,
       });
 
+      // Deduct and burn LP from user's balance
+      const newBalance = availableLP - lpAmount;
+      const { error: lpUpdateError } = await supabase
+        .from("lp_balances")
+        .update({
+          balance: Math.max(0, lpBalance - lpAmount),
+          total_spent: (lpData?.total_spent || 0) + lpAmount,
+        })
+        .eq("user_wallet", wallet);
+
+      if (lpUpdateError) {
+        console.error("Failed to deduct LP:", lpUpdateError);
+      }
+
+      // Record the burn as an LP transaction
+      await supabase.from("lp_transactions").insert({
+        user_wallet: wallet,
+        lp_amount: -lpAmount,
+        transaction_type: "migration_burn",
+        collection_address: contractAddress,
+        status: "completed",
+      });
+
       return jsonResponse({
         signature,
         nonce,
