@@ -1401,13 +1401,13 @@ const LaunchpadProjectDetail = () => {
                       </p>
                     </div>
                     
-                    {/* Finalize Presale (required before claim/refund) */}
-                    {isConnected && needsFinalization && hasChainId &&
+                    {/* Finalize Presale (only visible to creator) */}
+                    {isConnected && isCreator && needsFinalization && hasChainId &&
                   <div className="space-y-3">
                         <Separator />
                         <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
                           <p className="text-sm text-yellow-500 mb-2">
-                            This presale has ended but hasn't been finalized on-chain yet. Anyone can finalize it to enable {isFunded ? 'token claims' : 'refunds'}.
+                            This presale has ended but hasn't been finalized on-chain yet. Finalize it to enable {isFunded ? 'token claims' : 'refunds'}.
                           </p>
                           <Button
                             className="w-full"
