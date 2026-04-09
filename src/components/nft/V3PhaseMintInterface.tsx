@@ -15,7 +15,7 @@ import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 import { useSwitchChain, useAccount } from "wagmi";
-import { gravityChain } from "@/config/wagmi";
+import { gravityChain, monadChain } from "@/config/chains";
 import {
   Tooltip,
   TooltipContent,
@@ -23,13 +23,14 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 
-// Platform fee per NFT (50G)
+// Platform fee per NFT (50G / 50MON)
 const PLATFORM_FEE = parseEther("50");
 
 interface V3PhaseMintInterfaceProps {
   collectionAddress: string;
   collectionName: string;
   collectionSymbol: string;
+  chainId?: number;
 }
 
 // Countdown component for phase end time
@@ -79,11 +80,13 @@ function PhaseCountdown({ endTime }: { endTime: number }) {
 
 /**
  * V3 Multi-Phase Mint Interface - Magic Eden Style
+ * Chain-aware: works on both Gravity and Monad
  */
 export function V3PhaseMintInterface({
   collectionAddress,
   collectionName,
   collectionSymbol,
+  chainId: chainIdProp,
 }: V3PhaseMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
   const [agreedToTerms, setAgreedToTerms] = useState(true);
@@ -95,7 +98,12 @@ export function V3PhaseMintInterface({
   const queryClient = useQueryClient();
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
 
-  const isWrongNetwork = chain?.id !== gravityChain.id;
+  // Determine the correct chain for this collection
+  const collectionChainId = chainIdProp || gravityChain.id;
+  const isMonad = collectionChainId === monadChain.id;
+  const currencySymbol = isMonad ? 'MON' : 'G';
+  const networkName = isMonad ? 'Monad' : 'Gravity';
+  const isWrongNetwork = chain?.id !== collectionChainId;
 
   const {
     mintingPaused,
@@ -190,11 +198,9 @@ export function V3PhaseMintInterface({
 
   // Find the selected phase or auto-select best one
   const selectedPhase = useMemo(() => {
-    // If user selected a phase, use that
     if (selectedPhaseId !== null) {
       return enrichedPhases.find(p => p.id === selectedPhaseId);
     }
-    // Auto-select: first eligible phase that can mint, otherwise first active phase
     return enrichedPhases.find(p => p.canMint) || enrichedPhases.find(p => p.isActive && p.isTimeActive && !p.isSoldOut);
   }, [enrichedPhases, selectedPhaseId]);
 
@@ -224,11 +230,11 @@ export function V3PhaseMintInterface({
   // Handle network switch
   const handleSwitchNetwork = async () => {
     try {
-      await switchChain({ chainId: gravityChain.id });
+      await switchChain({ chainId: collectionChainId });
     } catch (error) {
       toast({
         title: "Network Switch Failed",
-        description: "Please switch to Gravity network manually",
+        description: `Please switch to ${networkName} network manually`,
         variant: "destructive",
       });
     }
@@ -253,7 +259,7 @@ export function V3PhaseMintInterface({
   if (phasesLoading) {
     return (
       <Card className="border border-border/50 bg-[#1a1a2e]/90 backdrop-blur">
-        <CardContent className="p-6 flex items-center justify-center min-h-[300px]">
+        <CardContent className="p-4 sm:p-6 flex items-center justify-center min-h-[300px]">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </CardContent>
       </Card>
@@ -264,7 +270,7 @@ export function V3PhaseMintInterface({
   if (phaseCount === 0 || !phases || phases.length === 0) {
     return (
       <Card className="border border-border/50 bg-[#1a1a2e]/90 backdrop-blur">
-        <CardContent className="p-6 text-center">
+        <CardContent className="p-4 sm:p-6 text-center">
           <Clock className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
           <h3 className="font-semibold text-lg">Minting Not Available</h3>
           <p className="text-muted-foreground text-sm mt-1">
@@ -279,7 +285,7 @@ export function V3PhaseMintInterface({
   if (mintingPaused) {
     return (
       <Card className="border border-yellow-500/30 bg-[#1a1a2e]/90 backdrop-blur">
-        <CardContent className="p-6 text-center">
+        <CardContent className="p-4 sm:p-6 text-center">
           <Lock className="w-12 h-12 mx-auto text-yellow-500 mb-3" />
           <h3 className="font-semibold text-lg">Minting Paused</h3>
           <p className="text-muted-foreground text-sm mt-1">
@@ -296,10 +302,10 @@ export function V3PhaseMintInterface({
     <div className="space-y-3">
       {/* Main Mint Panel */}
       <Card className="border border-border/50 bg-[#1a1a2e]/90 backdrop-blur overflow-hidden">
-        <CardContent className="p-5 space-y-4">
+        <CardContent className="p-4 sm:p-5 space-y-4">
           {/* Top Row: Eligibility + Phase + Progress */}
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 flex-wrap">
               {selectedPhase?.isEligible ? (
                 <Badge className="bg-teal-500/20 text-teal-400 border border-teal-500/30 text-xs font-medium px-2 py-0.5">
                   <Lock className="w-3 h-3 mr-1" />
@@ -350,20 +356,22 @@ export function V3PhaseMintInterface({
             <div>
               <div className="text-xs text-muted-foreground mb-1">Price</div>
               <div className="flex items-baseline gap-2">
-                <span className="text-2xl font-bold">
+                <span className="text-xl sm:text-2xl font-bold">
                   {mintPrice > 0 ? mintPrice : 'FREE'}
                 </span>
                 {mintPrice > 0 && (
                   <>
-                    <span className="text-lg font-semibold text-muted-foreground">G</span>
-                    <span className="text-sm text-muted-foreground">
-                      ({formatGWithUSD(mintPrice, gTokenUsdPrice).usd})
-                    </span>
+                    <span className="text-base sm:text-lg font-semibold text-muted-foreground">{currencySymbol}</span>
+                    {!isMonad && (
+                      <span className="text-xs sm:text-sm text-muted-foreground">
+                        ({formatGWithUSD(mintPrice, gTokenUsdPrice).usd})
+                      </span>
+                    )}
                   </>
                 )}
               </div>
               <div className="text-xs text-muted-foreground mt-1">
-                Platform Fee: <span className="text-foreground">{platformFeeAmount} G</span>
+                Platform Fee: <span className="text-foreground">{platformFeeAmount} {currencySymbol}</span>
               </div>
             </div>
 
@@ -415,16 +423,16 @@ export function V3PhaseMintInterface({
           {isWrongNetwork && isConnected ? (
             <Button
               onClick={handleSwitchNetwork}
-              className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600"
+              className="w-full h-11 sm:h-12 text-base sm:text-lg font-semibold bg-gradient-to-r from-pink-500 to-rose-500 hover:from-pink-600 hover:to-rose-600"
               size="lg"
             >
-              Switch to Gravity
+              Switch to {networkName}
             </Button>
           ) : (
             <Button
               onClick={handleMint}
               disabled={!canMintNow || !agreedToTerms || isLoading || isPending || isConfirming}
-              className="w-full h-12 text-lg font-semibold bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 disabled:opacity-50"
+              className="w-full h-11 sm:h-12 text-base sm:text-lg font-semibold bg-gradient-to-r from-primary to-purple-600 hover:from-primary/90 hover:to-purple-600/90 disabled:opacity-50"
               size="lg"
             >
               {!isConnected ? (
@@ -442,7 +450,7 @@ export function V3PhaseMintInterface({
               ) : !selectedPhase?.isEligible ? (
                 "Not Eligible"
               ) : (
-                `Mint for ${totalCost} G`
+                `Mint for ${totalCost} ${currencySymbol}`
               )}
             </Button>
           )}
@@ -467,120 +475,130 @@ export function V3PhaseMintInterface({
       {/* Phase Cards - Click to select */}
       <div className="space-y-2">
         {enrichedPhases.map((phase) => {
-          const isSelectedPhase = selectedPhase?.id === phase.id;
-          const phaseEnded = phase.hasEnded || !phase.isActive;
-          const phaseSoldOut = phase.isSoldOut;
-          const phaseNotStarted = !phase.hasStarted;
-          const isClickable = phase.canMint;
-          
+          const isSelected = selectedPhaseId === phase.id;
+          const phaseProgress = Number(phase.maxSupply) > 0
+            ? (Number(phase.totalMinted) / Number(phase.maxSupply)) * 100
+            : 0;
+
           return (
-            <Card 
+            <Card
               key={phase.id}
-              onClick={() => isClickable && handleSelectPhase(phase)}
               className={cn(
-                "border bg-[#1a1a2e]/90 backdrop-blur transition-all",
-                isClickable && "cursor-pointer hover:border-primary/30",
-                isSelectedPhase && phase.canMint
-                  ? "border-primary/50 ring-1 ring-primary/20"
-                  : "border-border/30"
+                "border cursor-pointer transition-all",
+                isSelected
+                  ? "border-primary/50 bg-primary/5"
+                  : phase.canMint
+                  ? "border-border/50 hover:border-primary/30 bg-card/30"
+                  : "border-border/20 bg-card/20 opacity-60 cursor-not-allowed"
               )}
+              onClick={() => handleSelectPhase(phase)}
             >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  {/* Left side: Phase info */}
-                  <div className="flex items-center gap-3">
-                    <div className={cn(
-                      "p-2 rounded-lg",
-                      phaseEnded || phaseSoldOut ? "bg-muted/30" : "bg-primary/10"
-                    )}>
-                      <Lock className={cn(
-                        "w-4 h-4",
-                        phaseEnded || phaseSoldOut ? "text-muted-foreground" : "text-primary"
-                      )} />
-                    </div>
-                    
-                    <div className="flex items-center gap-2">
-                      <span className={cn(
-                        "font-medium",
-                        phaseEnded || phaseSoldOut ? "text-muted-foreground" : "text-foreground"
-                      )}>
-                        {phase.name}
-                      </span>
-                      <TooltipProvider>
-                        <Tooltip>
-                          <TooltipTrigger>
-                            <HelpCircle className="w-3.5 h-3.5 text-muted-foreground" />
-                          </TooltipTrigger>
-                          <TooltipContent>
-                            <p>
-                              {Number(phase.maxPerWallet) > 0 
-                                ? `Max ${phase.maxPerWallet} per wallet` 
-                                : "No wallet limit"}
-                            </p>
-                          </TooltipContent>
-                        </Tooltip>
-                      </TooltipProvider>
+              <CardContent className="p-3 sm:p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {/* Status Indicator */}
+                    <div
+                      className={cn(
+                        "w-2 h-2 rounded-full flex-shrink-0",
+                        phase.canMint
+                          ? "bg-green-500 animate-pulse"
+                          : phase.hasEnded || phase.isSoldOut
+                          ? "bg-red-500"
+                          : !phase.hasStarted
+                          ? "bg-yellow-500"
+                          : "bg-muted"
+                      )}
+                    />
+
+                    {/* Phase Name */}
+                    <span className="font-medium text-sm truncate">{phase.name}</span>
+
+                    {/* Badges */}
+                    <div className="flex gap-1 flex-shrink-0">
+                      {phase.requiresAllowlist && (
+                        <Badge
+                          variant="outline"
+                          className={cn(
+                            "text-[10px] px-1.5 py-0",
+                            phase.isAllowlisted
+                              ? "border-teal-500/30 text-teal-400"
+                              : "border-muted text-muted-foreground"
+                          )}
+                        >
+                          <Crown className="w-3 h-3 mr-0.5" />
+                          {phase.isAllowlisted ? "✓" : "AL"}
+                        </Badge>
+                      )}
+
+                      {phase.isSoldOut && (
+                        <Badge className="bg-red-500/20 text-red-400 border-red-500/30 text-[10px] px-1.5 py-0">
+                          Sold Out
+                        </Badge>
+                      )}
+
+                      {!phase.hasStarted && (
+                        <Badge className="bg-yellow-500/20 text-yellow-400 border-yellow-500/30 text-[10px] px-1.5 py-0">
+                          Upcoming
+                        </Badge>
+                      )}
                     </div>
                   </div>
 
-                  {/* Right side: Status or countdown */}
-                  <div className="flex items-center gap-2">
-                    {phase.isEligible && phase.canMint && (
-                      <Badge className="bg-teal-500/20 text-teal-400 border border-teal-500/30 text-xs">
-                        <Lock className="w-3 h-3 mr-1" />
-                        Eligible
-                      </Badge>
-                    )}
-                    
-                    {phase.isActive && phase.isTimeActive && !phase.isSoldOut && phase.endTimeMs > 0 && (
-                      <PhaseCountdown endTime={phase.endTimeMs} />
-                    )}
-                    
-                    {phaseEnded && (
-                      <Badge variant="secondary" className="bg-muted/50 text-muted-foreground text-xs">
-                        ENDED
-                      </Badge>
-                    )}
-                    
-                    {phaseSoldOut && !phaseEnded && (
-                      <Badge variant="secondary" className="bg-muted/50 text-muted-foreground text-xs">
-                        SOLD OUT
-                      </Badge>
-                    )}
-                    
-                    {phaseNotStarted && phase.isActive && (
-                      <Badge variant="outline" className="border-yellow-500/30 text-yellow-500 text-xs">
-                        <Clock className="w-3 h-3 mr-1" />
-                        {phase.startTimeFormatted}
-                      </Badge>
+                  {/* Price */}
+                  <div className="text-right flex-shrink-0">
+                    <div className="font-semibold text-sm">
+                      {Number(formatEther(phase.price)) > 0
+                        ? `${formatEther(phase.price)} ${currencySymbol}`
+                        : "FREE"}
+                    </div>
+                    {Number(phase.maxSupply) > 0 && (
+                      <div className="text-[10px] text-muted-foreground">
+                        {Number(phase.totalMinted)}/{Number(phase.maxSupply)}
+                      </div>
                     )}
                   </div>
                 </div>
 
-                {/* Phase details row */}
-                <div className="flex items-center gap-4 mt-3 text-xs text-muted-foreground">
-                  {Number(phase.maxPerWallet) > 0 && (
-                    <span>Mint Limit: <span className="text-foreground">{Number(phase.maxPerWallet)}</span></span>
-                  )}
-                  <span>
-                    Price: <span className="text-foreground">
-                      {Number(phase.priceFormatted) > 0 ? `${phase.priceFormatted} G` : 'FREE'}
-                    </span>
-                  </span>
-                  {Number(phase.maxSupply) > 0 && (
-                    <span>
-                      Minted: <span className="text-foreground">{Number(phase.totalMinted)}</span>
-                      <span className="text-muted-foreground">/{Number(phase.maxSupply)}</span>
-                    </span>
-                  )}
-                </div>
+                {/* Phase Progress Bar */}
+                {Number(phase.maxSupply) > 0 && (
+                  <Progress value={phaseProgress} className="h-1 mt-2 bg-muted/20" />
+                )}
+
+                {/* Phase Countdown */}
+                {phase.isTimeActive && phase.endTimeMs > 0 && (
+                  <div className="mt-2">
+                    <PhaseCountdown endTime={phase.endTimeMs} />
+                  </div>
+                )}
+
+                {/* Schedule info for upcoming phases */}
+                {!phase.hasStarted && phase.startTimeFormatted && (
+                  <div className="mt-2 text-[10px] text-muted-foreground flex items-center gap-1">
+                    <Clock className="w-3 h-3" />
+                    Starts {phase.startTimeFormatted}
+                  </div>
+                )}
               </CardContent>
             </Card>
           );
         })}
       </div>
+
+      {/* Info Section */}
+      <div className="text-xs text-muted-foreground space-y-1 px-1">
+        {userMintCount !== undefined && userMintCount > 0 && (
+          <div className="flex items-center gap-1">
+            <Users className="w-3 h-3" />
+            You have minted {userMintCount} NFT{userMintCount > 1 ? 's' : ''} from this collection
+          </div>
+        )}
+        {globalMaxPerWallet && globalMaxPerWallet > 0 && (
+          <div className="flex items-center gap-1">
+            <Zap className="w-3 h-3" />
+            Max {globalMaxPerWallet} per wallet
+          </div>
+        )}
+      </div>
     </div>
   );
 }
-
-export default V3PhaseMintInterface;

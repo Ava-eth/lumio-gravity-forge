@@ -1251,7 +1251,7 @@ export function useMarketplaceEventListener(options: EventListenerOptions = {}) 
                           attributes: metadata.attributes || [],
                           is_listed: false,
                           last_synced_at: new Date().toISOString(),
-                          chain_id: 1625,
+                          chain_id: currentChainId || 1625,
                         }, {
                           onConflict: 'collection_address,token_id',
                         });

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAccount, useWriteContract, useWaitForTransactionReceipt, useConfig } from 'wagmi';
 import { parseEther, parseUnits } from 'viem';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { ERC20_FACTORY_CONFIG } from '@/config/contracts';
 import {
   Dialog,
@@ -27,7 +27,10 @@ interface TokenDeployerDialogProps {
 
 export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogProps) {
   const config = useConfig();
-  const { address, isConnected } = useAccount();
+  const { address, isConnected, chain } = useAccount();
+  const isMonad = chain?.id === monadChain.id;
+  const currencySymbol = isMonad ? 'MON' : 'G';
+  const txChain = isMonad ? (monadChain as any) : gravityChain;
   const [tokenName, setTokenName] = useState('');
   const [tokenSymbol, setTokenSymbol] = useState('');
   const [decimals, setDecimals] = useState('18');
@@ -113,7 +116,7 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
         ],
         value: parseEther(DEPLOYMENT_FEE),
         account: address!,
-        chain: gravityChain,
+        chain: txChain,
       });
 
       toast.success('Token deployment initiated!');
@@ -143,7 +146,7 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
             <DialogTitle>Deploy Custom ERC20 Token</DialogTitle>
           </div>
           <DialogDescription>
-            Create your own custom token on Gravity network. Deployment fee: {DEPLOYMENT_FEE} G
+            Create your own custom token on {isMonad ? 'Monad' : 'Gravity'} network. Deployment fee: {DEPLOYMENT_FEE} {currencySymbol}
           </DialogDescription>
         </DialogHeader>
 
@@ -339,7 +342,7 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
                   {isPending ? 'Deploying...' : 'Confirming...'}
                 </>
               ) : (
-                `Deploy Token (${DEPLOYMENT_FEE} G)`
+                `Deploy Token (${DEPLOYMENT_FEE} ${currencySymbol})`
               )}
             </Button>
             

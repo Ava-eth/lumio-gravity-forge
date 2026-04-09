@@ -1032,21 +1032,21 @@ export function useLaunchpadFactory() {
   const writeContractAsync = _writeContract as (args: any) => Promise<`0x${string}`>;
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
-  // Read fees from the contract (correct names: deploymentFee, launchFee)
+  // Read fees from the active chain's contract
   const { data: deploymentFeeData } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: activeAddress,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: activeChainId,
     functionName: 'deploymentFee',
-    query: { enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS) },
+    query: { enabled: Boolean(activeAddress) },
   });
 
   const { data: launchFeeData } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: activeAddress,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: activeChainId,
     functionName: 'launchFee',
-    query: { enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS) },
+    query: { enabled: Boolean(activeAddress) },
   });
 
   const invalidateQueries = useCallback(() => {

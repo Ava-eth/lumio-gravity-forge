@@ -12,8 +12,8 @@ import { Zap, Eye, ChevronRight, Wallet, AlertCircle } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { formatGAmount, useGTokenPrice } from '@/hooks/useGTokenPrice';
-import { MARKETPLACE_CONTRACT_ADDRESS } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { MARKETPLACE_CONTRACT_ADDRESS, MONAD_CONTRACTS } from '@/config/contracts';
+import { gravityChain, monadChain } from '@/config/chains';
 
 interface UserNFT {
   tokenId: string;
@@ -26,6 +26,7 @@ interface InstantSellPanelProps {
   userNFTs?: UserNFT[];
   onViewAllOffers?: () => void;
   className?: string;
+  chainId?: number;
 }
 
 // ABI for checking approval and approving
@@ -63,11 +64,16 @@ export function InstantSellPanel({
   collectionAddress, 
   userNFTs = [], 
   onViewAllOffers,
-  className 
+  className,
+  chainId,
 }: InstantSellPanelProps) {
   const { address, isConnected } = useAccount();
   const { toast } = useToast();
   const { usdPrice } = useGTokenPrice();
+  const isMonad = chainId === monadChain.id;
+  const currencySymbol = isMonad ? 'MON' : 'G';
+  const marketplaceAddr = isMonad ? MONAD_CONTRACTS.MARKETPLACE : MARKETPLACE_CONTRACT_ADDRESS;
+  const txChain = isMonad ? (monadChain as any) : gravityChain;
   const { bestOffer, offers, isLoading, acceptOffer } = useCollectionOffers(collectionAddress);
   const { writeContractAsync } = useWriteContract();
   
@@ -87,7 +93,7 @@ export function InstantSellPanel({
     address: collectionAddress as `0x${string}`,
     abi: ERC721_ABI,
     functionName: 'isApprovedForAll',
-    args: [address as `0x${string}`, MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`],
+    args: [address as `0x${string}`, marketplaceAddr as `0x${string}`],
     query: {
       enabled: !!address && !!selectedNFT,
     },
@@ -108,9 +114,9 @@ export function InstantSellPanel({
           address: collectionAddress as `0x${string}`,
           abi: ERC721_ABI,
           functionName: 'approve',
-          args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, BigInt(selectedNFT)],
+          args: [marketplaceAddr as `0x${string}`, BigInt(selectedNFT)],
           account: address as `0x${string}`,
-          chain: gravityChain,
+          chain: txChain,
         });
         // Wait for approval to be confirmed
         await new Promise(resolve => setTimeout(resolve, 3000));
@@ -126,7 +132,7 @@ export function InstantSellPanel({
       
       toast({
         title: "🎉 NFT Sold!",
-        description: `Successfully sold NFT #${selectedNFT} for ${bestOfferPrice.toFixed(4)} G`,
+        description: `Successfully sold NFT #${selectedNFT} for ${bestOfferPrice.toFixed(4)} ${currencySymbol}`,
       });
       
       setIsDialogOpen(false);
@@ -201,7 +207,7 @@ export function InstantSellPanel({
           <div className="mb-3">
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold">{bestOfferPrice.toFixed(4)}</span>
-              <span className="text-sm text-muted-foreground">G</span>
+              <span className="text-sm text-muted-foreground">{currencySymbol}</span>
             </div>
             {usdPrice && (
               <span className="text-xs text-muted-foreground">
@@ -295,7 +301,7 @@ export function InstantSellPanel({
                 <span className="text-3xl font-bold text-lumio-primary">
                   {bestOfferPrice.toFixed(4)}
                 </span>
-                <span className="text-lg">G</span>
+                <span className="text-lg">{currencySymbol}</span>
               </div>
               {usdPrice && (
                 <div className="text-sm text-muted-foreground mt-1">
