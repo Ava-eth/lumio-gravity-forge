@@ -17,7 +17,8 @@ import { Switch } from "@/components/ui/switch";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Gavel, Clock, Lock } from "lucide-react";
-import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { getOpenMarketConfigForChain } from "@/config/contracts";
+import { monadChain } from "@/config/chains";
 
 interface CreateAuctionDialogProps {
   nftAddress: string;
@@ -34,7 +35,7 @@ export function CreateAuctionDialog({
   userBalance = 1n, 
   children 
 }: CreateAuctionDialogProps) {
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const [open, setOpen] = useState(false);
   const [minBid, setMinBid] = useState("");
   const [amount, setAmount] = useState("1");
@@ -42,10 +43,13 @@ export function CreateAuctionDialog({
   const [isPrivate, setIsPrivate] = useState(false);
   const [allowedBidder, setAllowedBidder] = useState("");
 
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
+  const currencySymbol = chain?.id === monadChain.id ? 'MON' : 'G';
+
   const { writeContract, data: hash, error, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
-  const listingFee = parseEther("5"); // 5 G listing fee
+  const listingFee = parseEther("5"); // 5 native token listing fee
 
   const handleCreateAuction = async () => {
     if (!minBid || !amount) return;
@@ -54,8 +58,8 @@ export function CreateAuctionDialog({
     const durationInSeconds = BigInt(parseInt(duration) * 24 * 60 * 60);
 
     writeContract({
-      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-      abi: OPEN_MARKET_CONFIG.abi,
+      address: activeOpenMarket.address as `0x${string}`,
+      abi: activeOpenMarket.abi,
       functionName: "createAuction",
       args: [
         nftAddress as `0x${string}`,
