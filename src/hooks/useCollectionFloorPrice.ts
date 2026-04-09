@@ -1,14 +1,28 @@
 import { useEffect, useState } from "react";
 import { createPublicClient, http, formatEther } from "viem";
-import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS } from "@/config/contracts";
+import { MARKETPLACE_ABI, MARKETPLACE_CONTRACT_ADDRESS, getMarketplaceConfigForChain, MONAD_CONTRACTS } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
-import { gravityChain } from "@/config/wagmi";
+import { gravityChain, monadChain } from "@/config/chains";
+
+/**
+ * Get the correct marketplace contract + public client for a given chain
+ */
+function getMarketplaceForChain(chainId?: number) {
+  const isMonad = chainId === monadChain.id;
+  const chain = isMonad ? monadChain : gravityChain;
+  const address = isMonad ? MONAD_CONTRACTS.MARKETPLACE : MARKETPLACE_CONTRACT_ADDRESS;
+  const client = createPublicClient({
+    chain: chain as any,
+    transport: http(isMonad ? monadChain.rpcUrls.default.http[0] : undefined),
+  });
+  return { client, address, chain };
+}
 
 /**
  * Reusable hook to get the current floor price of a collection from the blockchain
- * Reads directly from the marketplace contract for accurate real-time data
+ * Chain-aware: reads from the correct marketplace contract based on chainId
  */
-export function useCollectionFloorPrice(collectionAddress: string | undefined) {
+export function useCollectionFloorPrice(collectionAddress: string | undefined, chainId?: number) {
   const [floorPrice, setFloorPrice] = useState<number>(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +41,6 @@ export function useCollectionFloorPrice(collectionAddress: string | undefined) {
         setLoading(true);
         setError(null);
 
-        // Get all NFTs for this collection
         const { data: allNFTs } = await supabase
           .from("nft_metadata")
           .select("token_id")
@@ -41,16 +54,12 @@ export function useCollectionFloorPrice(collectionAddress: string | undefined) {
           return;
         }
 
-        const publicClient = createPublicClient({
-          chain: gravityChain,
-          transport: http(),
-        });
+        const { client: publicClient, address: marketplaceAddress } = getMarketplaceForChain(chainId);
 
-        // Check marketplace listings for each NFT
         const listingPromises = allNFTs.map((nft) =>
           publicClient
             .readContract({
-              address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+              address: marketplaceAddress as `0x${string}`,
               abi: MARKETPLACE_ABI,
               functionName: "listings",
               args: [collectionAddress as `0x${string}`, BigInt(nft.token_id)],
@@ -90,7 +99,7 @@ export function useCollectionFloorPrice(collectionAddress: string | undefined) {
     return () => {
       isMounted = false;
     };
-  }, [collectionAddress]);
+  }, [collectionAddress, chainId]);
 
   return { floorPrice, loading, error };
 }
@@ -118,18 +127,33 @@ export function useCollectionFloorPrices(collectionAddresses: string[]) {
         setLoading(true);
         setError(null);
 
-        const publicClient = createPublicClient({
+        // Create clients for both chains
+        const gravityClient = createPublicClient({
           chain: gravityChain,
           transport: http(),
+        });
+        
+        const monadClient = createPublicClient({
+          chain: monadChain as any,
+          transport: http(monadChain.rpcUrls.default.http[0]),
         });
 
         const priceMap: Record<string, number> = {};
 
-        // Fetch floor price for each collection
+        // Fetch chain_id info from DB to know which marketplace to query
+        const { data: chainData } = await supabase
+          .from('nft_metadata')
+          .select('collection_address, chain_id')
+          .in('collection_address', collectionAddresses.map(a => a.toLowerCase()));
+
+        const chainMap = new Map<string, number>();
+        (chainData || []).forEach(item => {
+          if (item.chain_id) chainMap.set(item.collection_address, item.chain_id);
+        });
+
         await Promise.all(
           collectionAddresses.map(async (collectionAddress) => {
             try {
-              // Get all NFTs for this collection
               const { data: allNFTs } = await supabase
                 .from("nft_metadata")
                 .select("token_id")
@@ -140,11 +164,15 @@ export function useCollectionFloorPrices(collectionAddresses: string[]) {
                 return;
               }
 
-              // Check marketplace listings for each NFT
+              const collChainId = chainMap.get(collectionAddress.toLowerCase());
+              const isMonad = collChainId === monadChain.id;
+              const client = isMonad ? monadClient : gravityClient;
+              const marketAddr = isMonad ? MONAD_CONTRACTS.MARKETPLACE : MARKETPLACE_CONTRACT_ADDRESS;
+
               const listingPromises = allNFTs.map((nft) =>
-                publicClient
+                client
                   .readContract({
-                    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+                    address: marketAddr as `0x${string}`,
                     abi: MARKETPLACE_ABI,
                     functionName: "listings",
                     args: [collectionAddress as `0x${string}`, BigInt(nft.token_id)],
@@ -191,7 +219,7 @@ export function useCollectionFloorPrices(collectionAddresses: string[]) {
     return () => {
       isMounted = false;
     };
-  }, [collectionAddresses.join(",")]); // Use join to create stable dependency
+  }, [collectionAddresses.join(",")]);
 
   return { floorPrices, loading, error };
 }
