@@ -30,8 +30,14 @@ interface FeeSummary {
   transaction_count: number;
 }
 
+const getExplorerUrl = (currency: string) => {
+  if (currency === 'MON') return 'https://testnet.monadexplorer.com';
+  return 'https://explorer.gravity.xyz';
+};
+
 export default function PlatformFeesManager() {
   const [timeRange, setTimeRange] = useState<'all' | '7d' | '30d'>('30d');
+  const [chainFilter, setChainFilter] = useState<'all' | 'gravity' | 'monad'>('all');
 
   // Fetch fee summary
   const { data: summary, isLoading: summaryLoading } = useQuery({
@@ -68,6 +74,24 @@ export default function PlatformFeesManager() {
     }
   });
 
+  // Filter fees by chain
+  const filteredFees = recentFees.filter(fee => {
+    if (chainFilter === 'all') return true;
+    if (chainFilter === 'monad') return fee.currency === 'MON';
+    return fee.currency !== 'MON'; // gravity = everything that's not MON
+  });
+
+  // Calculate per-chain summaries from recent data
+  const chainSummaries = recentFees.reduce(
+    (acc, fee) => {
+      const chain = fee.currency === 'MON' ? 'monad' : 'gravity';
+      acc[chain].total += Number(fee.fee_amount);
+      acc[chain].count += 1;
+      return acc;
+    },
+    { gravity: { total: 0, count: 0 }, monad: { total: 0, count: 0 } }
+  );
+
   const getTransactionTypeBadge = (type: string) => {
     switch (type) {
       case 'marketplace_sale':
@@ -100,11 +124,36 @@ export default function PlatformFeesManager() {
         <Info className="h-4 w-4" />
         <AlertTitle>Fee Tracking</AlertTitle>
         <AlertDescription>
-          This dashboard shows fees recorded in the database. For actual on-chain contract balances, 
-          visit the <strong>Treasury</strong> section. Currently tracking: marketplace sales (2.5% fees). 
-          Mint and deployment fees are collected on-chain but require manual indexing.
+          This dashboard shows fees recorded in the database across <strong>Gravity (G)</strong> and <strong>Monad (MON)</strong>. 
+          For actual on-chain contract balances, visit the <strong>Treasury</strong> section.
         </AlertDescription>
       </Alert>
+
+      {/* Per-chain summary cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-blue-500" /> Gravity Fees
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{chainSummaries.gravity.total.toFixed(4)} G</div>
+            <p className="text-xs text-muted-foreground">{chainSummaries.gravity.count} transactions (recent)</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-purple-500" /> Monad Fees
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{chainSummaries.monad.total.toFixed(4)} MON</div>
+            <p className="text-xs text-muted-foreground">{chainSummaries.monad.count} transactions (recent)</p>
+          </CardContent>
+        </Card>
+      </div>
 
       <Card>
         <CardHeader>
@@ -112,14 +161,24 @@ export default function PlatformFeesManager() {
           <CardDescription>Track all platform fees collected from marketplace sales, mints, and deployments</CardDescription>
         </CardHeader>
         <CardContent>
-          {/* Time Range Selector */}
-          <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as any)} className="mb-6">
-            <TabsList>
-              <TabsTrigger value="7d">Last 7 Days</TabsTrigger>
-              <TabsTrigger value="30d">Last 30 Days</TabsTrigger>
-              <TabsTrigger value="all">All Time</TabsTrigger>
-            </TabsList>
-          </Tabs>
+          {/* Filters */}
+          <div className="flex flex-wrap gap-4 mb-6">
+            <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as any)}>
+              <TabsList>
+                <TabsTrigger value="7d">Last 7 Days</TabsTrigger>
+                <TabsTrigger value="30d">Last 30 Days</TabsTrigger>
+                <TabsTrigger value="all">All Time</TabsTrigger>
+              </TabsList>
+            </Tabs>
+
+            <Tabs value={chainFilter} onValueChange={(v) => setChainFilter(v as any)}>
+              <TabsList>
+                <TabsTrigger value="all">All Chains</TabsTrigger>
+                <TabsTrigger value="gravity">Gravity</TabsTrigger>
+                <TabsTrigger value="monad">Monad</TabsTrigger>
+              </TabsList>
+            </Tabs>
+          </div>
 
           {/* Summary Cards */}
           {summaryLoading ? (
@@ -133,7 +192,7 @@ export default function PlatformFeesManager() {
                   <CardTitle className="text-sm font-medium text-muted-foreground">Total Fees</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-primary">{Number(summary.total_fees).toFixed(2)} G</div>
+                  <div className="text-2xl font-bold text-primary">{Number(summary.total_fees).toFixed(2)}</div>
                 </CardContent>
               </Card>
 
@@ -142,7 +201,7 @@ export default function PlatformFeesManager() {
                   <CardTitle className="text-sm font-medium text-muted-foreground">From Sales</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-green-500">{Number(summary.total_from_sales).toFixed(2)} G</div>
+                  <div className="text-2xl font-bold text-green-500">{Number(summary.total_from_sales).toFixed(2)}</div>
                 </CardContent>
               </Card>
 
@@ -151,7 +210,7 @@ export default function PlatformFeesManager() {
                   <CardTitle className="text-sm font-medium text-muted-foreground">From Mints</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-blue-500">{Number(summary.total_from_mints).toFixed(2)} G</div>
+                  <div className="text-2xl font-bold text-blue-500">{Number(summary.total_from_mints).toFixed(2)}</div>
                 </CardContent>
               </Card>
 
@@ -160,7 +219,7 @@ export default function PlatformFeesManager() {
                   <CardTitle className="text-sm font-medium text-muted-foreground">From Deploys</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-2xl font-bold text-purple-500">{Number(summary.total_from_deploys).toFixed(2)} G</div>
+                  <div className="text-2xl font-bold text-purple-500">{Number(summary.total_from_deploys).toFixed(2)}</div>
                 </CardContent>
               </Card>
 
@@ -182,9 +241,9 @@ export default function PlatformFeesManager() {
               <div className="flex justify-center py-8">
                 <Loader2 className="w-6 h-6 animate-spin" />
               </div>
-            ) : recentFees.length === 0 ? (
+            ) : filteredFees.length === 0 ? (
               <div className="text-center py-8 text-muted-foreground">
-                No fee transactions yet
+                No fee transactions found{chainFilter !== 'all' ? ` for ${chainFilter}` : ''}
               </div>
             ) : (
               <div className="border rounded-lg overflow-hidden">
@@ -192,6 +251,7 @@ export default function PlatformFeesManager() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Type</TableHead>
+                      <TableHead>Chain</TableHead>
                       <TableHead>Fee Amount</TableHead>
                       <TableHead>Sale Amount</TableHead>
                       <TableHead>Collection</TableHead>
@@ -203,46 +263,62 @@ export default function PlatformFeesManager() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {recentFees.map((fee) => (
-                      <TableRow key={fee.id}>
-                        <TableCell>{getTransactionTypeBadge(fee.transaction_type)}</TableCell>
-                        <TableCell className="font-semibold text-primary">
-                          {Number(fee.fee_amount).toFixed(4)} {fee.currency}
-                        </TableCell>
-                        <TableCell>
-                          {fee.total_sale_amount ? `${Number(fee.total_sale_amount).toFixed(2)} G` : '-'}
-                        </TableCell>
-                        <TableCell>
-                          {fee.collection_address ? (
-                            <code className="text-xs">{fee.collection_address.slice(0, 10)}...</code>
-                          ) : '-'}
-                        </TableCell>
-                        <TableCell>{fee.token_id ?? '-'}</TableCell>
-                        <TableCell>
-                          {fee.seller_address ? (
-                            <code className="text-xs">{fee.seller_address.slice(0, 8)}...</code>
-                          ) : '-'}
-                        </TableCell>
-                        <TableCell>
-                          {fee.buyer_address ? (
-                            <code className="text-xs">{fee.buyer_address.slice(0, 8)}...</code>
-                          ) : '-'}
-                        </TableCell>
-                        <TableCell className="text-sm">{formatDate(fee.created_at)}</TableCell>
-                        <TableCell>
-                          {fee.transaction_hash ? (
-                            <a 
-                              href={`https://explorer.gravity.xyz/tx/${fee.transaction_hash}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-blue-500 hover:underline"
-                            >
-                              {fee.transaction_hash.slice(0, 8)}...
-                            </a>
-                          ) : '-'}
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                    {filteredFees.map((fee) => {
+                      const explorerBase = getExplorerUrl(fee.currency);
+                      const isMonad = fee.currency === 'MON';
+                      return (
+                        <TableRow key={fee.id}>
+                          <TableCell>{getTransactionTypeBadge(fee.transaction_type)}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className={isMonad ? 'border-purple-500 text-purple-500' : 'border-blue-500 text-blue-500'}>
+                              {isMonad ? 'Monad' : 'Gravity'}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="font-semibold text-primary">
+                            {Number(fee.fee_amount).toFixed(4)} {fee.currency}
+                          </TableCell>
+                          <TableCell>
+                            {fee.total_sale_amount ? `${Number(fee.total_sale_amount).toFixed(2)} ${fee.currency}` : '-'}
+                          </TableCell>
+                          <TableCell>
+                            {fee.collection_address ? (
+                              <a
+                                href={`${explorerBase}/address/${fee.collection_address}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-blue-500 hover:underline"
+                              >
+                                {fee.collection_address.slice(0, 10)}...
+                              </a>
+                            ) : '-'}
+                          </TableCell>
+                          <TableCell>{fee.token_id ?? '-'}</TableCell>
+                          <TableCell>
+                            {fee.seller_address ? (
+                              <code className="text-xs">{fee.seller_address.slice(0, 8)}...</code>
+                            ) : '-'}
+                          </TableCell>
+                          <TableCell>
+                            {fee.buyer_address ? (
+                              <code className="text-xs">{fee.buyer_address.slice(0, 8)}...</code>
+                            ) : '-'}
+                          </TableCell>
+                          <TableCell className="text-sm">{formatDate(fee.created_at)}</TableCell>
+                          <TableCell>
+                            {fee.transaction_hash ? (
+                              <a 
+                                href={`${explorerBase}/tx/${fee.transaction_hash}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-blue-500 hover:underline"
+                              >
+                                {fee.transaction_hash.slice(0, 8)}...
+                              </a>
+                            ) : '-'}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
