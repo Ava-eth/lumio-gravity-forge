@@ -877,7 +877,7 @@ export default function NFTProfile() {
                   {topOfferPrice !== null && topOfferPrice > 0 ? (
                     <>
                       <span className="text-foreground">{topOfferPrice.toFixed(2)}</span>
-                      <span className="text-muted-foreground text-sm ml-1">G</span>
+                      <span className="text-muted-foreground text-sm ml-1">{currencySymbol}</span>
                     </>
                   ) : "—"}
                 </p>
@@ -888,7 +888,7 @@ export default function NFTProfile() {
                   {floorPrice !== null && floorPrice > 0 ? (
                     <>
                       <span className="text-foreground">{formatGAmount(floorPrice, { showG: false })}</span>
-                      <span className="text-muted-foreground text-sm ml-1">G</span>
+                      <span className="text-muted-foreground text-sm ml-1">{currencySymbol}</span>
                     </>
                   ) : "—"}
                 </p>
@@ -920,7 +920,7 @@ export default function NFTProfile() {
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-4xl font-bold">{formatGAmount(price, { showG: false })}</span>
-                  <span className="text-xl text-muted-foreground">G</span>
+                  <span className="text-xl text-muted-foreground">{currencySymbol}</span>
                   <span className="text-sm text-muted-foreground">
                     ({formatGWithUSD(Number(price), gTokenUsdPrice).usd})
                   </span>
@@ -1362,7 +1362,7 @@ export default function NFTProfile() {
                     functionName: "approve",
                     args: [marketplaceAddress as `0x${string}`, BigInt(tokenId)],
                     account: address as `0x${string}`,
-                    chain: gravityChain,
+                    chain: collectionChain as any,
                   });
                   
                   // Wait for approval to be confirmed
@@ -1384,7 +1384,7 @@ export default function NFTProfile() {
                   
                   toast({
                     title: "🎉 NFT Sold!",
-                    description: `Successfully sold for ${Number(formatEther(offerPrice)).toFixed(4)} G`,
+                    description: `Successfully sold for ${Number(formatEther(offerPrice)).toFixed(4)} ${currencySymbol}`,
                   });
                   setIsInstantSellOpen(false);
                   // Refresh page after sale
