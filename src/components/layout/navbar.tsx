@@ -153,7 +153,7 @@ export function Navbar() {
 
             {/* Top Traders Button - hidden on very small screens */}
             <Button variant="ghost" className="hidden sm:flex h-8 w-8 sm:h-9 sm:w-9 p-0" onClick={() => navigate("/top-traders")}>
-              <FaTrophy className="h-4 w-4 text-amber-600" />
+              <Trophy className="h-4 w-4 text-amber-600" />
             </Button>
 
             {/* Lumio AI Button */}
