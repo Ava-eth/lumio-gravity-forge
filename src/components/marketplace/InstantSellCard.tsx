@@ -29,6 +29,7 @@ interface InstantSellCardProps {
   userNFTs?: UserNFT[];
   onViewAllOffers?: () => void;
   className?: string;
+  chainId?: number;
 }
 
 // ABI for checking approval and approving
@@ -74,7 +75,8 @@ export function InstantSellCard({
   isLumioCollection,
   userNFTs = [], 
   onViewAllOffers,
-  className 
+  className,
+  chainId,
 }: InstantSellCardProps) {
   const { address, isConnected } = useAccount();
   const { toast } = useToast();
