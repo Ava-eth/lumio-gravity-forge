@@ -77,6 +77,10 @@ const CollectionProfile = () => {
   const navigate = useNavigate();
   const { address, isConnected } = useWallet();
   
+  // Detect collection chain (Monad vs Gravity)
+  const { isMonad, currencySymbol, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
+  const chainLogo = isMonad ? monadLogo : gravityLogo;
+  
   // G token USD price for conversions
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
   
