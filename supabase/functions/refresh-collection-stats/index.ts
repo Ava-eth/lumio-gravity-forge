@@ -30,7 +30,7 @@ serve(async (req) => {
     // 1. Get all collections
     const { data: collections, error: colError } = await supabase
       .from("marketplace_collections")
-      .select("collection_address, collection_name");
+      .select("collection_address, collection_name, chain_id");
 
     if (colError) throw colError;
     console.log(`📊 Processing ${collections?.length || 0} collections`);

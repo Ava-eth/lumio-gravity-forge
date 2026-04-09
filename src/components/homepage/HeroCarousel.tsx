@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { formatGAmount, getCurrencySymbol } from "@/hooks/useGTokenPrice";
 import verifiedBadge from "@/assets/verified.png";
 
 interface HeroCollection {
@@ -15,6 +15,7 @@ interface HeroCollection {
   total_volume?: number;
   total_items?: number;
   listed_count?: number;
+  chain_id?: number;
 }
 
 interface HeroCarouselProps {
@@ -145,13 +146,13 @@ export function HeroCarousel({ collections, isLoading }: HeroCarouselProps) {
             <div className="flex flex-col">
               <span className="text-[9px] uppercase tracking-widest text-white/60">Total Vol</span>
               <span className="font-bold text-base md:text-lg">
-                {formatGAmount(collection.total_volume || 0)}
+                {formatGAmount(collection.total_volume || 0, { currencySymbol: getCurrencySymbol(collection.chain_id) })}
               </span>
             </div>
             <div className="flex flex-col">
               <span className="text-[9px] uppercase tracking-widest text-white/60">Floor Price</span>
               <span className="font-bold text-base md:text-lg">
-                {formatGAmount(collection.floor_price || 0)}
+                {formatGAmount(collection.floor_price || 0, { currencySymbol: getCurrencySymbol(collection.chain_id) })}
               </span>
             </div>
           </div>
