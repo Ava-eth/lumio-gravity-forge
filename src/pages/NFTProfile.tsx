@@ -30,7 +30,7 @@ import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG, MONAD_CONTRACTS } from "@/config/contracts";
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG, MONAD_CONTRACTS, getOpenMarketConfigForChain } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
 import { monadChain } from "@/config/chains";
 import { useCollectionChain } from "@/hooks/useCollectionChain";
@@ -123,10 +123,12 @@ export default function NFTProfile() {
   const { buyNFT, isPending: lumioIsPending, listNFT, createAuction } = lumioMarketplace;
   const isPending = isLumioCollection ? lumioIsPending : openMarketplace.isPending;
   
+  const activeOpenMarket = getOpenMarketConfigForChain(collectionChainId);
+  
   // Check verification status for external collections
   const { data: isVerifiedOnChain } = useReadContract({
-    address: (isMonad ? MONAD_CONTRACTS.OPEN_MARKET : OPEN_MARKET_CONFIG.address) as `0x${string}`,
-    abi: OPEN_MARKET_CONFIG.abi,
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
     functionName: 'verifiedCollections',
     args: [collectionAddress as `0x${string}`],
     chainId: collectionChainId,
@@ -149,8 +151,8 @@ export default function NFTProfile() {
       
       // Get nextListId to know the range
       const nextListId = await publicClient.readContract({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'nextListId',
       } as any) as bigint;
       
@@ -158,8 +160,8 @@ export default function NFTProfile() {
       for (let i = Number(nextListId) - 1; i >= 0; i--) {
         try {
           const listing = await publicClient.readContract({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-            abi: OPEN_MARKET_CONFIG.abi,
+            address: activeOpenMarket.address as `0x${string}`,
+            abi: activeOpenMarket.abi,
             functionName: 'listings',
             args: [BigInt(i)],
           } as any) as any;
@@ -573,7 +575,7 @@ export default function NFTProfile() {
         abi: ERC721_APPROVE_ABI,
         functionName: "approve",
         args: [
-          (isLumioCollection ? MARKETPLACE_CONTRACT_ADDRESS : OPEN_MARKET_CONFIG.address) as `0x${string}`, 
+          (isLumioCollection ? MARKETPLACE_CONTRACT_ADDRESS : activeOpenMarket.address) as `0x${string}`, 
           tokenIdBigInt
         ],
         account: address as `0x${string}`,
@@ -1349,7 +1351,7 @@ export default function NFTProfile() {
                   // Step 1: Approve the NFT for the appropriate marketplace
                   const marketplaceAddress = isLumioCollection 
                     ? MARKETPLACE_CONTRACT_ADDRESS 
-                    : OPEN_MARKET_CONFIG.address;
+                    : activeOpenMarket.address;
                     
                   toast({
                     title: "Step 1/2: Approving NFT",

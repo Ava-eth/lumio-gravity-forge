@@ -15,8 +15,8 @@ import { useUserOffers, UserOffer, OfferStatus } from '@/hooks/useUserOffers';
 import { useMarketplace } from '@/hooks/useMarketplace';
 import { useOpenMarketplace } from '@/hooks/useOpenMarketplace';
 import { useWallet } from '@/hooks/useWallet';
-import { useReadContract } from 'wagmi';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { useReadContract, useAccount } from 'wagmi';
+import { getOpenMarketConfigForChain } from '@/config/contracts';
 import { formatEther } from 'viem';
 import { Clock, AlertCircle, XCircle, ExternalLink, Loader2, DollarSign, CheckCircle, Store, Lock, Wallet, RefreshCw } from 'lucide-react';
 import { formatDistanceToNow, format } from 'date-fns';
@@ -26,8 +26,10 @@ import { useQueryClient } from '@tanstack/react-query';
 
 export function MyOffersPanel() {
   const { address } = useWallet();
+  const { chain } = useAccount();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
   const { data: offers, isLoading, refetch } = useUserOffers(address);
   const { cancelOffer: cancelMainOffer, isPending: mainPending } = useMarketplace();
   const { withdraw: withdrawOpenMarket, isPending: openPending } = useOpenMarketplace();
@@ -36,8 +38,8 @@ export function MyOffersPanel() {
 
   // Get pending withdrawals from Open Market
   const { data: pendingWithdrawals, refetch: refetchPending } = useReadContract({
-    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_CONFIG.abi,
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
     functionName: 'pendingWithdrawals',
     args: address ? [address as `0x${string}`] : undefined,
     query: { enabled: !!address },

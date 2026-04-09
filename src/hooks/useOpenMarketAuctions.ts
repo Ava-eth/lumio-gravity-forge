@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { usePublicClient } from "wagmi";
-import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { usePublicClient, useAccount } from "wagmi";
+import { getOpenMarketConfigForChain } from "@/config/contracts";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveUrl } from "@/lib/ipfs-resolver";
 
@@ -36,6 +36,8 @@ export interface Auction {
  */
 export function useOpenMarketAuctions() {
   const publicClient = usePublicClient();
+  const { chain } = useAccount();
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
 
   const fetchAuctions = async (): Promise<Auction[]> => {
     if (!publicClient) {
@@ -45,8 +47,8 @@ export function useOpenMarketAuctions() {
     try {
       // Get next auction ID to know how many auctions exist
       const nextAuctionId = await publicClient.readContract({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'nextAuctionId',
       } as any);
 
@@ -61,8 +63,8 @@ export function useOpenMarketAuctions() {
       for (let i = 0; i < numAuctions; i++) {
         auctionPromises.push(
           publicClient.readContract({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-            abi: OPEN_MARKET_CONFIG.abi,
+            address: activeOpenMarket.address as `0x${string}`,
+            abi: activeOpenMarket.abi,
             functionName: 'auctions',
             args: [BigInt(i)],
           } as any)
