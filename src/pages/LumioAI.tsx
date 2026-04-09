@@ -10,6 +10,7 @@ import {
 import lumioLogo from "@/assets/lumio-ai-logo.svg";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { generateLocalResponse } from "@/lib/localAgentEngine";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
@@ -664,11 +665,11 @@ export default function LumioAI() {
     }
 
     try {
-      const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
-      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode, wallet_address: walletAddr } });
-      if (error) throw error;
+      // Local agent engine — no API calls needed
+      const localResponse = generateLocalResponse(trimmed, mode, walletAddr);
 
-      const rawReply = data.reply || "Hmm, I couldn't process that. Try again?";
+      const rawReply = localResponse.reply || "Hmm, I couldn't process that. Try again?";
+      const data = localResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };
 
       // Parse executable actions from the AI response (agent mode only)
       let actions: AIAction[] = [];
@@ -791,7 +792,7 @@ export default function LumioAI() {
         scheduleDebouncedSync(walletAddr, updated, fingerprint.current);
       }
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "**⚠️ System Update:**\n\nThe Lumio AI is currently limited because **$LUMI tokens have not yet been distributed on-chain**. While the contract is live, no wallets hold tokens yet, so the AI has no on-chain data to operate with.\n\nThe balances shown in the app are temporary off-chain figures and will be distributed later.\n\n**Upcoming:** AI restoration, Base & Monad deployments, presale giveaways, and full multi-chain $LUMI support (Gravity, Base, Monad)." }]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "**⚠️ Something went wrong.** Please try rephrasing your question or pick one of the quick actions below." }]);
     } finally {
       setIsLoading(false);
     }
