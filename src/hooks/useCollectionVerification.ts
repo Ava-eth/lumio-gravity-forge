@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useReadContract, useWriteContract, useAccount } from 'wagmi';
 import { supabase } from '@/integrations/supabase/client';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { OPEN_MARKET_CONFIG, MONAD_CONTRACTS, OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
 import { useToast } from '@/hooks/use-toast';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -13,20 +13,25 @@ const DEBUG = import.meta.env.DEV && false;
  * - Submits verification requests to database
  * - Admin function to verify collections on-chain
  */
-export function useCollectionVerification(collectionAddress: string) {
+export function useCollectionVerification(collectionAddress: string, chainId?: number) {
   const { toast } = useToast();
   const { address } = useAccount();
   const { writeContractAsync } = useWriteContract();
   const [verificationRequest, setVerificationRequest] = useState<any>(null);
   const [isLoadingRequest, setIsLoadingRequest] = useState(false);
 
+  const resolvedChainId = chainId || gravityChain.id;
+  const isMonad = resolvedChainId === monadChain.id;
+  const openMarketAddr = isMonad ? MONAD_CONTRACTS.OPEN_MARKET : OPEN_MARKET_CONFIG.address;
+  const txChain = isMonad ? (monadChain as any) : gravityChain;
+
   // Check on-chain verification status
   const { data: isVerifiedOnChain, isLoading: isCheckingVerification, refetch: refetchVerification } = useReadContract({
-    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+    address: openMarketAddr as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
     functionName: 'verifiedCollections',
     args: [collectionAddress as `0x${string}`],
-    chainId: gravityChain.id,
+    chainId: resolvedChainId,
   });
 
   // Fetch verification request from database
@@ -186,12 +191,12 @@ export function useCollectionVerification(collectionAddress: string) {
       });
 
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+        address: openMarketAddr as `0x${string}`,
         abi: OPEN_MARKET_CONFIG.abi,
         functionName: 'setCollectionVerified',
         args: [collectionAddress as `0x${string}`, isVerified],
         account: address as `0x${string}`,
-        chain: gravityChain,
+        chain: txChain,
       });
 
       toast({
