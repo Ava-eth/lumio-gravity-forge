@@ -1150,72 +1150,6 @@ export default function LumioAI() {
     setSidebarOpen(true);
   };
 
-  /* ── Mode selector ── */
-  const CurrentModeIcon = MODE_CONFIG[mode].icon;
-  const canAccessAgent = userStats.lumi_balance >= AGENT_LUMI_THRESHOLD;
-  const [showAgentGateDialog, setShowAgentGateDialog] = useState(false);
-
-  const handleModeSwitch = (key: Mode) => {
-    if (key === "agent" && !canAccessAgent) {
-      setShowAgentGateDialog(true);
-      setShowModeMenu(false);
-      return;
-    }
-    setMode(key);
-    setShowModeMenu(false);
-  };
-
-  const renderModeSelector = () => (
-    <div ref={modeMenuRef} className="relative">
-      <button
-        onClick={() => setShowModeMenu(!showModeMenu)}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors",
-          mode === "agent" ? "bg-orange-100 hover:bg-orange-200 text-orange-600" :
-          "bg-gray-100 hover:bg-gray-200 text-gray-600"
-        )}
-      >
-        <CurrentModeIcon className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">{MODE_CONFIG[mode].label}</span>
-        <ChevronDown className={cn("h-3 w-3 transition-transform", showModeMenu && "rotate-180")} />
-      </button>
-      {showModeMenu && (
-        <div className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-xl border border-gray-200 py-2 min-w-[260px] z-[100]">
-          <p className="px-3 pb-1.5 text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Switch Mode</p>
-          {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => {
-            const isLocked = key === "agent" && !canAccessAgent;
-            return (
-              <button
-                key={key}
-                disabled={!cfg.available}
-                onClick={() => { if (cfg.available) handleModeSwitch(key); }}
-                className={cn(
-                  "w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm transition-colors",
-                  !cfg.available ? "opacity-50 cursor-not-allowed text-gray-400" :
-                  "hover:bg-orange-50 text-gray-700",
-                  mode === key && cfg.available && !isLocked && "bg-orange-50 text-orange-600"
-                )}
-              >
-                <div className={cn(
-                  "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
-                  key === "agent" ? "bg-orange-100 text-orange-500" :
-                  "bg-gray-100 text-gray-500"
-                )}>
-                  {isLocked ? <Lock className="h-3.5 w-3.5" /> : <cfg.icon className="h-3.5 w-3.5" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-[13px]">{cfg.label}</div>
-                  <div className="text-[11px] text-gray-400 leading-tight">
-                    {isLocked
-                      ? `Hold ${AGENT_LUMI_THRESHOLD} LUMI to unlock`
-                      : cfg.description}
-                  </div>
-                </div>
-                {mode === key && !isLocked && <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />}
-                {isLocked && <span className="text-[10px] bg-orange-100 text-orange-600 rounded px-1.5 py-0.5 shrink-0 font-medium">{AGENT_LUMI_THRESHOLD} LUMI</span>}
-                {!cfg.available && !isLocked && <span className="text-[10px] bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 shrink-0">Soon</span>}
-              </button>
-            );
           })}
         </div>
       )}
@@ -1261,7 +1195,7 @@ export default function LumioAI() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={mode === "agent" ? "Ask Market Agent to trade, create, or generate..." : "Ask anything about Lumio..."}
+            placeholder="Ask Market Agent anything..."
             disabled={isLoading}
             rows={1}
             className={cn("w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50", landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]")}
@@ -1273,7 +1207,6 @@ export default function LumioAI() {
             <button className="h-8 w-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors" title="Attach (coming soon)" disabled>
               <Plus className="h-4 w-4 text-gray-400" />
             </button>
-            {renderModeSelector()}
           </div>
           <button
             onClick={() => sendMessage()}
@@ -1344,11 +1277,7 @@ export default function LumioAI() {
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
             LUMI credits are earned daily based on your Lumio token holdings. The more you hold, the more you receive.
           </p>
-          {!canAccessAgent && (
-            <div className="mt-2 p-2 rounded-lg bg-orange-200/30 border border-orange-200/40">
-              <p className="text-[11px] text-orange-700 font-medium">Hold {AGENT_LUMI_THRESHOLD} LUMI to unlock Market Agent mode</p>
-            </div>
-          )}
+
         </div>
 
         {/* How it works */}
@@ -1393,15 +1322,11 @@ export default function LumioAI() {
           <p className="text-xs font-semibold text-gray-600 mb-1">Credit Usage</p>
           <div className="space-y-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500">Support mode</span>
-              <span className="font-medium text-green-600">Free</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500">Agent mode (chat)</span>
-              <span className="font-medium text-orange-600">1.5 credits/message</span>
+              <span className="text-gray-500">Per message</span>
+              <span className="font-medium text-orange-600">1.5 credits</span>
             </div>
           </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">You get {dailyCredits} daily credits (LUMI ÷ 2, min 5). Support mode doesn't consume any.</p>
+          <p className="text-[11px] text-gray-400 mt-1.5">You get {dailyCredits} daily credits (LUMI ÷ 2, min 5). </p>
         </div>
 
         {/* Referral Section */}
@@ -1437,77 +1362,6 @@ export default function LumioAI() {
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-56 bg-gray-800 text-white text-[10px] leading-relaxed rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
             After the Lumio presale concludes, participants can claim their tokens directly through the Launchpad. Your LUMI balance reflects your share of daily distributions.
           </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderSidebarSettings = () => (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
-        <button onClick={() => setSidebarView("main")} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center"><ArrowLeft className="h-4 w-4 text-gray-500" /></button>
-        <span className="font-semibold text-gray-800 text-sm">Settings</span>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        {/* App mode */}
-        <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Appearance</p>
-          <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100">
-            <div className="flex items-center gap-2">
-              <Sun className="h-4 w-4 text-gray-500" />
-              <span className="text-sm text-gray-700">Theme</span>
-            </div>
-            <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
-              <button className="px-2.5 py-1 rounded-md bg-white text-xs font-medium text-gray-700 shadow-sm">Light</button>
-              <button className="px-2.5 py-1 rounded-md text-xs text-gray-400 hover:text-gray-600"><Moon className="h-3 w-3" /></button>
-            </div>
-          </div>
-        </div>
-
-        {/* Mode preference */}
-        <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Default Mode</p>
-          <div className="space-y-1.5">
-            {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => {
-              const isLocked = key === "agent" && !canAccessAgent;
-              return (
-                <button
-                  key={key}
-                  disabled={!cfg.available}
-                  onClick={() => { if (cfg.available) handleModeSwitch(key); }}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 p-3 rounded-xl border text-sm transition-colors text-left",
-                    isLocked ? "border-orange-200 bg-orange-50/50 text-gray-500 hover:border-orange-300 cursor-pointer" :
-                    mode === key ? "border-orange-300 bg-orange-50 text-orange-600" : "border-gray-100 text-gray-600 hover:border-gray-200",
-                    !cfg.available && !isLocked && "opacity-50 cursor-not-allowed"
-                  )}
-                >
-                  {isLocked ? <Lock className="h-4 w-4 shrink-0 text-orange-400" /> : <cfg.icon className="h-4 w-4 shrink-0" />}
-                  <div className="flex-1">
-                    <span className="font-medium">{cfg.label}</span>
-                    <span className="text-xs text-gray-400 ml-1.5">
-                      {isLocked ? `Hold ${AGENT_LUMI_THRESHOLD} LUMI to unlock` : cfg.description}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Lumio link */}
-        <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Platform</p>
-          <button
-            onClick={() => navigate("/")}
-            className="w-full flex items-center justify-between p-3 rounded-xl border border-gray-100 hover:border-orange-200 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <ExternalLink className="h-4 w-4 text-orange-500" />
-              <span className="text-sm text-gray-700">Go to Lumio Marketplace</span>
-            </div>
-            <ChevronRight className="h-4 w-4 text-gray-300" />
-          </button>
         </div>
       </div>
     </div>
@@ -2077,9 +1931,7 @@ if (data.actions?.length) {
         <button onClick={() => setSidebarView("developer")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
           <Code2 className="h-4 w-4" />Developer
         </button>
-        <button onClick={() => setSidebarView("settings")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
-          <Settings className="h-4 w-4" />Settings
-        </button>
+
       </nav>
 
       {/* Premium card */}
@@ -2243,9 +2095,7 @@ if (data.actions?.length) {
           <button onClick={() => openSidebar("developer")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Developer">
             <Code2 className="h-5 w-5 text-gray-500" />
           </button>
-          <button onClick={() => openSidebar("settings")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Settings">
-            <Settings className="h-5 w-5 text-gray-500" />
-          </button>
+
         </div>
 
         {/* Expanded sidebar */}
@@ -2253,7 +2103,7 @@ if (data.actions?.length) {
           {sidebarView === "main" && renderSidebarMain()}
           {sidebarView === "history" && renderSidebarHistory()}
           {sidebarView === "earn" && renderSidebarEarn()}
-          {sidebarView === "settings" && renderSidebarSettings()}
+          
           {sidebarView === "developer" && renderSidebarDeveloper()}
         </div>
       </div>
@@ -2388,7 +2238,7 @@ if (data.actions?.length) {
             <div className="bg-orange-50/80 backdrop-blur-sm shrink-0">
               <div className="max-w-3xl mx-auto px-3 md:px-6 py-2 md:py-3">
                 {/* Folder builder: shows when agent has accumulated images/metadata */}
-                {mode === "agent" && (imageFolder.length > 0 || metadataFolder.length > 0) && (
+                {(imageFolder.length > 0 || metadataFolder.length > 0) && (
                   <div className="mb-3">
                     <AIMetadataBuilder
                       metadata={metadataFolder}
@@ -2411,14 +2261,15 @@ if (data.actions?.length) {
             <h1 className="text-2xl md:text-4xl lg:text-[42px] font-semibold text-gray-800 mb-6 md:mb-10 text-center leading-tight">Where should we start?</h1>
             <div className="w-full max-w-2xl mb-4 md:mb-8 px-2 md:px-0">{renderInputBar(true)}</div>
             <div className="flex flex-wrap justify-center gap-2 md:gap-2.5 max-w-2xl px-2">
-              {(QUICK_ACTIONS_BY_MODE[mode] || QUICK_ACTIONS_BY_MODE.support).map((action) => (
+              {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => sendMessage(action.prompt)}
                   disabled={isLoading || credits <= 0}
-                  className="bg-white border border-orange-200/60 rounded-full px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 bg-white border border-orange-200/60 rounded-2xl px-4 py-3 text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {action.label}
+                  <span>{action.icon}</span>
+                  <span>{action.label}</span>
                 </button>
               ))}
             </div>
