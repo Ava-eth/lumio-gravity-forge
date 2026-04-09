@@ -22,6 +22,7 @@ import { isPast, isFuture } from "date-fns";
 import { awardLP } from "@/services/lpPurchaseApi";
 import { v4 as uuidv4 } from "uuid";
 import { V3PhaseMintInterface } from "./V3PhaseMintInterface";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;

@@ -65,6 +65,7 @@ export function NFTDetailsAccordion({
   collectionName,
   totalSupply,
 }: NFTDetailsAccordionProps) {
+  const { getAddressUrl } = useCollectionChain(collectionAddress);
   return (
     <div className="border border-border rounded-lg overflow-hidden bg-transparent">
       {/* Traits Section */}
@@ -157,7 +158,7 @@ export function NFTDetailsAccordion({
           <div className="flex justify-between py-2">
             <span className="text-muted-foreground">Contract Address</span>
             <a
-              href={`https://explorer.gravity.xyz/address/${collectionAddress}`}
+              href={getAddressUrl(collectionAddress || '')}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-primary hover:underline"
