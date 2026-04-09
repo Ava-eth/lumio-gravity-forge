@@ -1162,11 +1162,6 @@ export default function LumioAI() {
     setSidebarOpen(true);
   };
 
-          })}
-        </div>
-      )}
-    </div>
-  );
 
   /* ── Input bar ── */
   const renderInputBar = (landing: boolean) => {
