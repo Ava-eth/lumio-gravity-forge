@@ -1,18 +1,12 @@
 import React, { MouseEvent } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import verifiedBadge from "@/assets/verified.png";
-import { Trophy, Eye, UserPlus, UserMinus } from "lucide-react";
+import { UserPlus, UserMinus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { useFollow } from "@/hooks/useFollow";
 import { useWallet } from "@/hooks/useWallet";
-
-/**
- * Compact list item for a creator with a ripple effect on pointer down.
- * - Rendered as a button for keyboard accessibility.
- * - On click navigates to the creator profile (by wallet).
- * - JS ripple implemented inline: creates a circle at click position, animates and removes it.
- */
+import { CreatorChainBadges } from "@/components/ui/creator-chain-badges";
 
 interface Creator {
   id: string;
@@ -23,6 +17,7 @@ interface Creator {
   collection_count?: number;
   bio?: string;
   banner_url?: string;
+  chains?: number[];
   stats?: {
     totalSales?: string;
     totalNFTs?: number;
@@ -43,17 +38,13 @@ export default function CreatorListItem({ creator, onClick }: Props) {
   const isFollowingCreator = isFollowing(creator.wallet_address);
   const isOwnProfile = address?.toLowerCase() === creator.wallet_address.toLowerCase();
 
-  // Navigate handler (fallback to provided onClick)
   const handleActivate = () => {
     if (onClick) return onClick();
-    // default behavior: go to profile by wallet
     navigate(`/profile/${creator.wallet_address}`);
   };
 
-  // Handle follow/unfollow
   const handleFollowToggle = async (e: MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation(); // Prevent card click
-    
+    e.stopPropagation();
     if (isFollowingCreator) {
       unfollowCreator.mutate(creator.wallet_address);
     } else {
@@ -61,12 +52,9 @@ export default function CreatorListItem({ creator, onClick }: Props) {
     }
   };
 
-  // Ripple effect: create a span positioned at click coordinates and animate it
   const handlePointerDown = (e: MouseEvent<HTMLButtonElement>) => {
     const btn = e.currentTarget;
     const rect = btn.getBoundingClientRect();
-
-    // Create ripple element
     const ripple = document.createElement("span");
     const size = Math.max(rect.width, rect.height) * 1.2;
     const x = e.clientX - rect.left - size / 2;
@@ -86,14 +74,11 @@ export default function CreatorListItem({ creator, onClick }: Props) {
     ripple.className = "creator-ripple";
 
     btn.appendChild(ripple);
-
-    // Force reflow then animate
     // eslint-disable-next-line @typescript-eslint/no-unused-expressions
     ripple.offsetHeight;
     ripple.style.transform = "scale(3.2)";
     ripple.style.opacity = "0";
 
-    // Remove after animation
     setTimeout(() => {
       ripple.remove();
     }, 700);
@@ -123,13 +108,12 @@ export default function CreatorListItem({ creator, onClick }: Props) {
 
         {/* Main info */}
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-semibold truncate">{creator.display_name}</h3>
             {creator.is_verified_creator && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground ml-1">
-                <img src={verifiedBadge} alt="Verified" className="w-4 h-4" />
-              </span>
+              <img src={verifiedBadge} alt="Verified" className="w-4 h-4 flex-shrink-0" />
             )}
+            <CreatorChainBadges chains={creator.chains} />
           </div>
           <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{creator.bio}</p>
         </div>

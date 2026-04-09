@@ -7,6 +7,7 @@ import { Eye, Trophy, Palette } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useUserStats } from "@/hooks/useUserStats";
 import verifiedBadge from "@/assets/verified.png";
+import { CreatorChainBadges } from "@/components/ui/creator-chain-badges";
 
 interface Creator {
   id: string;
@@ -16,6 +17,7 @@ interface Creator {
   avatar_url: string;
   banner_url?: string;
   is_verified_creator: boolean;
+  chains?: number[];
 }
 
 interface CreatorCardProps {
@@ -64,18 +66,16 @@ export function CreatorCard({ creator }: CreatorCardProps) {
       </div>
 
       <CardHeader className="pt-6">
-        <div className="flex items-center gap-2 mb-2">
+        <div className="flex items-center gap-1.5 mb-2">
           <CardTitle className="text-lg">{creator.display_name}</CardTitle>
           {creator.is_verified_creator && (
-            <div className="flex items-center gap-1">
-              <img 
-                src={verifiedBadge} 
-                alt="Verified" 
-                className="h-4 w-4"
-              />
-              <span className="text-xs font-medium text-blue-600 dark:text-blue-400">Verified</span>
-            </div>
+            <img 
+              src={verifiedBadge} 
+              alt="Verified" 
+              className="h-4 w-4 flex-shrink-0"
+            />
           )}
+          <CreatorChainBadges chains={creator.chains} />
         </div>
         <p className="text-muted-foreground text-sm">{creator.bio}</p>
         <CopyableAddress 
