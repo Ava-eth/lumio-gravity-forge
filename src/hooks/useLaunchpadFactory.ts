@@ -861,57 +861,60 @@ export enum ProjectStatus {
 
 /**
  * Hook for reading launchpad factory stats
+ * @param chainId - Optional chain ID. If provided, reads from that chain's launchpad. Defaults to Gravity.
  */
-export function useLaunchpadStats() {
+export function useLaunchpadStats(chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data: projectCount } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'projectCount',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
     },
   });
 
   const { data: totalVolume } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'totalVolume',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
     },
   });
 
   const { data: deploymentFee } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'deploymentFee',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
     },
   });
 
   const { data: launchFeeData } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'launchFee',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
     },
   });
 
   const { data: platformFeePercent } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'platformFeePercent',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
     },
   });
 
@@ -932,21 +935,24 @@ export function useLaunchpadStats() {
     deployFeeRaw: deployFeeRaw ?? 0n,
     launchFeeRaw: launchFeeRaw ?? 0n,
     platformFeePercent: platformFeePercent != null ? Number(platformFeePercent) : 10,
+    currency: launchpad.currency,
   };
 }
 
 /**
  * Hook for reading a specific project's data
  */
-export function useLaunchpadProject(projectId: number | undefined) {
+export function useLaunchpadProject(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getProject',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -987,15 +993,17 @@ export function useLaunchpadProject(projectId: number | undefined) {
 /**
  * Hook for reading user's contribution to a project
  */
-export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined) {
+export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getContribution',
     args: projectId !== undefined && userAddress ? [BigInt(projectId), userAddress] : undefined,
     query: {
-      enabled: projectId !== undefined && !!userAddress && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && !!userAddress && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -1509,9 +1517,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'addToWhitelist',
           args: [BigInt(projectId), addresses as `0x${string}`[]],
         });
@@ -1533,9 +1541,9 @@ export function useLaunchpadFactory() {
       if (!address) return null;
       try {
         const hash = await writeContractAsync({
-          address: LAUNCHPAD_FACTORY_ADDRESS,
+          address: activeAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+          chainId: activeChainId,
           functionName: 'removeFromWhitelist',
           args: [BigInt(projectId), addresses as `0x${string}`[]],
         });
@@ -1583,14 +1591,16 @@ export function useLaunchpadFactory() {
 /**
  * Hook for reading all escrows (admin use)
  */
-export function useLaunchpadEscrows() {
+export function useLaunchpadEscrows(chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getAllEscrows',
     query: {
-      enabled: Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
     },
   });
@@ -1610,15 +1620,17 @@ export function useLaunchpadEscrows() {
 /**
  * Hook for reading escrow info for a specific project
  */
-export function useEscrowInfo(projectId: number | undefined) {
+export function useEscrowInfo(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getEscrowInfo',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -1637,15 +1649,17 @@ export function useEscrowInfo(projectId: number | undefined) {
 /**
  * Hook for reading creator withdrawable amount
  */
-export function useCreatorWithdrawable(projectId: number | undefined) {
+export function useCreatorWithdrawable(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getCreatorWithdrawable',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
@@ -1661,15 +1675,17 @@ export function useCreatorWithdrawable(projectId: number | undefined) {
 /**
  * Hook for reading required tokens for escrow deposit
  */
-export function useRequiredTokens(projectId: number | undefined) {
+export function useRequiredTokens(projectId: number | undefined, chainId?: number) {
+  const launchpad = getLaunchpadForChain(chainId);
+
   const { data, isLoading, refetch } = useReadContract({
-    address: LAUNCHPAD_FACTORY_ADDRESS,
+    address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: GRAVITY_CHAIN_ID,
+    chainId: launchpad.chainId,
     functionName: 'getRequiredTokens',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
     query: {
-      enabled: projectId !== undefined && Boolean(LAUNCHPAD_FACTORY_ADDRESS),
+      enabled: projectId !== undefined && Boolean(launchpad.address),
       refetchInterval: 15000,
     },
   });
