@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { usePublicClient } from "wagmi";
+import { usePublicClient, useAccount } from "wagmi";
 import { parseAbiItem } from "viem";
-import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { getOpenMarketConfigForChain } from "@/config/contracts";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -36,6 +36,8 @@ export function useOpenMarketAllItems() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const publicClient = usePublicClient();
+  const { chain } = useAccount();
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
 
   useEffect(() => {
     if (!publicClient) return;
