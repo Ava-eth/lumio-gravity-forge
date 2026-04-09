@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import { useRef, useState, useCallback } from "react";
-import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { formatGAmount, getCurrencySymbol } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
 import { ChainBadge } from "@/components/ui/chain-badge";
@@ -155,13 +155,13 @@ export function HotCollectionsCarousel({ collections, isLoading }: HotCollection
                 <div>
                   <p className="text-xs text-muted-foreground">Floor</p>
                   <p className="font-bold text-foreground">
-                    {formatGAmount(collection.floor_price || 0)}
+                    {formatGAmount(collection.floor_price || 0, { currencySymbol: getCurrencySymbol(collection.chain_id) })}
                   </p>
                 </div>
                 <div className="text-right">
                   <p className="text-xs text-muted-foreground">24h Vol</p>
                   <p className="font-bold text-foreground">
-                    {formatGAmount(collection.volume_24h || 0)}
+                    {formatGAmount(collection.volume_24h || 0, { currencySymbol: getCurrencySymbol(collection.chain_id) })}
                   </p>
                 </div>
               </div>
