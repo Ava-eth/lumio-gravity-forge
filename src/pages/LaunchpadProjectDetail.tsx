@@ -91,6 +91,7 @@ const LaunchpadProjectDetail = () => {
     depositTokensToEscrow,
     startPresale,
     withdrawRaisedFunds,
+    finalizePresale,
     isPending: isTransactionPending,
     isConfirming: isTransactionConfirming,
     isSuccess: transactionSuccess,
@@ -102,12 +103,13 @@ const LaunchpadProjectDetail = () => {
   const usdtContribute = useUsdtContribute();
 
   // Track which action is in progress
-  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | null>(null);
+  const [activeAction, setActiveAction] = useState<'contribute' | 'claim' | 'refund' | 'startPresale' | 'withdraw' | 'finalize' | null>(null);
   const isContributing = activeAction === 'contribute' && (isTransactionPending || isTransactionConfirming);
   const isClaiming = activeAction === 'claim' && (isTransactionPending || isTransactionConfirming);
   const isRefunding = activeAction === 'refund' && (isTransactionPending || isTransactionConfirming);
   const isStartingPresale = activeAction === 'startPresale' && (isTransactionPending || isTransactionConfirming);
   const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
+  const isFinalizing = activeAction === 'finalize' && (isTransactionPending || isTransactionConfirming);
 
   // Get on-chain presale info and user contribution
   const chainProjectId = project?.chain_project_id;
