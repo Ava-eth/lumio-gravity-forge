@@ -1243,7 +1243,7 @@ const LaunchpadProjectDetail = () => {
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">
-                              {paymentMethod === 'USDT' ? 'USDT amount to spend' : 'Amount (G)'}
+                              {paymentMethod === 'USDT' ? 'USDT amount to spend' : `Amount (${projectCurrency})`}
                             </span>
                             <span className="text-muted-foreground">
                               {paymentMethod === 'G' ? `Min: ${project.min_contribution} / Max: ${project.max_contribution || "∞"}` : ''}
@@ -1251,7 +1251,7 @@ const LaunchpadProjectDetail = () => {
                           </div>
                           <Input
                             type="number"
-                            placeholder={paymentMethod === 'USDT' ? "Enter USDT amount" : "Enter amount in G"}
+                            placeholder={paymentMethod === 'USDT' ? "Enter USDT amount" : `Enter amount in ${projectCurrency}`}
                             value={contributionAmount}
                             onChange={(e) => {
                               setContributionAmount(e.target.value);
