@@ -38,6 +38,8 @@ import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icon
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from "@/hooks/useLaunchpadFactory";
+import { useAccount as useWagmiAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
