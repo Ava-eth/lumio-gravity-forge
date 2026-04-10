@@ -1220,14 +1220,15 @@ const LaunchpadProjectDetail = () => {
                 <>
                     {isConnected ?
                   <>
-                        {/* Payment Method Toggle */}
+                        {/* Payment Method Toggle — USDT swap only available on Gravity */}
+                        {!isMonadProject && (
                         <div className="flex gap-2 mb-3">
                           <Button
                             variant={paymentMethod === 'G' ? 'default' : 'outline'}
                             size="sm"
                             className="flex-1"
                             onClick={() => { setPaymentMethod('G'); usdtContribute.reset(); }}>
-                            <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full mr-1" /> Pay with G
+                            <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full mr-1" /> Pay with {projectCurrency}
                           </Button>
                           <Button
                             variant={paymentMethod === 'USDT' ? 'default' : 'outline'}
@@ -1237,6 +1238,7 @@ const LaunchpadProjectDetail = () => {
                             <img src={usdtLogo} alt="USDT" className="h-4 w-4 rounded-full mr-1" /> Pay with USDT
                           </Button>
                         </div>
+                        )}
 
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
