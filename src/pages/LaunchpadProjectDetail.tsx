@@ -53,7 +53,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
-import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { useUsdtContribute, type UsdtContributeStep } from "@/hooks/useUsdtContribute";
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
@@ -62,6 +62,8 @@ import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
 import ContributorsTable from "@/components/launchpad/ContributorsTable";
+import { getChainIdFromFactoryAddress, getLaunchpadConfigForChain } from "@/config/contracts";
+import { monadChain, getExplorerUrl } from "@/config/chains";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
