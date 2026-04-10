@@ -132,6 +132,7 @@ const LaunchpadFullLaunch = () => {
     error,
     feesLoaded,
     activeCurrency,
+    activeAddress: activeFactoryAddress,
   } = useLaunchpadFactory();
 
   // Dynamic currency symbol based on connected chain
