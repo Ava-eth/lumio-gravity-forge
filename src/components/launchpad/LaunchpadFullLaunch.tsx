@@ -1278,10 +1278,10 @@ const LaunchpadFullLaunch = () => {
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sale</h4>
                 <div className="text-sm space-y-1.5">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-medium">{config.tokenPrice} G</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Soft Cap</span><span className="font-medium">{config.softCap} G</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Hard Cap</span><span className="font-medium">{config.hardCap} G</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Listing Price</span><span className="font-medium">{config.listingPrice} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-medium">{config.tokenPrice} {currency}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Soft Cap</span><span className="font-medium">{config.softCap} {currency}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Hard Cap</span><span className="font-medium">{config.hardCap} {currency}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Listing Price</span><span className="font-medium">{config.listingPrice} {currency}</span></div>
                 </div>
               </div>
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
@@ -1289,7 +1289,7 @@ const LaunchpadFullLaunch = () => {
                 <div className="text-sm space-y-1.5">
                   <div className="flex justify-between"><span className="text-muted-foreground">Start</span><span className="font-medium text-xs">{config.startTime ? new Date(config.startTime).toLocaleDateString() : '-'}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">End</span><span className="font-medium text-xs">{config.endTime ? new Date(config.endTime).toLocaleDateString() : '-'}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Contribution</span><span className="font-medium">{config.minContribution}-{config.maxContribution} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Contribution</span><span className="font-medium">{config.minContribution}-{config.maxContribution} {currency}</span></div>
                 </div>
               </div>
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
@@ -1321,7 +1321,7 @@ const LaunchpadFullLaunch = () => {
                 <p className="text-sm font-medium">Launch Fee</p>
                 <p className="text-xs text-muted-foreground">Deployment + launch fee paid on-chain</p>
               </div>
-              <span className="text-lg font-bold text-primary">{launchFee} G</span>
+              <span className="text-lg font-bold text-primary">{launchFee} {currency}</span>
             </div>
 
             {config.mode === "DEGEN" && (
