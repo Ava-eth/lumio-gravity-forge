@@ -5052,3 +5052,10 @@ export function getLaunchpadConfigForChain(chainId: number | undefined) {
   }
 }
 
+/** Detect chain ID from a launchpad factory address */
+export function getChainIdFromFactoryAddress(factoryAddress: string | null | undefined): number {
+  if (!factoryAddress) return gravityChain.id;
+  if (factoryAddress.toLowerCase() === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
+  return gravityChain.id;
+}
+
