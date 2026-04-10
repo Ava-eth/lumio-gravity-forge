@@ -53,7 +53,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
-import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useUserContribution, useLaunchpadProject as useLaunchpadProjectOnChain, useRequiredTokens, useEscrowInfo, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { useUsdtContribute, type UsdtContributeStep } from "@/hooks/useUsdtContribute";
 import { formatDistanceToNow, format } from "date-fns";
 import { toast } from "sonner";
@@ -62,6 +62,8 @@ import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
 import ContributorsTable from "@/components/launchpad/ContributorsTable";
+import { getChainIdFromFactoryAddress, getLaunchpadConfigForChain } from "@/config/contracts";
+import { monadChain, getExplorerUrl } from "@/config/chains";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
@@ -82,6 +84,13 @@ const LaunchpadProjectDetail = () => {
   const { data: galxeCheck } = useGalxePassportCheck(project?.creator_wallet);
   const { data: userContributions, refetch: refetchContributions } = useUserLaunchpadContributions(address);
   const { usdPrice: gPrice } = useGTokenPrice();
+
+  // Detect which chain this project belongs to from its factory_address
+  const projectChainId = useMemo(() => getChainIdFromFactoryAddress(project?.factory_address), [project?.factory_address]);
+  const isMonadProject = projectChainId === monadChain.id;
+  const projectCurrency = isMonadProject ? 'MON' : 'G';
+  const projectLaunchpadConfig = useMemo(() => getLaunchpadConfigForChain(projectChainId), [projectChainId]);
+  const projectExplorerBase = isMonadProject ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
 
   // Contract hooks
   const {
@@ -111,25 +120,28 @@ const LaunchpadProjectDetail = () => {
   const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
   const isFinalizing = activeAction === 'finalize' && (isTransactionPending || isTransactionConfirming);
 
-  // Get on-chain presale info and user contribution
+  // Get on-chain presale info and user contribution — pass project's chain ID
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
-  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined);
+  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined, projectChainId);
   const { contribution: onChainContributionStr } = useUserContribution(
     hasChainId ? Number(chainProjectId) : undefined,
-    address as `0x${string}` | undefined
+    address as `0x${string}` | undefined,
+    projectChainId
   );
   const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
 
   const userContribution = userContributions?.find((c) => c.project_id === id);
 
-  // Creator check & escrow info
+  // Creator check & escrow info — pass project's chain ID
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
-    hasChainId ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined,
+    projectChainId
   );
   const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
-    hasChainId ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined,
+    projectChainId
   );
   const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
 
@@ -223,15 +235,15 @@ const LaunchpadProjectDetail = () => {
         const existingContrib = parseFloat(onChainContributionStr || '0');
 
         if (amount < minC) {
-          toast.error(`Below minimum contribution of ${minC} G`);
+          toast.error(`Below minimum contribution of ${minC} ${projectCurrency}`);
           return;
         }
         if (existingContrib + amount > maxC) {
-          toast.error(`Exceeds max contribution of ${maxC} G (you already contributed ${existingContrib.toFixed(2)} G)`);
+          toast.error(`Exceeds max contribution of ${maxC} ${projectCurrency} (you already contributed ${existingContrib.toFixed(2)} ${projectCurrency})`);
           return;
         }
         if (raised + amount > hardCap) {
-          toast.error(`Would exceed hard cap of ${hardCap} G (${(hardCap - raised).toFixed(2)} G remaining)`);
+          toast.error(`Would exceed hard cap of ${hardCap} ${projectCurrency} (${(hardCap - raised).toFixed(2)} ${projectCurrency} remaining)`);
           return;
         }
       }
@@ -356,7 +368,7 @@ const LaunchpadProjectDetail = () => {
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)]
+        args: [projectLaunchpadConfig.address, parseEther(amount)]
       });
 
       toast.success("Approval submitted, waiting for confirmation...");
@@ -676,7 +688,7 @@ const LaunchpadProjectDetail = () => {
                       <Target className="h-5 w-5 text-primary" />
                       Raise Progress
                       <InfoTip side="right">
-                        Shows the total G tokens raised vs. the hard cap goal. The soft cap is the minimum required for the presale to succeed.
+                        Shows the total tokens raised vs. the hard cap goal. The soft cap is the minimum required for the presale to succeed.
                       </InfoTip>
                       {(() => {
                         // Trend indicator: green arrow if activity in last 2 days, red if refunding, dash if idle
@@ -697,13 +709,13 @@ const LaunchpadProjectDetail = () => {
                       <div className="flex justify-between mb-2">
                         <div>
                           <span className="text-2xl font-bold">
-                            {formatValue(effectiveRaised)} G
+                            {formatValue(effectiveRaised)} {projectCurrency}
                           </span>
                           <UsdEquivalent amount={effectiveRaised} tokenPriceUsd={gPrice} size="xs" className="ml-2" />
                         </div>
                         <div className="text-right">
                           <span className="text-muted-foreground">
-                            / {formatValue(project.hard_cap)} G
+                            / {formatValue(project.hard_cap)} {projectCurrency}
                           </span>
                           <UsdEquivalent amount={project.hard_cap} tokenPriceUsd={gPrice} size="xs" className="ml-1" />
                         </div>
@@ -711,7 +723,7 @@ const LaunchpadProjectDetail = () => {
                       <Progress value={effectiveProgress} className="h-3" />
                       <div className="flex justify-between mt-2 text-sm text-muted-foreground">
                         <span>{effectiveProgress.toFixed(1)}% raised</span>
-                        <span>Soft: {formatValue(project.soft_cap)} G <UsdEquivalent amount={project.soft_cap} tokenPriceUsd={gPrice} size="xs" /></span>
+                        <span>Soft: {formatValue(project.soft_cap)} {projectCurrency} <UsdEquivalent amount={project.soft_cap} tokenPriceUsd={gPrice} size="xs" /></span>
                       </div>
                     </div>
                     
@@ -728,7 +740,7 @@ const LaunchpadProjectDetail = () => {
                           Token Price
                           <InfoTip>Price per token during this presale phase. May differ from the listing price.</InfoTip>
                         </p>
-                        <p className="text-lg font-semibold">{project.token_price} G</p>
+                        <p className="text-lg font-semibold">{project.token_price} {projectCurrency}</p>
                         <UsdEquivalent amount={project.token_price} tokenPriceUsd={gPrice} size="xs" />
                       </div>
                       <div>
@@ -736,14 +748,14 @@ const LaunchpadProjectDetail = () => {
                           Min
                           <InfoTip>Minimum contribution per wallet required to participate.</InfoTip>
                         </p>
-                        <p className="text-lg font-semibold">{project.min_contribution} G</p>
+                        <p className="text-lg font-semibold">{project.min_contribution} {projectCurrency}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground flex items-center gap-1">
                           Max
                           <InfoTip>Maximum contribution per wallet. "∞" means no cap.</InfoTip>
                         </p>
-                        <p className="text-lg font-semibold">{project.max_contribution || "∞"} G</p>
+                        <p className="text-lg font-semibold">{project.max_contribution || "∞"} {projectCurrency}</p>
                       </div>
                     </div>
                   </CardContent>
@@ -851,7 +863,7 @@ const LaunchpadProjectDetail = () => {
                           <InfoTip>If enabled, the token will automatically be listed on a DEX after the presale ends at the specified price.</InfoTip>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {project.listing_price ? `${project.listing_price} G` : "Manual"}
+                          {project.listing_price ? `${project.listing_price} ${projectCurrency}` : "Manual"}
                         </p>
                       </div>
                     </div>
@@ -1032,7 +1044,7 @@ const LaunchpadProjectDetail = () => {
                         <h4 className="font-semibold mb-3">Raise Summary</h4>
                         <div className="grid grid-cols-3 gap-4 text-center">
                           <div>
-                            <p className="text-xl font-bold text-primary">{formatValue(effectiveRaised)} G</p>
+                            <p className="text-xl font-bold text-primary">{formatValue(effectiveRaised)} {projectCurrency}</p>
                             <p className="text-xs text-muted-foreground">Raised</p>
                           </div>
                           <div>
@@ -1052,10 +1064,10 @@ const LaunchpadProjectDetail = () => {
                           <h4 className="font-semibold mb-2 flex items-center gap-2 text-green-500">
                             <Coins className="h-4 w-4" />
                             Withdraw Raised Funds
-                            <InfoTip>Withdraw the G tokens raised during the presale (minus the liquidity portion). Only available after a successful presale.</InfoTip>
+                            <InfoTip>Withdraw the tokens raised during the presale (minus the liquidity portion). Only available after a successful presale.</InfoTip>
                           </h4>
                           <p className="text-sm text-muted-foreground mb-3">
-                            Withdrawable: {formatValue(effectiveRaised * (1 - (project?.liquidity_percent || 0) / 100))} G
+                            Withdrawable: {formatValue(effectiveRaised * (1 - (project?.liquidity_percent || 0) / 100))} {projectCurrency}
                           </p>
                           <Button
                         onClick={handleWithdrawFunds}
@@ -1189,7 +1201,7 @@ const LaunchpadProjectDetail = () => {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   Contribute
-                  <InfoTip>Send G tokens to participate in this presale. You'll receive project tokens proportional to your contribution.</InfoTip>
+                  <InfoTip>Send tokens to participate in this presale. You'll receive project tokens proportional to your contribution.</InfoTip>
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -1208,14 +1220,15 @@ const LaunchpadProjectDetail = () => {
                 <>
                     {isConnected ?
                   <>
-                        {/* Payment Method Toggle */}
+                        {/* Payment Method Toggle — USDT swap only available on Gravity */}
+                        {!isMonadProject && (
                         <div className="flex gap-2 mb-3">
                           <Button
                             variant={paymentMethod === 'G' ? 'default' : 'outline'}
                             size="sm"
                             className="flex-1"
                             onClick={() => { setPaymentMethod('G'); usdtContribute.reset(); }}>
-                            <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full mr-1" /> Pay with G
+                            <img src={gravityLogo} alt="G" className="h-4 w-4 rounded-full mr-1" /> Pay with {projectCurrency}
                           </Button>
                           <Button
                             variant={paymentMethod === 'USDT' ? 'default' : 'outline'}
@@ -1225,11 +1238,12 @@ const LaunchpadProjectDetail = () => {
                             <img src={usdtLogo} alt="USDT" className="h-4 w-4 rounded-full mr-1" /> Pay with USDT
                           </Button>
                         </div>
+                        )}
 
                         <div className="space-y-2">
                           <div className="flex justify-between text-sm">
                             <span className="text-muted-foreground">
-                              {paymentMethod === 'USDT' ? 'USDT amount to spend' : 'Amount (G)'}
+                              {paymentMethod === 'USDT' ? 'USDT amount to spend' : `Amount (${projectCurrency})`}
                             </span>
                             <span className="text-muted-foreground">
                               {paymentMethod === 'G' ? `Min: ${project.min_contribution} / Max: ${project.max_contribution || "∞"}` : ''}
@@ -1237,7 +1251,7 @@ const LaunchpadProjectDetail = () => {
                           </div>
                           <Input
                             type="number"
-                            placeholder={paymentMethod === 'USDT' ? "Enter USDT amount" : "Enter amount in G"}
+                            placeholder={paymentMethod === 'USDT' ? "Enter USDT amount" : `Enter amount in ${projectCurrency}`}
                             value={contributionAmount}
                             onChange={(e) => {
                               setContributionAmount(e.target.value);
@@ -1338,7 +1352,7 @@ const LaunchpadProjectDetail = () => {
                         {userContribution &&
                     <div className="p-3 rounded-lg bg-primary/10 border border-primary/30">
                             <p className="text-sm font-medium">Your Contribution</p>
-                            <p className="text-lg font-bold">{userContribution.amount} G</p>
+                            <p className="text-lg font-bold">{userContribution.amount} {projectCurrency}</p>
                             <p className="text-xs text-muted-foreground">
                               ≈ {formatValue(userContribution.tokens_allocated)} {project.token_symbol}
                             </p>
@@ -1349,12 +1363,12 @@ const LaunchpadProjectDetail = () => {
                         {onChainContribution && onChainContribution > 0n &&
                     <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30">
                             <p className="text-sm font-medium text-green-400">On-chain Contribution</p>
-                            <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
+                            <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} {projectCurrency}</p>
                           </div>
                     }
 
-                        {/* Cross-chain contribution from Base */}
-                        {hasChainId && (
+                        {/* Cross-chain contribution from Base — only for Gravity projects */}
+                        {hasChainId && !isMonadProject && (
                           <BaseCrossChainContribute
                             chainProjectId={Number(chainProjectId)}
                             minContribution={project.min_contribution}
@@ -1397,7 +1411,7 @@ const LaunchpadProjectDetail = () => {
                         </>
                     }
                       <p className="text-sm text-muted-foreground">
-                        Final raise: {formatValue(effectiveRaised)} G
+                        Final raise: {formatValue(effectiveRaised)} {projectCurrency}
                       </p>
                     </div>
                     
@@ -1436,7 +1450,7 @@ const LaunchpadProjectDetail = () => {
                         <Separator />
                         <div className="p-3 rounded-lg bg-muted/50">
                           <p className="text-sm font-medium mb-1">Your Contribution</p>
-                          <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} G</p>
+                          <p className="text-lg font-bold">{(Number(onChainContribution) / 1e18).toFixed(4)} {projectCurrency}</p>
                         </div>
                         
                         {canClaim &&
@@ -1505,7 +1519,7 @@ const LaunchpadProjectDetail = () => {
                       </Button>
                       <Button variant="outline" size="sm" asChild>
                         <a
-                        href={`${project.factory_address && project.factory_address.toLowerCase() === '0x2bf7eb0228f894785289e621cb777b3252ea359b' ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${project.token_address}`}
+                        href={`${projectExplorerBase}/address/${project.token_address}`}
                         target="_blank"
                         rel="noopener noreferrer">
 

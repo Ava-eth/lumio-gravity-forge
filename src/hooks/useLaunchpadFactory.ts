@@ -1581,6 +1581,12 @@ export function useLaunchpadFactory() {
     error,
     invalidateQueries,
     feesLoaded,
+    /** The resolved launchpad contract address for the connected chain */
+    activeAddress,
+    /** The native currency symbol for the connected chain (G or MON) */
+    activeCurrency,
+    /** The resolved chain ID for the connected chain's launchpad */
+    activeChainId,
   };
 }
 
