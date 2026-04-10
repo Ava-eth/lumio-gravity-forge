@@ -85,6 +85,13 @@ const LaunchpadProjectDetail = () => {
   const { data: userContributions, refetch: refetchContributions } = useUserLaunchpadContributions(address);
   const { usdPrice: gPrice } = useGTokenPrice();
 
+  // Detect which chain this project belongs to from its factory_address
+  const projectChainId = useMemo(() => getChainIdFromFactoryAddress(project?.factory_address), [project?.factory_address]);
+  const isMonadProject = projectChainId === monadChain.id;
+  const projectCurrency = isMonadProject ? 'MON' : 'G';
+  const projectLaunchpadConfig = useMemo(() => getLaunchpadConfigForChain(projectChainId), [projectChainId]);
+  const projectExplorerBase = isMonadProject ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
+
   // Contract hooks
   const {
     contribute,
@@ -113,25 +120,28 @@ const LaunchpadProjectDetail = () => {
   const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
   const isFinalizing = activeAction === 'finalize' && (isTransactionPending || isTransactionConfirming);
 
-  // Get on-chain presale info and user contribution
+  // Get on-chain presale info and user contribution — pass project's chain ID
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
-  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined);
+  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined, projectChainId);
   const { contribution: onChainContributionStr } = useUserContribution(
     hasChainId ? Number(chainProjectId) : undefined,
-    address as `0x${string}` | undefined
+    address as `0x${string}` | undefined,
+    projectChainId
   );
   const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
 
   const userContribution = userContributions?.find((c) => c.project_id === id);
 
-  // Creator check & escrow info
+  // Creator check & escrow info — pass project's chain ID
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
-    hasChainId ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined,
+    projectChainId
   );
   const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
-    hasChainId ? Number(chainProjectId) : undefined
+    hasChainId ? Number(chainProjectId) : undefined,
+    projectChainId
   );
   const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
 
