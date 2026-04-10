@@ -38,6 +38,8 @@ import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icon
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from "@/hooks/useLaunchpadFactory";
+import { useAccount as useWagmiAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
@@ -89,6 +91,7 @@ interface PresaleConfig {
 
 const LaunchpadFullLaunch = () => {
   const { address } = useAccount();
+  const { chain: connectedChain } = useWagmiAccount();
   const publicClient = usePublicClient();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -128,8 +131,12 @@ const LaunchpadFullLaunch = () => {
     hash,
     error,
     feesLoaded,
+    activeCurrency,
     activeAddress: activeFactoryAddress,
   } = useLaunchpadFactory();
+
+  // Dynamic currency symbol based on connected chain
+  const currency = activeCurrency || (connectedChain?.id === monadChain.id ? 'MON' : 'G');
   
   const [config, setConfig] = useState<PresaleConfig>({
     mode: "PRESALE",
@@ -845,7 +852,7 @@ const LaunchpadFullLaunch = () => {
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Token Price (G) *</Label>
+                <Label>Token Price ({currency}) *</Label>
                 <Input
                   type="number"
                   step="0.0001"
@@ -857,7 +864,7 @@ const LaunchpadFullLaunch = () => {
               </div>
               {config.autoListEnabled && (
                 <div className="space-y-2">
-                <Label>Listing Price (G)</Label>
+                <Label>Listing Price ({currency})</Label>
                   <Input
                     type="number"
                     step="0.0001"
@@ -875,7 +882,7 @@ const LaunchpadFullLaunch = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Soft Cap (G) *</Label>
+                <Label>Soft Cap ({currency}) *</Label>
                 <Input
                   type="number"
                   placeholder="50"
@@ -885,7 +892,7 @@ const LaunchpadFullLaunch = () => {
                 <UsdEquivalent amount={config.softCap} tokenPriceUsd={gPrice} size="xs" />
               </div>
               <div className="space-y-2">
-                <Label>Hard Cap (G) *</Label>
+                <Label>Hard Cap ({currency}) *</Label>
                 <Input
                   type="number"
                   placeholder="100"
@@ -898,7 +905,7 @@ const LaunchpadFullLaunch = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Min Contribution (G)</Label>
+                <Label>Min Contribution ({currency})</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -909,7 +916,7 @@ const LaunchpadFullLaunch = () => {
                 <UsdEquivalent amount={config.minContribution} tokenPriceUsd={gPrice} size="xs" />
               </div>
               <div className="space-y-2">
-                <Label>Max Contribution (G)</Label>
+                <Label>Max Contribution ({currency})</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -928,12 +935,12 @@ const LaunchpadFullLaunch = () => {
                   <h4 className="font-semibold text-red-500">Degen Mode Settings</h4>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  After your presale completes, you can activate the swap engine. Tokens will trade freely against G with automatic price discovery.
+                  After your presale completes, you can activate the swap engine. Tokens will trade freely against {currency} with automatic price discovery.
                   Set an initial degen price below — this is the starting swap price once degen mode is enabled.
                 </p>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Initial Degen Price (G)</Label>
+                    <Label>Initial Degen Price ({currency})</Label>
                     <Input
                       type="number"
                       step="0.0001"
@@ -1271,10 +1278,10 @@ const LaunchpadFullLaunch = () => {
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Sale</h4>
                 <div className="text-sm space-y-1.5">
-                  <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-medium">{config.tokenPrice} G</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Soft Cap</span><span className="font-medium">{config.softCap} G</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Hard Cap</span><span className="font-medium">{config.hardCap} G</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Listing Price</span><span className="font-medium">{config.listingPrice} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Price</span><span className="font-medium">{config.tokenPrice} {currency}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Soft Cap</span><span className="font-medium">{config.softCap} {currency}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Hard Cap</span><span className="font-medium">{config.hardCap} {currency}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Listing Price</span><span className="font-medium">{config.listingPrice} {currency}</span></div>
                 </div>
               </div>
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
@@ -1282,7 +1289,7 @@ const LaunchpadFullLaunch = () => {
                 <div className="text-sm space-y-1.5">
                   <div className="flex justify-between"><span className="text-muted-foreground">Start</span><span className="font-medium text-xs">{config.startTime ? new Date(config.startTime).toLocaleDateString() : '-'}</span></div>
                   <div className="flex justify-between"><span className="text-muted-foreground">End</span><span className="font-medium text-xs">{config.endTime ? new Date(config.endTime).toLocaleDateString() : '-'}</span></div>
-                  <div className="flex justify-between"><span className="text-muted-foreground">Contribution</span><span className="font-medium">{config.minContribution}-{config.maxContribution} G</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Contribution</span><span className="font-medium">{config.minContribution}-{config.maxContribution} {currency}</span></div>
                 </div>
               </div>
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
@@ -1314,7 +1321,7 @@ const LaunchpadFullLaunch = () => {
                 <p className="text-sm font-medium">Launch Fee</p>
                 <p className="text-xs text-muted-foreground">Deployment + launch fee paid on-chain</p>
               </div>
-              <span className="text-lg font-bold text-primary">{launchFee} G</span>
+              <span className="text-lg font-bold text-primary">{launchFee} {currency}</span>
             </div>
 
             {config.mode === "DEGEN" && (
