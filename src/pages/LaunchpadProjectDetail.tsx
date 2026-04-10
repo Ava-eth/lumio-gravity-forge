@@ -1367,8 +1367,8 @@ const LaunchpadProjectDetail = () => {
                           </div>
                     }
 
-                        {/* Cross-chain contribution from Base */}
-                        {hasChainId && (
+                        {/* Cross-chain contribution from Base — only for Gravity projects */}
+                        {hasChainId && !isMonadProject && (
                           <BaseCrossChainContribute
                             chainProjectId={Number(chainProjectId)}
                             minContribution={project.min_contribution}
