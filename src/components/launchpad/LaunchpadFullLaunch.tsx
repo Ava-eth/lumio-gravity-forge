@@ -91,6 +91,7 @@ interface PresaleConfig {
 
 const LaunchpadFullLaunch = () => {
   const { address } = useAccount();
+  const { chain: connectedChain } = useWagmiAccount();
   const publicClient = usePublicClient();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -130,8 +131,11 @@ const LaunchpadFullLaunch = () => {
     hash,
     error,
     feesLoaded,
-    activeAddress: activeFactoryAddress,
+    activeCurrency,
   } = useLaunchpadFactory();
+
+  // Dynamic currency symbol based on connected chain
+  const currency = activeCurrency || (connectedChain?.id === monadChain.id ? 'MON' : 'G');
   
   const [config, setConfig] = useState<PresaleConfig>({
     mode: "PRESALE",
