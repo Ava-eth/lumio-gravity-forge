@@ -863,7 +863,7 @@ const LaunchpadProjectDetail = () => {
                           <InfoTip>If enabled, the token will automatically be listed on a DEX after the presale ends at the specified price.</InfoTip>
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {project.listing_price ? `${project.listing_price} G` : "Manual"}
+                          {project.listing_price ? `${project.listing_price} ${projectCurrency}` : "Manual"}
                         </p>
                       </div>
                     </div>
