@@ -303,14 +303,14 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                       })()}
                     </span>
                     <span className="font-medium">
-                      {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} G
+                      {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} {getChainIdFromFactoryAddress((project as any).factory_address) === monadChain.id ? 'MON' : 'G'}
                     </span>
                   </div>
                   <div className="relative">
                     <Progress value={project.progress_percent || 0} className="h-2" />
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Soft Cap: {project.soft_cap.toLocaleString()} G</span>
+                    <span>Soft Cap: {project.soft_cap.toLocaleString()} {getChainIdFromFactoryAddress((project as any).factory_address) === monadChain.id ? 'MON' : 'G'}</span>
                     <span className="font-medium text-foreground">
                       {(project.progress_percent || 0).toFixed(1)}%
                     </span>
