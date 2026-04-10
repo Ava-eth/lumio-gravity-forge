@@ -368,7 +368,7 @@ const LaunchpadProjectDetail = () => {
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [LAUNCHPAD_FACTORY_ADDRESS, parseEther(amount)]
+        args: [projectLaunchpadConfig.address, parseEther(amount)]
       });
 
       toast.success("Approval submitted, waiting for confirmation...");
