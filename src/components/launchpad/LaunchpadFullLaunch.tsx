@@ -852,7 +852,7 @@ const LaunchpadFullLaunch = () => {
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Token Price (G) *</Label>
+                <Label>Token Price ({currency}) *</Label>
                 <Input
                   type="number"
                   step="0.0001"
@@ -864,7 +864,7 @@ const LaunchpadFullLaunch = () => {
               </div>
               {config.autoListEnabled && (
                 <div className="space-y-2">
-                <Label>Listing Price (G)</Label>
+                <Label>Listing Price ({currency})</Label>
                   <Input
                     type="number"
                     step="0.0001"
@@ -882,7 +882,7 @@ const LaunchpadFullLaunch = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Soft Cap (G) *</Label>
+                <Label>Soft Cap ({currency}) *</Label>
                 <Input
                   type="number"
                   placeholder="50"
@@ -892,7 +892,7 @@ const LaunchpadFullLaunch = () => {
                 <UsdEquivalent amount={config.softCap} tokenPriceUsd={gPrice} size="xs" />
               </div>
               <div className="space-y-2">
-                <Label>Hard Cap (G) *</Label>
+                <Label>Hard Cap ({currency}) *</Label>
                 <Input
                   type="number"
                   placeholder="100"
@@ -905,7 +905,7 @@ const LaunchpadFullLaunch = () => {
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Min Contribution (G)</Label>
+                <Label>Min Contribution ({currency})</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -916,7 +916,7 @@ const LaunchpadFullLaunch = () => {
                 <UsdEquivalent amount={config.minContribution} tokenPriceUsd={gPrice} size="xs" />
               </div>
               <div className="space-y-2">
-                <Label>Max Contribution (G)</Label>
+                <Label>Max Contribution ({currency})</Label>
                 <Input
                   type="number"
                   step="0.1"
@@ -935,12 +935,12 @@ const LaunchpadFullLaunch = () => {
                   <h4 className="font-semibold text-red-500">Degen Mode Settings</h4>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  After your presale completes, you can activate the swap engine. Tokens will trade freely against G with automatic price discovery.
+                  After your presale completes, you can activate the swap engine. Tokens will trade freely against {currency} with automatic price discovery.
                   Set an initial degen price below — this is the starting swap price once degen mode is enabled.
                 </p>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Initial Degen Price (G)</Label>
+                    <Label>Initial Degen Price ({currency})</Label>
                     <Input
                       type="number"
                       step="0.0001"
