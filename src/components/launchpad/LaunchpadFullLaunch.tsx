@@ -128,6 +128,7 @@ const LaunchpadFullLaunch = () => {
     hash,
     error,
     feesLoaded,
+    activeAddress: activeFactoryAddress,
   } = useLaunchpadFactory();
   
   const [config, setConfig] = useState<PresaleConfig>({
@@ -359,7 +360,7 @@ const LaunchpadFullLaunch = () => {
           creator_wallet: address.toLowerCase(),
           creator_name: config.creatorName || null,
           creator_avatar_url: config.creatorAvatar || null,
-          factory_address: LAUNCHPAD_FACTORY_ADDRESS,
+          factory_address: activeFactoryAddress,
           escrow_address: escrowAddress || null,
           chain_project_id: chainProjectId ?? null,
         };
