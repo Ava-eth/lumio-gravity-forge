@@ -1438,8 +1438,8 @@ const LaunchpadProjectDetail = () => {
                       </p>
                     </div>
                     
-                    {/* Finalize Presale (only visible to creator) */}
-                    {isConnected && isCreator && needsFinalization && hasChainId &&
+                    {/* Finalize Presale — any connected user can finalize */}
+                    {isConnected && needsFinalization && hasChainId &&
                   <div className="space-y-3">
                         <Separator />
                         <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30">
@@ -1482,13 +1482,11 @@ const LaunchpadProjectDetail = () => {
                       size="lg"
                       onClick={handleClaim}
                       disabled={isClaiming}>
-
                             {isClaiming ?
                       <>
                                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                                 Claiming...
                               </> :
-
                       <>
                                 <Gift className="h-4 w-4 mr-2" />
                                 Claim Tokens
@@ -1501,23 +1499,41 @@ const LaunchpadProjectDetail = () => {
                     <Button
                       className="w-full"
                       size="lg"
-                      variant="outline"
+                      variant="destructive"
                       onClick={handleRefund}
                       disabled={isRefunding}>
-
                             {isRefunding ?
                       <>
                                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                                 Processing Refund...
                               </> :
-
                       <>
                                 <RefreshCw className="h-4 w-4 mr-2" />
-                                Claim Refund
+                                Claim Refund ({(Number(onChainContribution) / 1e18).toFixed(4)} {projectCurrency})
                               </>
                       }
                           </Button>
                     }
+
+                        {/* Already refunded state */}
+                        {isFailed && onChainContribution > 0n && onChainRefunded &&
+                          <div className="p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-center">
+                            <Check className="h-5 w-5 text-green-500 mx-auto mb-1" />
+                            <p className="text-sm font-medium text-green-500">Refund Already Claimed</p>
+                            <p className="text-xs text-muted-foreground">Your contribution has been refunded.</p>
+                          </div>
+                        }
+
+                        {/* Waiting for finalization message for contributors */}
+                        {needsFinalization && onChainContribution > 0n &&
+                          <div className="p-3 rounded-lg bg-yellow-500/10 border border-yellow-500/30 text-center">
+                            <Clock className="h-5 w-5 text-yellow-500 mx-auto mb-1" />
+                            <p className="text-sm font-medium text-yellow-500">Awaiting Finalization</p>
+                            <p className="text-xs text-muted-foreground">
+                              The presale must be finalized before you can {isFunded ? 'claim tokens' : 'request a refund'}.
+                            </p>
+                          </div>
+                        }
                       </div>
                   }
                   </div>
