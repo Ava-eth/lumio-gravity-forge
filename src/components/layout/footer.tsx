@@ -10,9 +10,9 @@ import { useAccount } from "wagmi";
 import { monadChain } from "@/config/chains";
 
 export function Footer() {
-  const { usdPrice, isLoading } = useGTokenPrice();
   const { chain } = useAccount();
   const isMonad = chain?.id === monadChain.id;
+  const { usdPrice, isLoading } = useGTokenPrice(isMonad ? 'mon' : 'g');
   const currencyLogo = isMonad ? monadLogo : gravityLogo;
   const currencyLabel = isMonad ? 'MON' : 'G';
   
