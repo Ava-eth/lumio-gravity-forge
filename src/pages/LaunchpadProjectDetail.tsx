@@ -408,18 +408,37 @@ const LaunchpadProjectDetail = () => {
     if (transactionSuccess && activeAction) {
       refetchProject();
       refetchContributions();
+      refetchContribution();
       const prevAction = activeAction;
       setActiveAction(null);
-      toast.success(
-        prevAction === 'contribute' ? "Contribution successful!" :
-        prevAction === 'claim' ? "Tokens claimed successfully!" :
-        prevAction === 'startPresale' ? "Presale activated on-chain!" :
-        prevAction === 'withdraw' ? "Funds withdrawn successfully!" :
-        prevAction === 'finalize' ? "Presale finalized! Contributors can now claim tokens." :
-        "Refund processed successfully!"
-      );
+
+      if (prevAction === 'finalize') {
+        // After finalization, sync DB status based on funding outcome
+        const newStatus = isFunded ? 'ended' : 'failed';
+        if (project?.id) {
+          supabase
+            .from('launchpad_projects')
+            .update({ status: newStatus, updated_at: new Date().toISOString() })
+            .eq('id', project.id)
+            .then(() => refetchProject());
+        }
+        toast.success(
+          isFunded
+            ? "Presale finalized! Contributors can now claim tokens."
+            : "Presale finalized as failed. Contributors can now request refunds."
+        );
+      } else {
+        toast.success(
+          prevAction === 'contribute' ? "Contribution successful!" :
+          prevAction === 'claim' ? "Tokens claimed successfully!" :
+          prevAction === 'startPresale' ? "Presale activated on-chain!" :
+          prevAction === 'withdraw' ? "Funds withdrawn successfully!" :
+          prevAction === 'refund' ? "Refund processed successfully!" :
+          "Transaction successful!"
+        );
+      }
     }
-  }, [transactionSuccess, activeAction, refetchProject, refetchContributions]);
+  }, [transactionSuccess, activeAction, refetchProject, refetchContributions, refetchContribution, isFunded, project?.id]);
 
   // Show deposit reminder for creator when presale is live/upcoming but tokens not deposited
   useEffect(() => {
