@@ -407,6 +407,13 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                     </Link>
                   </Button>
                 )}
+                {(project.status === "failed" || project.status === "refunding" || project.status === "cancelled") && (
+                  <Button asChild variant="outline" className="flex-1">
+                    <Link to={`/launchpad/project/${project.id}`}>
+                      {project.status === "failed" || project.status === "refunding" ? "Claim Refund" : "View Project"}
+                    </Link>
+                  </Button>
+                )}
               </CardFooter>
             </Card>
           ))}
