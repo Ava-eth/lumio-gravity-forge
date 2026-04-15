@@ -25,16 +25,18 @@ interface CachedPriceData {
  * - Supabase fallback with last known price
  * - 24h price change when available
  */
-export function useGTokenPrice() {
+export function useGTokenPrice(token: 'g' | 'mon' = 'g') {
   // Fallback price if edge function fails
-  const fallbackPrice = 0.85; // Default fallback price
+  const fallbackPrice = token === 'mon' ? 0.034 : 0.85;
 
   // Main price query via edge function
   const { data, isLoading, error } = useQuery<PriceResponse>({
-    queryKey: ['g-token-price'],
+    queryKey: ['token-price', token],
     queryFn: async () => {
       try {
-        const { data, error } = await supabase.functions.invoke('get-g-price');
+        const { data, error } = await supabase.functions.invoke('get-g-price', {
+          body: { token },
+        });
 
         if (error) {
           console.warn('G price fetch error:', error);
