@@ -124,7 +124,7 @@ const LaunchpadProjectDetail = () => {
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
   const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined, projectChainId);
-  const { contribution: onChainContributionStr } = useUserContribution(
+  const { contribution: onChainContributionStr, refunded: onChainRefunded, refetch: refetchContribution } = useUserContribution(
     hasChainId ? Number(chainProjectId) : undefined,
     address as `0x${string}` | undefined,
     projectChainId
@@ -186,8 +186,12 @@ const LaunchpadProjectDetail = () => {
   const onChainStatus = onChainProject?.status != null ? Number(onChainProject.status) : null;
   const needsFinalization = isPresaleEnded && onChainStatus === 1; // Still PRESALE_ACTIVE but time has passed
   const isFinalized = onChainStatus === 3 || onChainStatus === 4; // LAUNCHED or FAILED
-  const canClaim = (isFinalized || (isPresaleEnded && isFunded)) && onChainContribution > 0n && !needsFinalization;
-  const canRefund = isPresaleEnded && !isFunded && onChainContribution > 0n && !needsFinalization;
+  const isFailed = onChainStatus === 4; // FAILED on-chain
+  const isLaunched = onChainStatus === 3; // LAUNCHED on-chain
+  // Claim only if LAUNCHED (status 3) and user has contribution
+  const canClaim = isLaunched && onChainContribution > 0n;
+  // Refund only if FAILED (status 4), user has contribution, and hasn't already been refunded
+  const canRefund = isFailed && onChainContribution > 0n && !onChainRefunded;
 
   // Handle contribution
   const handleContribute = async () => {
