@@ -825,20 +825,35 @@ export function RealContractDeployment() {
         }
 
         {/* Galxe Passport Advisory (non-blocking) */}
-        {!passportData?.verified &&
-        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
+        {!passportData?.verified && (
+          <div className="rounded-lg border border-warning/30 bg-warning/10 p-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-medium text-yellow-900">Galxe Passport Not Verified</h4>
-                <p className="text-sm text-yellow-800 mt-1">
-                  You can still deploy this collection, but it won't receive the verified badge on Lumio.
-                  Verify your Galxe Passport in Profile → Verification to unlock verified status, better discovery placement, and more buyer trust.
+              <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="font-medium text-foreground">Heads up — unverified deployment</h4>
+                  <Badge variant="outline" className="border-warning/40 text-warning text-[10px] uppercase tracking-wide">
+                    Optional
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  You can deploy this collection now, but without a verified Galxe Passport it
+                  won't receive the verified badge on Lumio. Verified collections get better
+                  discovery placement and more buyer trust.
                 </p>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-warning hover:text-warning/80"
+                  onClick={() => (window.location.href = "/create")}
+                >
+                  Verify Galxe Passport →
+                </Button>
               </div>
             </div>
           </div>
-        }
+        )}
 
         {/* Transaction Status Display */}
         {currentIsDeploying &&
