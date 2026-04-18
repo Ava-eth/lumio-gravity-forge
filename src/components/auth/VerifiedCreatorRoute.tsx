@@ -70,8 +70,7 @@ export function VerifiedCreatorRoute({ children }: VerifiedCreatorRouteProps) {
               verified badge, better discovery placement, and more buyer trust.
             </p>
             <p className="text-xs text-muted-foreground mb-4">
-              You can still deploy without verification — your collection just
-              won't be marked as verified on Lumio.
+              You can still deploy without verification; your collection won't be verified on Lumio.
             </p>
             <div className="space-y-2">
               <Button
