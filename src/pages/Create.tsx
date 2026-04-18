@@ -18,7 +18,25 @@ const Create = () => {
 
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
-  const { canDeploy } = useDeploymentRequirements(userData);
+  const { canDeploy: canDeployVerified } = useDeploymentRequirements(userData);
+
+  // Check session bypass flag (set from VerifiedCreatorRoute "Continue Without Verification")
+  const [bypassed, setBypassed] = useState(false);
+  useEffect(() => {
+    if (!address) {
+      setBypassed(false);
+      return;
+    }
+    const check = () =>
+      setBypassed(
+        sessionStorage.getItem(`lumio_deploy_unverified_bypass:${address.toLowerCase()}`) === "1"
+      );
+    check();
+    window.addEventListener("storage", check);
+    return () => window.removeEventListener("storage", check);
+  }, [address]);
+
+  const canDeploy = canDeployVerified || bypassed;
 
   // Scroll to top when component mounts
   useEffect(() => {
