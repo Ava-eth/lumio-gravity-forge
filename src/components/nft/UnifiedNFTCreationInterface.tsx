@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -25,7 +25,17 @@ export const UnifiedNFTCreationInterface = () => {
 
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
-  const { canDeploy, requirements } = useDeploymentRequirements(userData);
+  const { canDeploy: canDeployVerified, requirements } = useDeploymentRequirements(userData);
+
+  const [bypassed, setBypassed] = useState(false);
+  useEffect(() => {
+    if (!address) { setBypassed(false); return; }
+    setBypassed(
+      sessionStorage.getItem(`lumio_deploy_unverified_bypass:${address.toLowerCase()}`) === "1"
+    );
+  }, [address]);
+
+  const canDeploy = canDeployVerified || bypassed;
 
   const copyAddress = (addr: string) => {
     navigator.clipboard.writeText(addr);
