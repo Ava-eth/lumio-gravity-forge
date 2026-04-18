@@ -201,7 +201,7 @@ export function useBridgeExecute() {
             // Simpler: just always send approve. Most wallets will skip if allowance is sufficient,
             // but to be efficient we attempt a contract read via eth_call through the wallet.
             // Use writeContractAsync for the approve call.
-            const approveHash = await writeContractAsync({
+            const approveHash = await (writeContractAsync as any)({
               address: quote.action.fromToken.address as `0x${string}`,
               abi: erc20Abi,
               functionName: 'approve',
