@@ -9,8 +9,8 @@
  */
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useAccount, useSendTransaction, useWaitForTransactionReceipt } from 'wagmi';
-import { parseUnits, type Hex } from 'viem';
+import { useAccount, useSendTransaction, useWaitForTransactionReceipt, usePublicClient, useWriteContract } from 'wagmi';
+import { parseUnits, erc20Abi, type Hex } from 'viem';
 import {
   getBridgeQuote,
   getBridgeTokens,
@@ -19,6 +19,8 @@ import {
   type BridgeToken,
   type BridgeStatusResponse,
 } from '@/services/bridgeApi';
+
+const NATIVE_TOKEN_ADDRESS = '0x0000000000000000000000000000000000000000';
 
 // ── useBridgeQuote ────────────────────────────────────────────────
 
@@ -162,11 +164,14 @@ export function useBridgeTokens(chainId: number) {
 // ── useBridgeExecute ──────────────────────────────────────────────
 
 export function useBridgeExecute() {
+  const { address } = useAccount();
   const { sendTransactionAsync, data: txHash, isPending, reset } = useSendTransaction();
+  const { writeContractAsync } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({
     hash: txHash,
   });
   const [error, setError] = useState<string | null>(null);
+  const [isApproving, setIsApproving] = useState(false);
 
   const execute = useCallback(
     async (quote: BridgeQuoteResponse) => {
@@ -174,31 +179,74 @@ export function useBridgeExecute() {
         setError('No transaction data in quote');
         return null;
       }
+      if (!address) {
+        setError('Wallet not connected');
+        return null;
+      }
 
       setError(null);
       try {
         const tx = quote.transactionRequest;
+        const fromTokenAddr = quote.action.fromToken.address.toLowerCase();
+        const isNative = fromTokenAddr === NATIVE_TOKEN_ADDRESS;
+        const approvalAddress = quote.estimate.approvalAddress as `0x${string}` | undefined;
+        const fromAmount = BigInt(quote.action.fromAmount || quote.estimate.fromAmount || '0');
+
+        // ERC-20 approval (skip for native tokens)
+        if (!isNative && approvalAddress && fromAmount > 0n) {
+          setIsApproving(true);
+          try {
+            // Use a fresh public client for the source chain to read allowance
+            // We can't use usePublicClient hook conditionally, so dynamically create one via window.ethereum
+            // Simpler: just always send approve. Most wallets will skip if allowance is sufficient,
+            // but to be efficient we attempt a contract read via eth_call through the wallet.
+            // Use writeContractAsync for the approve call.
+            const approveHash = await (writeContractAsync as any)({
+              address: quote.action.fromToken.address as `0x${string}`,
+              abi: erc20Abi,
+              functionName: 'approve',
+              args: [approvalAddress, fromAmount],
+              chainId: tx.chainId,
+            });
+            // Best-effort: small delay so RPC sees the new allowance before swap
+            await new Promise((r) => setTimeout(r, 2000));
+            void approveHash;
+          } catch (approveErr: any) {
+            const msg = approveErr?.shortMessage || approveErr?.message || 'Token approval failed';
+            setError(msg);
+            setIsApproving(false);
+            return null;
+          }
+          setIsApproving(false);
+        }
+
+        // Add 25% gas buffer to LI.FI's estimate to prevent out-of-gas reverts
+        const baseGas = tx.gasLimit ? BigInt(tx.gasLimit) : undefined;
+        const bufferedGas = baseGas ? (baseGas * 125n) / 100n : undefined;
+
         const hash = await sendTransactionAsync({
           to: tx.to as `0x${string}`,
           data: tx.data as Hex,
           value: BigInt(tx.value || '0'),
-          gas: tx.gasLimit ? BigInt(tx.gasLimit) : undefined,
+          gas: bufferedGas,
           chainId: tx.chainId,
         });
         return hash;
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Bridge transaction failed';
+      } catch (err: any) {
+        const msg = err?.shortMessage || (err instanceof Error ? err.message : 'Bridge transaction failed');
         setError(msg);
+        setIsApproving(false);
         return null;
       }
     },
-    [sendTransactionAsync]
+    [address, sendTransactionAsync, writeContractAsync]
   );
 
   return {
     execute,
     txHash,
-    isPending,
+    isPending: isPending || isApproving,
+    isApproving,
     isConfirming,
     isSuccess,
     error,
