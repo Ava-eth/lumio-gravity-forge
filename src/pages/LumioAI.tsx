@@ -1872,9 +1872,6 @@ if (data.actions?.length) {
         <button onClick={() => setSidebarView("earn")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
           <Gift className="h-4 w-4" />Earn LUMI
         </button>
-        <button onClick={() => setSidebarView("developer")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
-          <Code2 className="h-4 w-4" />Developer
-        </button>
 
       </nav>
 
@@ -1916,9 +1913,6 @@ if (data.actions?.length) {
             <Pencil className="h-[18px] w-[18px] text-gray-500" />
           </button>
           <div className="flex-1" />
-          <button onClick={() => openSidebar("developer")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Developer">
-            <Code2 className="h-5 w-5 text-gray-500" />
-          </button>
 
         </div>
 
