@@ -151,19 +151,9 @@ export function RealContractDeployment() {
       return;
     }
 
-    // Check deployment requirements (profile + passport)
-    if (!canDeploy) {
-      const missing = [];
-      if (!requirements.profileComplete) missing.push('Complete your profile');
-      if (!requirements.passportVerified) missing.push('Verify Galxe Passport');
+    // Profile/Passport are no longer hard requirements; unverified deployments
+    // are allowed but the resulting collection won't be marked as verified.
 
-      toast({
-        title: "Requirements Not Met",
-        description: `Please: ${missing.join(', ')}`,
-        variant: "destructive"
-      });
-      return;
-    }
 
     // Check if user is on a supported network (Gravity or Monad)
     const isOnSupportedChain = chain?.id === gravityChain.id || chain?.id === monadChain.id;
@@ -834,15 +824,16 @@ export function RealContractDeployment() {
           </div>
         }
 
-        {/* Galxe Passport Warning */}
+        {/* Galxe Passport Advisory (non-blocking) */}
         {!passportData?.verified &&
-        <div className="bg-red-50 p-4 rounded-lg">
+        <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5" />
               <div>
-                <h4 className="font-medium text-red-900">Galxe Passport Required</h4>
-                <p className="text-sm text-red-700 mt-1">
-                  You must verify your Galxe Passport before deploying collections. Go to Profile → Verification to verify your passport.
+                <h4 className="font-medium text-yellow-900">Galxe Passport Not Verified</h4>
+                <p className="text-sm text-yellow-800 mt-1">
+                  You can still deploy this collection, but it won't receive the verified badge on Lumio.
+                  Verify your Galxe Passport in Profile → Verification to unlock verified status, better discovery placement, and more buyer trust.
                 </p>
               </div>
             </div>
@@ -903,7 +894,7 @@ export function RealContractDeployment() {
 
           <Button
             onClick={deployContract}
-            disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
+            disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol}
             className="w-full"
             size="lg">
             
