@@ -96,7 +96,8 @@ function V2MintInterface({
   description,
   showProgressBar = false,
   mintStartDate,
-  mintEndDate
+  mintEndDate,
+  chainId,
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
   const [hasDiscordLinked, setHasDiscordLinked] = useState<boolean | null>(null);
@@ -136,7 +137,7 @@ function V2MintInterface({
     hash,
     receipt,
     error
-  } = useNFTCollection(collectionAddress);
+  } = useNFTCollection(collectionAddress, chainId);
 
   // LP Minting hooks
   const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
