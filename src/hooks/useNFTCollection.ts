@@ -111,6 +111,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
                   try {
                     const decoded = decodeEventLog({
                       abi: NFT_COLLECTION_ABI,
+                      chainId,
                       data: log.data,
                       topics: log.topics,
                     });
@@ -215,6 +216,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: mintPrice } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'mintPrice',
     query: { enabled }
   });
@@ -222,6 +224,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: maxSupply } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'maxSupply',
     query: { enabled }
   });
@@ -229,6 +232,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: tokenCounter } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'tokenCounter',
     query: { enabled }
   });
@@ -236,6 +240,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: mintEnabled } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'mintEnabled',
     query: { 
       enabled,
@@ -247,6 +252,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: whitelistEnabled } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'whitelistEnabled',
     query: { 
       enabled,
@@ -258,6 +264,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: isWhitelisted } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'whitelist',
     args: address ? [address as `0x${string}`] : undefined,
     query: { enabled: enabled && !!address }
@@ -266,6 +273,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: owner } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'owner',
     query: { enabled }
   });
@@ -274,6 +282,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   const { data: nftFeeData } = useReadContract({
     address: contractAddr,
     abi: NFT_COLLECTION_ABI,
+    chainId,
     functionName: 'factory',
     query: { enabled }
   });
@@ -329,6 +338,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
         writeContract({
           address: params.collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
+          chainId,
           functionName: 'mint',
           args: [BigInt(params.amount)],
           value: totalCost, // Full amount - owner can withdraw mintPrice later
@@ -344,6 +354,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
         writeContract({
           address: params.collectionAddress as `0x${string}`,
           abi: NFT_COLLECTION_ABI,
+          chainId,
           functionName: 'mint',
           args: [BigInt(params.amount)],
           value: totalCost, // Full amount: mint price + platform fee
@@ -384,6 +395,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
+        chainId,
         functionName: 'ownerMint',
         args: [params.to as `0x${string}`, BigInt(params.amount)],
       } as any);
@@ -411,6 +423,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
+        chainId,
         functionName: 'toggleMinting',
         args: [params.enabled],
       } as any);
@@ -433,6 +446,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
+        chainId,
         functionName: 'toggleWhitelist',
         args: [params.enabled],
       } as any);
@@ -455,6 +469,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
+        chainId,
         functionName: 'updateWhitelist',
         args: [params.account as `0x${string}`, params.allowed],
       } as any);
@@ -472,6 +487,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
+        chainId,
         functionName: 'setMintPrice',
         args: [parseEther(params.newPrice)],
       } as any);
@@ -490,6 +506,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
       writeContract({
         address: params.collectionAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
+        chainId,
         functionName: 'withdraw',
         args: [],  // NFT Collection withdraw() takes no args - sends to caller
       } as any);
