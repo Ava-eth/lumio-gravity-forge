@@ -112,7 +112,6 @@ export const useNFTCollection = (collectionAddress?: string, chainId?: number) =
                   try {
                     const decoded = decodeEventLog({
                       abi: NFT_COLLECTION_ABI,
-                      chainId,
                       data: log.data,
                       topics: log.topics,
                     });
