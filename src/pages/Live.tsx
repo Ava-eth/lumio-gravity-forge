@@ -588,7 +588,7 @@ const Live = () => {
                 )}
 
                 {/* Mint Interface */}
-                <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} />
+                <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={(selectedContract as any).chain_id} />
 
                 {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
                 {selectedContract.factory_version !== 'V3' && (
