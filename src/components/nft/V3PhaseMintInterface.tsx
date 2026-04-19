@@ -123,7 +123,7 @@ export function V3PhaseMintInterface({
     getAllPhases,
     getEligiblePhases,
     isOnAllowlist,
-  } = useNFTCollectionV3(collectionAddress);
+  } = useNFTCollectionV3(collectionAddress, collectionChainId);
 
   // Fetch all phases
   const { data: phases, isLoading: phasesLoading, refetch: refetchPhases } = useQuery({

@@ -27,6 +27,7 @@ import { useCollectionChain } from "@/hooks/useCollectionChain";
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
   collectionName: string;
+  chainId?: number;
   collectionSymbol: string;
   description?: string;
   showProgressBar?: boolean;
@@ -76,6 +77,7 @@ export function PublicCollectionMintInterface(props: PublicCollectionMintInterfa
         collectionAddress={props.collectionAddress}
         collectionName={props.collectionName}
         collectionSymbol={props.collectionSymbol}
+        chainId={props.chainId}
       />
     );
   }
