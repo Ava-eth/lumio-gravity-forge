@@ -61,7 +61,7 @@ export interface UserMintStatus {
  * - Track user mint status
  * - Execute mints on specific phases
  */
-export const useNFTCollectionV3 = (collectionAddress: string | null | undefined) => {
+export const useNFTCollectionV3 = (collectionAddress: string | null | undefined, chainId?: number) => {
   const { address } = useAccount();
   const { toast } = useToast();
   const publicClient = usePublicClient();
@@ -78,6 +78,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
   // Wait for transaction
   const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
     hash,
+    chainId,
   });
 
   // ============ SUCCESS HANDLER - Record activity, sync metadata ============
@@ -234,6 +235,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'mintingPaused',
+    chainId,
     query: { enabled: !!contractAddress },
   });
 
@@ -242,6 +244,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'globalMaxPerWallet',
+    chainId,
     query: { enabled: !!contractAddress },
   });
 
@@ -250,6 +253,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'tokenCounter',
+    chainId,
     query: { enabled: !!contractAddress },
   });
 
@@ -258,6 +262,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'maxSupply',
+    chainId,
     query: { enabled: !!contractAddress },
   });
 
@@ -266,6 +271,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'getPhaseCount',
+    chainId,
     query: { enabled: !!contractAddress },
   });
 
@@ -275,6 +281,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'mintedPerWallet' as any,
     args: address ? [address] : undefined,
+    chainId,
     query: { enabled: !!contractAddress && !!address },
   });
 
@@ -283,6 +290,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined)
     address: contractAddress,
     abi: NFT_COLLECTION_V3_ABI,
     functionName: 'owner' as any,
+    chainId,
     query: { enabled: !!contractAddress },
   });
 
