@@ -335,6 +335,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'createPhase',
         args: [
           phase.name,
@@ -386,6 +387,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'updatePhase',
         args: [
           BigInt(phaseId),
@@ -427,6 +429,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'setPhaseActive',
         args: [BigInt(phaseId), active],
       });
@@ -459,6 +462,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'updatePhaseAllowlist',
         args: [
           BigInt(phaseId),
@@ -496,6 +500,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'bulkUpdatePhaseAllowlist',
         args: [
           BigInt(phaseId),
@@ -547,6 +552,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'batchUpdatePhaseAllowlist',
         args: [
           BigInt(phaseId),
@@ -583,6 +589,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'setMintingPaused',
         args: [paused],
       });
@@ -615,6 +622,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'setGlobalMaxPerWallet',
         args: [BigInt(max)],
       });
@@ -673,6 +681,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'mintPhase',
         args: [BigInt(phaseId), BigInt(amount)],
         value: totalValue,
@@ -744,6 +753,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'mint',
         args: [BigInt(amount)],
         value: totalValue,
@@ -779,6 +789,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'ownerMint',
         args: [to as `0x${string}`, BigInt(amount)],
       });
@@ -819,6 +830,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'bulkAirdrop',
         args: [
           recipients as `0x${string}`[],
@@ -855,6 +867,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'burn',
         args: [BigInt(tokenId)],
       });
@@ -887,6 +900,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'bulkBurn',
         args: [tokenIds.map(id => BigInt(id))],
       });
@@ -919,6 +933,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'withdraw',
         args: [],
       });
@@ -951,6 +966,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'setBaseURI',
         args: [newURI],
       });
@@ -983,6 +999,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
       writeContract({
         address: contractAddress,
         abi: NFT_COLLECTION_V3_ABI,
+        chainId,
         functionName: 'setRoyaltyInfo',
         args: [receiver as `0x${string}`, BigInt(feeBps)],
       });
