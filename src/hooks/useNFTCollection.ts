@@ -24,7 +24,7 @@ export interface AdminUpdateParams {
   collectionAddress: string;
 }
 
-export const useNFTCollection = (collectionAddress?: string) => {
+export const useNFTCollection = (collectionAddress?: string, chainId?: number) => {
   const { address } = useAccount();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -36,6 +36,7 @@ export const useNFTCollection = (collectionAddress?: string) => {
   // Wait for transaction
   const { isLoading: isConfirming, isSuccess, data: receipt } = useWaitForTransactionReceipt({
     hash,
+    chainId,
   });
 
   const contractAddr = collectionAddress as `0x${string}`;
