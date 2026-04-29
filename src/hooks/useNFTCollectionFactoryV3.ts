@@ -71,7 +71,7 @@ export const useNFTCollectionFactoryV3 = () => {
 
   // Calculate total fee from contract or use default
   // V3: 50 deployment + 500 collection = 550 total (nftFee is per-mint, not for deployment)
-  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
+  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData != null && collectionFeeData != null) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
     : parseEther('550'); // Fallback
 
@@ -341,9 +341,9 @@ export const useNFTCollectionFactoryV3 = () => {
     version: 'V3' as const,
     
     // Deployment fees in G tokens (formatted for display)
-    deploymentFee: deploymentFeeData ? formatEther(deploymentFeeData as bigint) : "50",
-    collectionFee: collectionFeeData ? formatEther(collectionFeeData as bigint) : "500",
-    nftFee: nftFeeData ? formatEther(nftFeeData as bigint) : "50",
+    deploymentFee: deploymentFeeData != null ? formatEther(deploymentFeeData as bigint) : "50",
+    collectionFee: collectionFeeData != null ? formatEther(collectionFeeData as bigint) : "500",
+    nftFee: nftFeeData != null ? formatEther(nftFeeData as bigint) : "50",
     totalFee: formatEther(TOTAL_DEPLOYMENT_FEE),
     
     // Collections data

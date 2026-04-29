@@ -61,7 +61,8 @@ export function CreationTypeSelector() {
     createCollection: createCollectionV2,
     isLoading: isCreatingV2,
     isSuccess: createSuccessV2,
-    hash: createHashV2
+    hash: createHashV2,
+    totalFee: totalFeeV2
   } = useNFTCollectionFactory();
 
   // V3 Factory Hook (multi-phase)
@@ -70,7 +71,8 @@ export function CreationTypeSelector() {
     isLoading: isCreatingV3,
     isSuccess: createSuccessV3,
     hash: createHashV3,
-    deployedContractAddress: deployedAddressV3
+    deployedContractAddress: deployedAddressV3,
+    totalFee: totalFeeV3
   } = useNFTCollectionFactoryV3();
 
   // Determine which factory's state to use
@@ -185,7 +187,7 @@ export function CreationTypeSelector() {
               <li>• Multiple mint phases (OG, WL, Public)</li>
               <li>• Different prices per phase</li>
               <li>• Phase-specific allowlists</li>
-              <li className="text-xs opacity-70">Deployment: 550 MON</li>
+              <li className="text-xs opacity-70">Deployment: {totalFeeV3} MON</li>
             </ul>
           </CardContent>
         </Card>
@@ -213,7 +215,7 @@ export function CreationTypeSelector() {
               <li>• Fixed mint price</li>
               <li>• Simple whitelist toggle</li>
               <li>• Traditional minting</li>
-              <li className="text-xs opacity-70">Deployment: 500G</li>
+              <li className="text-xs opacity-70">Deployment: {totalFeeV2} {currencySymbol}</li>
             </ul>
           </CardContent>
         </Card>
@@ -244,7 +246,7 @@ export function CreationTypeSelector() {
               <li>• Multiple mint phases (OG, WL, Public)</li>
               <li>• Different prices per phase</li>
               <li>• Phase-specific allowlists</li>
-              <li className="text-xs opacity-70">Deployment: 550G</li>
+              <li className="text-xs opacity-70">Deployment: {totalFeeV3} {currencySymbol}</li>
             </ul>
           </CardContent>
         </Card>

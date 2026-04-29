@@ -54,7 +54,7 @@ export const useNFTCollectionFactory = () => {
   });
 
   // Calculate total fee from contract or use default
-  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData && collectionFeeData) 
+  const TOTAL_DEPLOYMENT_FEE = (deploymentFeeData != null && collectionFeeData != null) 
     ? (deploymentFeeData as bigint) + (collectionFeeData as bigint)
     : parseEther('1500'); // Fallback
 
@@ -292,8 +292,8 @@ export const useNFTCollectionFactory = () => {
 
   return {
     // Deployment fee (formatted for display)
-    deploymentFee: deploymentFeeData ? formatEther(deploymentFeeData as bigint) : "1000",
-    collectionFee: collectionFeeData ? formatEther(collectionFeeData as bigint) : "500",
+    deploymentFee: deploymentFeeData != null ? formatEther(deploymentFeeData as bigint) : "1000",
+    collectionFee: collectionFeeData != null ? formatEther(collectionFeeData as bigint) : "500",
     totalFee: formatEther(TOTAL_DEPLOYMENT_FEE),
     feeCurrency: factoryConfig.nativeCurrency,
     deployedCollections: deployedCollections as string[] || [],

@@ -83,8 +83,9 @@ import { useNFTCollectionFactory } from "@/hooks/useNFTCollectionFactory";
 import VerificationPanel from "@/components/profile/VerificationPanel";
 import { AuctionInterface } from "@/components/profile/AuctionInterface";
 import { SyncMetadataButton } from "@/components/contract/SyncMetadataButton";
-import { usePublicClient } from "wagmi";
+import { usePublicClient, useAccount } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { monadChain } from "@/config/chains";
 import { useActivityRecorder } from "@/hooks/useActivityRecorder";
 import { useHistoricalActivities } from "@/hooks/useHistoricalActivities";
 import { UserERC20Manager } from "@/components/contract/UserERC20Manager";
@@ -216,7 +217,7 @@ function UserActivityList({ userAddress }: { userAddress: string }) {
           {activity.price && (
             <div className="text-right">
               <p className="text-sm font-medium text-white">{formatGAmount(activity.price)}</p>
-              <p className="text-xs text-white/60">G</p>
+              <p className="text-xs text-white/60">{activity.currency || 'G'}</p>
             </div>
           )}
         </div>
@@ -226,6 +227,7 @@ function UserActivityList({ userAddress }: { userAddress: string }) {
 }
 
 export default function Profile() {
+  const { chain } = useAccount();
   const { address, view: viewParam } = useParams();
   const [searchParams] = useSearchParams();
   const location = useLocation();
@@ -1631,7 +1633,8 @@ export default function Profile() {
                         try {
                           let syncedCount = 0;
                           const { ethers } = await import('ethers');
-                          const provider = new ethers.JsonRpcProvider('https://rpc.gravity.xyz');
+                          const rpcUrl = chain?.id === monadChain.id ? 'https://testnet-rpc.monad.xyz/' : 'https://rpc.gravity.xyz';
+                            const provider = new ethers.JsonRpcProvider(rpcUrl);
                           const OWNABLE_ABI = ['function owner() view returns (address)'];
                           const ERC721_ABI = [
                             'function name() view returns (string)',
@@ -1675,8 +1678,7 @@ export default function Profile() {
                                   contract_symbol: symbol,
                                   max_supply: Number(maxSupply),
                                   mint_price: Number(ethers.formatEther(mintPrice)),
-                                  royalty_fee: 500
-                                });
+                                  royalty_fee: 500, factory_version: chain?.id === monadChain.id ? 'v3' : 'v2' });
                               if (!insertError) {
                                 syncedCount++;
                               }
