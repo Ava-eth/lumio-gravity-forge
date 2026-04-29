@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
-import { usePublicClient } from "wagmi";
+import { usePublicClient, useAccount } from "wagmi";
 import { parseAbiItem } from "viem";
-import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { getOpenMarketConfigForChain } from "@/config/contracts";
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -36,6 +36,8 @@ export function useOpenMarketAllItems() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const publicClient = usePublicClient();
+  const { chain } = useAccount();
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
 
   useEffect(() => {
     if (!publicClient) return;
@@ -57,19 +59,19 @@ export function useOpenMarketAllItems() {
         // Fetch all events
         const [listedEvents, boughtEvents, canceledEvents] = await Promise.all([
           publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+            address: activeOpenMarket.address as `0x${string}`,
             event: LISTED_EVENT,
             fromBlock,
             toBlock: currentBlock,
           }),
           publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+            address: activeOpenMarket.address as `0x${string}`,
             event: BOUGHT_EVENT,
             fromBlock,
             toBlock: currentBlock,
           }),
           publicClient.getLogs({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
+            address: activeOpenMarket.address as `0x${string}`,
             event: CANCELED_EVENT,
             fromBlock,
             toBlock: currentBlock,
@@ -90,8 +92,8 @@ export function useOpenMarketAllItems() {
 
         // Get nextListId to know range
         const nextListId = await publicClient.readContract({
-          address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-          abi: OPEN_MARKET_CONFIG.abi,
+          address: activeOpenMarket.address as `0x${string}`,
+          abi: activeOpenMarket.abi,
           functionName: "nextListId",
         } as any);
         
@@ -104,8 +106,8 @@ export function useOpenMarketAllItems() {
         for (let i = 0; i < Number(nextListId); i++) {
           try {
             const listing = await publicClient.readContract({
-              address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-              abi: OPEN_MARKET_CONFIG.abi,
+              address: activeOpenMarket.address as `0x${string}`,
+              abi: activeOpenMarket.abi,
               functionName: "listings",
               args: [BigInt(i)],
             } as any);

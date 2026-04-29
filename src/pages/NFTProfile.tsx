@@ -30,8 +30,11 @@ import { useNFTLike } from "@/hooks/useNFTLike";
 import { useNFTView } from "@/hooks/useNFTView";
 import { useNFTLastSale } from "@/hooks/useNFTLastSale";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, OPEN_MARKET_CONFIG, MONAD_CONTRACTS, getOpenMarketConfigForChain } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
+import { monadChain } from "@/config/chains";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
+import monadLogo from "@/assets/monad-logo.png";
 import { MakeOfferDialog } from "@/components/marketplace/MakeOfferDialog";
 import { NFTOffersDisplay } from "@/components/marketplace/NFTOffersDisplay";
 import { OpenMarketNFTOffersDisplay } from "@/components/marketplace/OpenMarketNFTOffersDisplay";
@@ -95,8 +98,13 @@ export default function NFTProfile() {
   const { collectionAddress, tokenId } = useParams<{ collectionAddress: string; tokenId: string }>();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const publicClient = usePublicClient({ chainId: gravityChain.id });
   const { isConnected, address } = useWallet();
+  
+  // Detect collection chain (Monad vs Gravity)
+  const { chainId: collectionChainId, isMonad, currencySymbol, chain: collectionChain, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
+  const chainLogo = isMonad ? monadLogo : gravityLogo;
+  
+  const publicClient = usePublicClient({ chainId: collectionChainId });
   
   // Pre-compute safe tokenId BigInt for use in hooks
   const tokenIdBigInt = safeBigInt(tokenId);
@@ -115,13 +123,15 @@ export default function NFTProfile() {
   const { buyNFT, isPending: lumioIsPending, listNFT, createAuction } = lumioMarketplace;
   const isPending = isLumioCollection ? lumioIsPending : openMarketplace.isPending;
   
+  const activeOpenMarket = getOpenMarketConfigForChain(collectionChainId);
+  
   // Check verification status for external collections
   const { data: isVerifiedOnChain } = useReadContract({
-    address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-    abi: OPEN_MARKET_CONFIG.abi,
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
     functionName: 'verifiedCollections',
     args: [collectionAddress as `0x${string}`],
-    chainId: gravityChain.id,
+    chainId: collectionChainId,
     query: {
       enabled: !isLumioCollection && !!collectionAddress,
     }
@@ -141,8 +151,8 @@ export default function NFTProfile() {
       
       // Get nextListId to know the range
       const nextListId = await publicClient.readContract({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
         functionName: 'nextListId',
       } as any) as bigint;
       
@@ -150,8 +160,8 @@ export default function NFTProfile() {
       for (let i = Number(nextListId) - 1; i >= 0; i--) {
         try {
           const listing = await publicClient.readContract({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-            abi: OPEN_MARKET_CONFIG.abi,
+            address: activeOpenMarket.address as `0x${string}`,
+            abi: activeOpenMarket.abi,
             functionName: 'listings',
             args: [BigInt(i)],
           } as any) as any;
@@ -565,11 +575,11 @@ export default function NFTProfile() {
         abi: ERC721_APPROVE_ABI,
         functionName: "approve",
         args: [
-          (isLumioCollection ? MARKETPLACE_CONTRACT_ADDRESS : OPEN_MARKET_CONFIG.address) as `0x${string}`, 
+          (isLumioCollection ? MARKETPLACE_CONTRACT_ADDRESS : activeOpenMarket.address) as `0x${string}`, 
           tokenIdBigInt
         ],
         account: address as `0x${string}`,
-        chain: gravityChain,
+        chain: collectionChain as any,
       });
 
       await new Promise(resolve => setTimeout(resolve, 3000));
@@ -855,8 +865,8 @@ export default function NFTProfile() {
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <Badge variant="outline" className="font-mono">ERC721</Badge>
               <Badge variant="outline" className="flex items-center gap-1">
-                <img src={gravityLogo} alt="Gravity" className="w-3 h-3 rounded-full" />
-                GRAVITY
+                <img src={chainLogo} alt={chainName} className="w-3 h-3 rounded-full" />
+                {chainName.toUpperCase()}
               </Badge>
               <Badge variant="outline" className="font-mono">TOKEN #{tokenId}</Badge>
             </div>
@@ -869,7 +879,7 @@ export default function NFTProfile() {
                   {topOfferPrice !== null && topOfferPrice > 0 ? (
                     <>
                       <span className="text-foreground">{topOfferPrice.toFixed(2)}</span>
-                      <span className="text-muted-foreground text-sm ml-1">G</span>
+                      <span className="text-muted-foreground text-sm ml-1">{currencySymbol}</span>
                     </>
                   ) : "—"}
                 </p>
@@ -880,7 +890,7 @@ export default function NFTProfile() {
                   {floorPrice !== null && floorPrice > 0 ? (
                     <>
                       <span className="text-foreground">{formatGAmount(floorPrice, { showG: false })}</span>
-                      <span className="text-muted-foreground text-sm ml-1">G</span>
+                      <span className="text-muted-foreground text-sm ml-1">{currencySymbol}</span>
                     </>
                   ) : "—"}
                 </p>
@@ -912,7 +922,7 @@ export default function NFTProfile() {
                 </p>
                 <div className="flex items-baseline gap-2">
                   <span className="text-4xl font-bold">{formatGAmount(price, { showG: false })}</span>
-                  <span className="text-xl text-muted-foreground">G</span>
+                  <span className="text-xl text-muted-foreground">{currencySymbol}</span>
                   <span className="text-sm text-muted-foreground">
                     ({formatGWithUSD(Number(price), gTokenUsdPrice).usd})
                   </span>
@@ -1341,7 +1351,7 @@ export default function NFTProfile() {
                   // Step 1: Approve the NFT for the appropriate marketplace
                   const marketplaceAddress = isLumioCollection 
                     ? MARKETPLACE_CONTRACT_ADDRESS 
-                    : OPEN_MARKET_CONFIG.address;
+                    : activeOpenMarket.address;
                     
                   toast({
                     title: "Step 1/2: Approving NFT",
@@ -1354,7 +1364,7 @@ export default function NFTProfile() {
                     functionName: "approve",
                     args: [marketplaceAddress as `0x${string}`, BigInt(tokenId)],
                     account: address as `0x${string}`,
-                    chain: gravityChain,
+                    chain: collectionChain as any,
                   });
                   
                   // Wait for approval to be confirmed
@@ -1376,7 +1386,7 @@ export default function NFTProfile() {
                   
                   toast({
                     title: "🎉 NFT Sold!",
-                    description: `Successfully sold for ${Number(formatEther(offerPrice)).toFixed(4)} G`,
+                    description: `Successfully sold for ${Number(formatEther(offerPrice)).toFixed(4)} ${currencySymbol}`,
                   });
                   setIsInstantSellOpen(false);
                   // Refresh page after sale

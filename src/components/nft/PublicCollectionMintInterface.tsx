@@ -22,10 +22,12 @@ import { isPast, isFuture } from "date-fns";
 import { awardLP } from "@/services/lpPurchaseApi";
 import { v4 as uuidv4 } from "uuid";
 import { V3PhaseMintInterface } from "./V3PhaseMintInterface";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 
 interface PublicCollectionMintInterfaceProps {
   collectionAddress: string;
   collectionName: string;
+  chainId?: number;
   collectionSymbol: string;
   description?: string;
   showProgressBar?: boolean;
@@ -75,6 +77,7 @@ export function PublicCollectionMintInterface(props: PublicCollectionMintInterfa
         collectionAddress={props.collectionAddress}
         collectionName={props.collectionName}
         collectionSymbol={props.collectionSymbol}
+        chainId={props.chainId}
       />
     );
   }
@@ -93,13 +96,15 @@ function V2MintInterface({
   description,
   showProgressBar = false,
   mintStartDate,
-  mintEndDate
+  mintEndDate,
+  chainId,
 }: PublicCollectionMintInterfaceProps) {
   const [quantity, setQuantity] = useState(1);
   const [hasDiscordLinked, setHasDiscordLinked] = useState<boolean | null>(null);
   const { address, isConnected } = useWallet();
   const { toast } = useToast();
   const { recordActivity } = useActivity();
+  const { getTxUrl } = useCollectionChain(collectionAddress);
   
   // Special handling for LUMIO OG Badge collection
   const isOGBadge = collectionAddress.toLowerCase() === '0xe869068f5ebf5796a98a22007f1a0786e015734c';
@@ -132,7 +137,7 @@ function V2MintInterface({
     hash,
     receipt,
     error
-  } = useNFTCollection(collectionAddress);
+  } = useNFTCollection(collectionAddress, chainId);
 
   // LP Minting hooks
   const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
@@ -826,7 +831,7 @@ function V2MintInterface({
               <span className="font-semibold">Successfully minted {quantity} NFT{quantity > 1 ? 's' : ''}!</span>
             </div>
             <a
-              href={`https://explorer.gravity.xyz/tx/${hash}`}
+              href={getTxUrl(hash)}
               target="_blank"
               rel="noopener noreferrer"
               className="text-green-500/80 hover:text-green-500 text-sm flex items-center gap-1"

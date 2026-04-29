@@ -1,4 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
+import { getChainIdFromFactoryAddress } from "@/config/contracts";
+import { monadChain } from "@/config/chains";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -301,14 +303,14 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                       })()}
                     </span>
                     <span className="font-medium">
-                      {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} G
+                      {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} {getChainIdFromFactoryAddress((project as any).factory_address) === monadChain.id ? 'MON' : 'G'}
                     </span>
                   </div>
                   <div className="relative">
                     <Progress value={project.progress_percent || 0} className="h-2" />
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Soft Cap: {project.soft_cap.toLocaleString()} G</span>
+                    <span>Soft Cap: {project.soft_cap.toLocaleString()} {getChainIdFromFactoryAddress((project as any).factory_address) === monadChain.id ? 'MON' : 'G'}</span>
                     <span className="font-medium text-foreground">
                       {(project.progress_percent || 0).toFixed(1)}%
                     </span>
@@ -402,6 +404,13 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                   <Button asChild variant="secondary" className="flex-1">
                     <Link to={`/launchpad/project/${project.id}`}>
                       View Project
+                    </Link>
+                  </Button>
+                )}
+                {(project.status === "failed" || project.status === "refunding" || project.status === "cancelled") && (
+                  <Button asChild variant="outline" className="flex-1">
+                    <Link to={`/launchpad/project/${project.id}`}>
+                      {project.status === "failed" || project.status === "refunding" ? "Claim Refund" : "View Project"}
                     </Link>
                   </Button>
                 )}

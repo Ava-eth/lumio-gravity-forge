@@ -45,7 +45,7 @@ export const useWallet = () => {
 
 export const useWalletConnection = () => {
   const { address, isConnected: wagmiConnected, chain } = useAccount();
-  const { connect, connectors, error: connectError } = useConnect();
+  const { connectAsync, connectors, error: connectError } = useConnect();
   const { disconnect } = useDisconnect();
   const { switchChain } = useSwitchChain();
   const [user, setUser] = useState<any>(null);
@@ -192,7 +192,7 @@ export const useWalletConnection = () => {
         ? connectors.find(c => c.id === connectorId) || connectors[0]
         : connectors[0];
       if (connector) {
-        await connect({ connector });
+        await connectAsync({ connector });
       }
     } catch (error) {
       console.error('Error connecting wallet:', error);

@@ -14,7 +14,7 @@ import { Zap, Eye, Wallet, AlertCircle, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { formatGAmount, useGTokenPrice } from '@/hooks/useGTokenPrice';
 import { MARKETPLACE_CONTRACT_ADDRESS, OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { gravityChain, monadChain } from '@/config/chains';
 import { resolveUrl } from '@/lib/ipfs-resolver';
 
 interface UserNFT {
@@ -29,6 +29,7 @@ interface InstantSellCardProps {
   userNFTs?: UserNFT[];
   onViewAllOffers?: () => void;
   className?: string;
+  chainId?: number;
 }
 
 // ABI for checking approval and approving
@@ -74,7 +75,8 @@ export function InstantSellCard({
   isLumioCollection,
   userNFTs = [], 
   onViewAllOffers,
-  className 
+  className,
+  chainId,
 }: InstantSellCardProps) {
   const { address, isConnected } = useAccount();
   const { toast } = useToast();
@@ -138,7 +140,8 @@ export function InstantSellCard({
     setIsSelling(true);
     try {
       // Step 0: Verify real-time ownership on-chain before proceeding
-      const publicClient = getPublicClient(config, { chainId: gravityChain.id });
+      const nftChainId = chainId || gravityChain.id;
+      const publicClient = getPublicClient(config, { chainId: nftChainId });
       if (publicClient) {
         const actualOwner = await publicClient.readContract({
           address: collectionAddress as `0x${string}`,

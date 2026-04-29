@@ -1,6 +1,6 @@
 import { useReadContract, useAccount } from 'wagmi';
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, getMarketplaceConfigForChain, MONAD_CONTRACTS } from '@/config/contracts';
+import { gravityChain, monadChain } from '@/config/chains';
 import { useMarketplace } from './useMarketplace';
 
 export interface CollectionOffer {
@@ -33,28 +33,31 @@ interface RawCollectionOffer {
   active: boolean;
 }
 
-export function useCollectionOffers(collectionAddress: string | undefined): CollectionOffersData {
+export function useCollectionOffers(collectionAddress: string | undefined, chainId?: number): CollectionOffersData {
   const { address } = useAccount();
   const { makeCollectionOffer, acceptCollectionOffer, cancelCollectionOffer } = useMarketplace();
 
+  // Determine the correct marketplace contract and chain
+  const resolvedChainId = chainId || gravityChain.id;
+  const isMonad = resolvedChainId === monadChain.id;
+  const marketplaceAddress = isMonad ? MONAD_CONTRACTS.MARKETPLACE : MARKETPLACE_CONTRACT_ADDRESS;
+
   // Read collection offers from contract
   const { data: rawOffers, isLoading, refetch } = useReadContract({
-    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
+    address: marketplaceAddress as `0x${string}`,
     abi: MARKETPLACE_ABI,
     functionName: 'getCollectionOffers',
     args: [collectionAddress as `0x${string}`],
-    chainId: gravityChain.id,
+    chainId: resolvedChainId,
     query: {
       enabled: !!collectionAddress,
-      staleTime: Infinity, // User reloads for fresh data
+      staleTime: Infinity,
     },
   });
 
   // Process offers - filter active ones and add index
-  // Note: Contract stores total offerPrice, we calculate pricePerItem
   const offers: CollectionOffer[] = (rawOffers as readonly RawCollectionOffer[] || [])
     .map((offer, index) => {
-      // Calculate price per item from total offer price
       const qty = Number(offer.quantity) || 1;
       const pricePerItem = offer.offerPrice / BigInt(qty);
       
@@ -62,7 +65,7 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
         offerer: offer.offeror,
         pricePerItem,
         quantity: offer.quantity,
-        remainingQuantity: offer.quantity, // Contract uses quantity for both
+        remainingQuantity: offer.quantity,
         expiryTime: offer.expiryTime,
         active: offer.active,
         index,
@@ -73,12 +76,10 @@ export function useCollectionOffers(collectionAddress: string | undefined): Coll
       Number(offer.expiryTime) * 1000 > Date.now() && 
       Number(offer.remainingQuantity) > 0
     )
-    .sort((a, b) => Number(b.pricePerItem - a.pricePerItem)); // Sort by price descending
+    .sort((a, b) => Number(b.pricePerItem - a.pricePerItem));
 
-  // Best offer is the highest priced active offer
   const bestOffer = offers.length > 0 ? offers[0] : null;
 
-  // Wrapper functions
   const makeOffer = async (quantity: bigint, pricePerItem: bigint, durationSeconds: bigint) => {
     if (!collectionAddress) throw new Error('Collection address required');
     await makeCollectionOffer(collectionAddress, quantity, pricePerItem, durationSeconds);

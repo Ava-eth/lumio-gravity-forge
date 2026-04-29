@@ -5,9 +5,13 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ExternalLink, CheckCircle, XCircle, Clock, Pause } from "lucide-react";
 import { formatEther } from "viem";
+import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 
 export function AllMarketItemsSection() {
   const { items, loading, error } = useOpenMarketAllItems();
+  const { chain } = useAccount();
+  const explorerBase = chain?.id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
 
   if (loading) {
     return (
@@ -119,7 +123,7 @@ export function AllMarketItemsSection() {
                 </TableCell>
                 <TableCell>
                   <a
-                    href={`https://explorer.gravity.xyz/address/${item.seller}`}
+                    href={`${explorerBase}/address/${item.seller}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="font-mono text-xs hover:text-lumio-primary flex items-center gap-1"
@@ -135,7 +139,7 @@ export function AllMarketItemsSection() {
                 </TableCell>
                 <TableCell>
                   <a
-                    href={`https://explorer.gravity.xyz/tx/${item.transactionHash || ""}`}
+                    href={`${explorerBase}/tx/${item.transactionHash || ""}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="hover:text-lumio-primary"

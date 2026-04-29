@@ -10,9 +10,18 @@ export type LaunchStatus = "pending" | "upcoming" | "live" | "ended" | "cancelle
 /**
  * Normalize project status: pending with future start_time = upcoming, pending with past start_time = live
  */
-function normalizeProjectStatus(project: { status: string; start_time: string | null }): string {
+function normalizeProjectStatus(project: { status: string; start_time: string | null; end_time?: string | null; raised_amount?: number; soft_cap?: number }): string {
   if (project.status === 'pending') {
-    if (project.start_time && new Date(project.start_time).getTime() > Date.now()) {
+    const now = Date.now();
+    // If end_time has passed, determine if it failed or ended
+    if (project.end_time && new Date(project.end_time).getTime() < now) {
+      // If raised amount didn't meet soft cap, it failed
+      if (project.soft_cap && project.raised_amount != null && project.raised_amount < project.soft_cap) {
+        return 'failed';
+      }
+      return 'ended';
+    }
+    if (project.start_time && new Date(project.start_time).getTime() > now) {
       return 'upcoming';
     }
     return 'live';
@@ -60,6 +69,7 @@ export interface LaunchpadProject {
   reputation_score: number;
   is_verified: boolean;
   is_featured: boolean;
+  factory_address: string | null;
   created_at: string;
   updated_at: string;
   // Computed fields

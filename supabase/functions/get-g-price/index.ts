@@ -1,19 +1,23 @@
-// Supabase Edge Function: Get G Token Price
-// Caches G token USD price from CoinGecko, refreshes every 5 minutes
+// Supabase Edge Function: Get Token Price (G or MON)
+// Caches token USD price from CoinGecko, refreshes every hour
 // Falls back to last known price if API fails
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const COINGECKO_API = 'https://api.coingecko.com/api/v3';
-const G_TOKEN_ID = 'g-token';
-const CACHE_DURATION_MS = 60 * 60 * 1000; // 1 hour - reduces API calls and egress costs
+const CACHE_DURATION_MS = 60 * 60 * 1000; // 1 hour
+
+// Token registry
+const TOKEN_REGISTRY: Record<string, { coingeckoId: string; cacheKey: string; fallbackPrice: number }> = {
+  g: { coingeckoId: 'g-token', cacheKey: 'g_token_price', fallbackPrice: 0.85 },
+  mon: { coingeckoId: 'monad', cacheKey: 'mon_token_price', fallbackPrice: 0.034 },
+};
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Initialize Supabase client
 const supabaseClient = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
   Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
@@ -25,11 +29,10 @@ interface PriceCache {
   updated_at: string;
 }
 
-// Fetch price from CoinGecko
-async function fetchFromCoinGecko(): Promise<{ price: number; change24h: number | null } | null> {
+async function fetchFromCoinGecko(coingeckoId: string): Promise<{ price: number; change24h: number | null } | null> {
   try {
     const response = await fetch(
-      `${COINGECKO_API}/simple/price?ids=${G_TOKEN_ID}&vs_currencies=usd&include_24hr_change=true`,
+      `${COINGECKO_API}/simple/price?ids=${coingeckoId}&vs_currencies=usd&include_24hr_change=true`,
       {
         headers: { 'Accept': 'application/json' },
         signal: AbortSignal.timeout(8000),
@@ -43,10 +46,10 @@ async function fetchFromCoinGecko(): Promise<{ price: number; change24h: number 
 
     const data = await response.json();
     
-    if (data[G_TOKEN_ID]) {
+    if (data[coingeckoId]) {
       return {
-        price: data[G_TOKEN_ID].usd || 0,
-        change24h: data[G_TOKEN_ID].usd_24h_change || null,
+        price: data[coingeckoId].usd || 0,
+        change24h: data[coingeckoId].usd_24h_change || null,
       };
     }
 
@@ -57,17 +60,14 @@ async function fetchFromCoinGecko(): Promise<{ price: number; change24h: number 
   }
 }
 
-// Get cached price from database
-async function getCachedPrice(): Promise<PriceCache | null> {
+async function getCachedPrice(cacheKey: string): Promise<PriceCache | null> {
   const { data, error } = await supabaseClient
     .from('app_settings')
     .select('value')
-    .eq('key', 'g_token_price')
+    .eq('key', cacheKey)
     .single();
 
-  if (error || !data) {
-    return null;
-  }
+  if (error || !data) return null;
 
   try {
     return JSON.parse(data.value) as PriceCache;
@@ -76,8 +76,7 @@ async function getCachedPrice(): Promise<PriceCache | null> {
   }
 }
 
-// Save price to database cache
-async function savePriceToCache(price: number, change24h: number | null): Promise<void> {
+async function savePriceToCache(cacheKey: string, price: number, change24h: number | null): Promise<void> {
   const cacheData: PriceCache = {
     usd_price: price,
     change_24h: change24h,
@@ -87,7 +86,7 @@ async function savePriceToCache(price: number, change24h: number | null): Promis
   await supabaseClient
     .from('app_settings')
     .upsert({
-      key: 'g_token_price',
+      key: cacheKey,
       value: JSON.stringify(cacheData),
       updated_at: new Date().toISOString(),
     }, {
@@ -95,25 +94,34 @@ async function savePriceToCache(price: number, change24h: number | null): Promis
     });
 }
 
-// Check if cache is still valid (within 5 minutes)
 function isCacheValid(cache: PriceCache): boolean {
   const cacheTime = new Date(cache.updated_at).getTime();
-  const now = Date.now();
-  return (now - cacheTime) < CACHE_DURATION_MS;
+  return (Date.now() - cacheTime) < CACHE_DURATION_MS;
 }
 
 Deno.serve(async (req) => {
-  // Handle CORS preflight
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    // Check database cache first
-    const cachedPrice = await getCachedPrice();
+    // Parse token param from query string or body
+    const url = new URL(req.url);
+    let tokenKey = url.searchParams.get('token')?.toLowerCase() || 'g';
+    
+    // Also check body for POST requests
+    if (req.method === 'POST') {
+      try {
+        const body = await req.clone().json();
+        if (body?.token) tokenKey = body.token.toLowerCase();
+      } catch {}
+    }
+
+    const tokenConfig = TOKEN_REGISTRY[tokenKey] || TOKEN_REGISTRY['g'];
+
+    const cachedPrice = await getCachedPrice(tokenConfig.cacheKey);
 
     if (cachedPrice && isCacheValid(cachedPrice)) {
-      // Return cached price
       return new Response(
         JSON.stringify({
           success: true,
@@ -122,18 +130,14 @@ Deno.serve(async (req) => {
           updatedAt: cachedPrice.updated_at,
           source: 'cache',
         }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Cache expired or doesn't exist - fetch fresh price
-    const freshPrice = await fetchFromCoinGecko();
+    const freshPrice = await fetchFromCoinGecko(tokenConfig.coingeckoId);
 
     if (freshPrice && freshPrice.price > 0) {
-      // Save to cache
-      await savePriceToCache(freshPrice.price, freshPrice.change24h);
+      await savePriceToCache(tokenConfig.cacheKey, freshPrice.price, freshPrice.change24h);
 
       return new Response(
         JSON.stringify({
@@ -143,13 +147,10 @@ Deno.serve(async (req) => {
           updatedAt: new Date().toISOString(),
           source: 'api',
         }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // API failed - use cached price if available (even if expired)
     if (cachedPrice) {
       return new Response(
         JSON.stringify({
@@ -159,13 +160,10 @@ Deno.serve(async (req) => {
           updatedAt: cachedPrice.updated_at,
           source: 'stale-cache',
         }),
-        {
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // No cache available, API failed - return 0 (frontend will handle display)
     return new Response(
       JSON.stringify({
         success: false,
@@ -174,14 +172,11 @@ Deno.serve(async (req) => {
         updatedAt: new Date().toISOString(),
         source: 'no-data',
       }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (err: any) {
     console.error('Price fetch error:', err);
 
-    // On error, return 0 - frontend will handle gracefully
     return new Response(
       JSON.stringify({
         success: false,
@@ -191,9 +186,7 @@ Deno.serve(async (req) => {
         source: 'error',
         error: err.message,
       }),
-      {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      }
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
 });

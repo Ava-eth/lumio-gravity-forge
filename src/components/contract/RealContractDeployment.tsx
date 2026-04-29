@@ -151,19 +151,9 @@ export function RealContractDeployment() {
       return;
     }
 
-    // Check deployment requirements (profile + passport)
-    if (!canDeploy) {
-      const missing = [];
-      if (!requirements.profileComplete) missing.push('Complete your profile');
-      if (!requirements.passportVerified) missing.push('Verify Galxe Passport');
+    // Profile/Passport are no longer hard requirements; unverified deployments
+    // are allowed but the resulting collection won't be marked as verified.
 
-      toast({
-        title: "Requirements Not Met",
-        description: `Please: ${missing.join(', ')}`,
-        variant: "destructive"
-      });
-      return;
-    }
 
     // Check if user is on a supported network (Gravity or Monad)
     const isOnSupportedChain = chain?.id === gravityChain.id || chain?.id === monadChain.id;
@@ -211,9 +201,10 @@ export function RealContractDeployment() {
       });
 
       // Show deployment confirmation toast with actual fees
+      const cs = chain?.id === monadChain.id ? 'MON' : 'G';
       toast({
         title: `⚙️ ${factoryVersion} Contract Deployment Started`,
-        description: `Deploying "${contractData.name}" - Fee: ${currentTotalFee}G (${currentDeploymentFee}G + ${currentCollectionFee}G). Confirm in your wallet.`
+        description: `Deploying "${contractData.name}" - Fee: ${currentTotalFee}${cs} (${currentDeploymentFee}${cs} + ${currentCollectionFee}${cs}). Confirm in your wallet.`
       });
 
       console.log('Deploying collection with params:', {
@@ -426,7 +417,7 @@ export function RealContractDeployment() {
       enableWithdrawals: true,
       isSoulbound: false
     });
-    setFactoryVersion('V2'); // Reset to default factory
+    setFactoryVersion(isMonad ? 'V3' : 'V2'); // Reset to default factory for current chain
   };
 
   // Show success UI when contract is deployed and saved
@@ -461,10 +452,10 @@ export function RealContractDeployment() {
                 <Label className="text-sm font-medium">Max Supply</Label>
                 <p className="font-semibold">{contractData.maxSupply} NFTs</p>
               </div>
-              <div>
+               <div>
                 <Label className="text-sm font-medium">{factoryVersion === 'V3' ? 'Pricing' : 'Mint Price'}</Label>
                 <p className="font-semibold">
-                  {factoryVersion === 'V3' ? 'Multi-phase (configure below)' : `${contractData.mintPrice}G`}
+                  {factoryVersion === 'V3' ? 'Multi-phase (configure below)' : `${contractData.mintPrice}${chain?.id === monadChain.id ? 'MON' : 'G'}`}
                 </p>
               </div>
               <div>
@@ -506,7 +497,7 @@ export function RealContractDeployment() {
                   asChild>
                   
                     <a
-                    href={`https://explorer.gravity.xyz/tx/${currentHash}`}
+                    href={`${chain?.id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/tx/${currentHash}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-1">
@@ -612,7 +603,7 @@ export function RealContractDeployment() {
                   Simple fixed price minting. Best for straightforward launches.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFee}G ({deploymentFee}G + {collectionFee}G)
+                  Fee: {totalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'})
                 </div>
               </Label>
             </div>
@@ -632,7 +623,7 @@ export function RealContractDeployment() {
                   Multiple mint phases: OG, Whitelist, Public with different prices & limits.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFeeV3}G ({deploymentFeeV3}G + {collectionFeeV3}G)
+                  Fee: {totalFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'})
                 </div>
               </Label>
             </div>
@@ -651,7 +642,7 @@ export function RealContractDeployment() {
 
               </p>
                 <ul className="text-sm text-purple-700 dark:text-purple-300 mt-2 space-y-1 list-disc list-inside">
-                  <li>Different prices per phase (OG: free, WL: 10G, Public: 50G)</li>
+                  <li>Different prices per phase (OG: free, WL: 10{chain?.id === monadChain.id ? 'MON' : 'G'}, Public: 50{chain?.id === monadChain.id ? 'MON' : 'G'})</li>
                   <li>Per-phase and global wallet limits</li>
                   <li>Time-based phases (start/end dates)</li>
                   <li>Allowlist management for each phase</li>
@@ -713,8 +704,8 @@ export function RealContractDeployment() {
           </div>
           {/* Only show fixed mint price for V2 */}
           {factoryVersion === 'V2' &&
-          <div className="space-y-2">
-              <Label htmlFor="mintPrice">Mint Price (G)</Label>
+           <div className="space-y-2">
+              <Label htmlFor="mintPrice">Mint Price ({chain?.id === monadChain.id ? 'MON' : 'G'})</Label>
               <Input
               id="mintPrice"
               type="number"
@@ -723,7 +714,7 @@ export function RealContractDeployment() {
               value={contractData.mintPrice}
               onChange={(e) => handleInputChange('mintPrice', e.target.value)} />
             
-              <p className="text-xs text-muted-foreground">Price per NFT in G tokens</p>
+              <p className="text-xs text-muted-foreground">Price per NFT in {chain?.id === monadChain.id ? 'MON' : 'G'} tokens</p>
             </div>
           }
           <div className="space-y-2">
@@ -833,20 +824,36 @@ export function RealContractDeployment() {
           </div>
         }
 
-        {/* Galxe Passport Warning */}
-        {!passportData?.verified &&
-        <div className="bg-red-50 p-4 rounded-lg">
+        {/* Galxe Passport Advisory (non-blocking) */}
+        {!passportData?.verified && (
+          <div className="rounded-lg border border-warning/30 bg-warning/10 p-4">
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-              <div>
-                <h4 className="font-medium text-red-900">Galxe Passport Required</h4>
-                <p className="text-sm text-red-700 mt-1">
-                  You must verify your Galxe Passport before deploying collections. Go to Profile → Verification to verify your passport.
+              <AlertTriangle className="w-5 h-5 text-warning flex-shrink-0 mt-0.5" />
+              <div className="flex-1 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h4 className="font-medium text-foreground">Heads up — unverified deployment</h4>
+                  <Badge variant="outline" className="border-warning/40 text-warning text-[10px] uppercase tracking-wide">
+                    Optional
+                  </Badge>
+                </div>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  You can deploy this collection now, but without a verified Galxe Passport it
+                  won't receive the verified badge on Lumio. Verified collections get better
+                  discovery placement and more buyer trust.
                 </p>
+                <Button
+                  type="button"
+                  variant="link"
+                  size="sm"
+                  className="h-auto p-0 text-warning hover:text-warning/80"
+                  onClick={() => (window.location.href = "/create")}
+                >
+                  Verify Galxe Passport →
+                </Button>
               </div>
             </div>
           </div>
-        }
+        )}
 
         {/* Transaction Status Display */}
         {currentIsDeploying &&
@@ -902,7 +909,7 @@ export function RealContractDeployment() {
 
           <Button
             onClick={deployContract}
-            disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol || !passportData?.verified}
+            disabled={currentIsDeploying || currentIsConfirming || !contractData.name || !contractData.symbol}
             className="w-full"
             size="lg">
             

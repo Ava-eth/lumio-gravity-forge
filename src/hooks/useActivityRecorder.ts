@@ -1,6 +1,8 @@
 import { useActivity } from './useActivity';
 import { useWallet } from './useWallet';
 import { supabase } from '@/integrations/supabase/client';
+import { useAccount } from 'wagmi';
+import { monadChain } from '@/config/chains';
 
 /**
  * Hook to automatically record user activities across the platform
@@ -9,6 +11,8 @@ import { supabase } from '@/integrations/supabase/client';
 export function useActivityRecorder() {
   const { recordActivity } = useActivity();
   const { address } = useWallet();
+  const { chain } = useAccount();
+  const currencySymbol = chain?.id === monadChain.id ? 'MON' : 'G';
 
   // Helper to get or create user and return user_id (uses connected wallet)
   const getUserId = async (): Promise<string | null> => {
@@ -75,7 +79,7 @@ export function useActivityRecorder() {
       collection_address: params.collection_address,
       token_id: params.token_id,
       transaction_hash: params.transaction_hash,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -102,7 +106,7 @@ export function useActivityRecorder() {
       price: params.price,
       seller_address: address,
       transaction_hash: params.transaction_hash,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -155,7 +159,7 @@ export function useActivityRecorder() {
       buyer_address: address,
       seller_address: params.seller_address,
       transaction_hash: params.transaction_hash,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -188,7 +192,7 @@ export function useActivityRecorder() {
       buyer_address: params.buyer_address,
       seller_address: sellerAddr, // Use explicit seller address
       transaction_hash: params.transaction_hash,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -234,7 +238,7 @@ export function useActivityRecorder() {
       collection_address: params.collection_address,
       transaction_hash: params.transaction_hash,
       nft_name: params.contract_name,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -254,7 +258,7 @@ export function useActivityRecorder() {
       collection_address: params.collection_address,
       token_id: params.token_id,
       transaction_hash: params.transaction_hash,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -302,7 +306,7 @@ export function useActivityRecorder() {
         token_id: params.token_id,
         price: params.price,
         transaction_hash: params.transaction_hash,
-        currency: 'G'
+        currency: currencySymbol
       });
     }
 
@@ -326,7 +330,7 @@ export function useActivityRecorder() {
           token_id: params.token_id,
           price: params.price,
           transaction_hash: params.transaction_hash,
-          currency: 'G'
+          currency: currencySymbol
         });
       }
     }
@@ -354,7 +358,7 @@ export function useActivityRecorder() {
       token_id: params.token_id,
       price: params.price,
       transaction_hash: params.transaction_hash,
-      currency: 'G'
+      currency: currencySymbol
     });
   };
 
@@ -383,7 +387,7 @@ export function useActivityRecorder() {
         collection_address: params.collection_address,
         token_id: params.token_id,
         price: params.new_bid,
-        currency: 'G'
+        currency: currencySymbol
       });
     }
   };

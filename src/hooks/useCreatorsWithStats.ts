@@ -11,6 +11,7 @@ export interface CreatorWithStats {
   collection_count: number;
   floor_price_trend: "up" | "down" | "neutral";
   floor_prices: number[];
+  chains: number[]; // chain IDs the creator has collections on
 }
 
 export function useCreatorsWithStats() {
@@ -35,27 +36,46 @@ export function useCreatorsWithStats() {
       // For each creator, fetch their collection count and floor price trend
       const creatorsWithStats = await Promise.all(
         (users || []).map(async (user: any) => {
-          // Get collection count and addresses (don't filter by is_public to show all collections)
+          // Get collection count and addresses
           const { data: collections, error: collectionsError } = await supabase
             .from("user_contracts")
-            .select("contract_address")
+            .select("contract_address, factory_version")
             .eq("user_id", user.id);
           
           const collectionCount = collections?.length || 0;
 
-          // Calculate floor price trend across all creator's collections
+          // Determine chains from factory_version and nft_metadata
+          const chainSet = new Set<number>();
+          
+          if (collections && collections.length > 0) {
+            // Check nft_metadata for chain_id per collection
+            const addresses = collections.map(c => c.contract_address.toLowerCase());
+            const { data: chainData } = await supabase
+              .from("nft_metadata")
+              .select("collection_address, chain_id")
+              .in("collection_address", addresses)
+              .not("chain_id", "is", null);
+            
+            if (chainData && chainData.length > 0) {
+              chainData.forEach(row => {
+                if (row.chain_id) chainSet.add(row.chain_id);
+              });
+            }
+            
+            // If no chain data found in nft_metadata, default to Gravity
+            if (chainSet.size === 0) {
+              chainSet.add(1625); // Gravity
+            }
+          }
+
+          // Calculate floor price trend
           let floorPrices: number[] = [];
           let trend: "up" | "down" | "neutral" = "neutral";
           
           if (collections && collections.length > 0) {
-            // Note: Trend analysis removed as collection_floor_price_cache table is deprecated
-            // Could be reimplemented using historical marketplace_items data if needed
-            
-            // Get current floor prices from database (cached marketplace data) - FAST!
             const currentFloorPrices = await Promise.all(
               collections.map(async (collection) => {
                 try {
-                  // Query marketplace_items for active listings of this collection
                   const { data: listings } = await (supabase
                     .from("marketplace_items") as any)
                     .select("price")
@@ -77,14 +97,11 @@ export function useCreatorsWithStats() {
               })
             );
 
-            // Add current floor prices to the array for display
             const validCurrentPrices = currentFloorPrices.filter(p => p > 0);
             if (validCurrentPrices.length > 0) {
-              // If we have cache data, append current prices for more complete sparkline
               if (floorPrices.length > 0) {
                 floorPrices = [...floorPrices, ...validCurrentPrices];
               } else {
-                // If no cache data, use current prices only
                 floorPrices = validCurrentPrices;
               }
             }
@@ -100,6 +117,7 @@ export function useCreatorsWithStats() {
             collection_count: collectionCount,
             floor_price_trend: trend,
             floor_prices: floorPrices,
+            chains: Array.from(chainSet),
           };
         })
       );

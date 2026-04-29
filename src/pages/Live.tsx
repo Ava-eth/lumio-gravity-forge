@@ -485,23 +485,33 @@ const Live = () => {
         {selectedContract ? <div className="container mx-auto px-4 py-6 flex-1">
             {/* Chain Badge + Collection Name Header */}
             <div className="flex items-center gap-3 mb-6">
-              <Badge className="bg-purple-600/20 text-purple-400 border border-purple-500/30 px-3 py-1">
-                <img src={gravityLogo} alt="Gravity" className="w-4 h-4 mr-1.5 rounded-full" />
-                GRAVITY
-              </Badge>
-              <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
-                {selectedContract.contract_name}
-                {selectedContract.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-6 w-6" />}
-              </h1>
-              
-              {/* Social Links */}
-              <div className="ml-auto flex items-center gap-2">
-                <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full bg-muted/50" asChild>
-                  <a href={`https://explorer.gravity.xyz/address/${contractAddress}`} target="_blank" rel="noopener noreferrer">
-                    <Globe className="w-4 h-4" />
-                  </a>
-                </Button>
-              </div>
+              {(() => {
+                const isMonadColl = (selectedContract as any).chain_id === monadChain.id;
+                const cLogo = isMonadColl ? MONAD_LOGO : gravityLogo;
+                const cName = isMonadColl ? 'MONAD' : 'GRAVITY';
+                const explorerUrl = isMonadColl 
+                  ? `https://explorer.monad.xyz/address/${contractAddress}`
+                  : `https://explorer.gravity.xyz/address/${contractAddress}`;
+                return <>
+                  <Badge className="bg-purple-600/20 text-purple-400 border border-purple-500/30 px-3 py-1">
+                    <img src={cLogo} alt={cName} className="w-4 h-4 mr-1.5 rounded-full" />
+                    {cName}
+                  </Badge>
+                  <h1 className="text-2xl md:text-3xl font-bold flex items-center gap-2">
+                    {selectedContract.contract_name}
+                    {selectedContract.is_verified && <img src="https://imgur.com/2OGgRaf.png" alt="Verified" className="h-6 w-6" />}
+                  </h1>
+                  
+                  {/* Social Links */}
+                  <div className="ml-auto flex items-center gap-2">
+                    <Button variant="ghost" size="icon" className="w-9 h-9 rounded-full bg-muted/50" asChild>
+                      <a href={explorerUrl} target="_blank" rel="noopener noreferrer">
+                        <Globe className="w-4 h-4" />
+                      </a>
+                    </Button>
+                  </div>
+                </>;
+              })()}
             </div>
 
             {/* Main Grid: Image Left, Mint Panel Right */}
@@ -578,7 +588,7 @@ const Live = () => {
                 )}
 
                 {/* Mint Interface */}
-                <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} />
+                <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={(selectedContract as any).chain_id} />
 
                 {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
                 {selectedContract.factory_version !== 'V3' && (

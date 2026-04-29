@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { formatGAmount, getCurrencySymbol } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
 import { ArrowUp, ArrowDown } from "lucide-react";
@@ -23,6 +23,7 @@ interface TrendingCollection {
   total_volume?: number;
   listed_count?: number;
   total_items?: number;
+  chain_id?: number;
 }
 
 interface TrendingCollectionsTableProps {
@@ -174,7 +175,7 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
                 {/* Floor */}
                 <div className="flex-1 min-w-[80px] py-3 px-3 text-right">
                   <span className="font-medium text-foreground text-sm">
-                    {formatGAmount(collection.floor_price || 0)}
+                    {formatGAmount(collection.floor_price || 0, { currencySymbol: getCurrencySymbol(collection.chain_id) })}
                   </span>
                 </div>
 
@@ -220,7 +221,7 @@ export function TrendingCollectionsTable({ collections, isLoading }: TrendingCol
                 {/* Total Volume */}
                 <div className="flex-1 min-w-[90px] py-3 px-3 text-right">
                   <span className="font-medium text-foreground text-sm">
-                    {formatVolume(collection.total_volume || 0)} G
+                    {formatVolume(collection.total_volume || 0)} {getCurrencySymbol(collection.chain_id)}
                   </span>
                 </div>
 

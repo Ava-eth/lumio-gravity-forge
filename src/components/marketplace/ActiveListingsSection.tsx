@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAccount } from "wagmi";
+import { monadChain } from "@/config/chains";
 import { useOpenMarketListings } from "@/hooks/useOpenMarketListings";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,7 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 
 export function ActiveListingsSection() {
   const navigate = useNavigate();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
+  const explorerBase = chain?.id === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
   const { listings, loading, error } = useOpenMarketListings();
   const { cancelListing, isPending } = useOpenMarketplace();
   const { toast } = useToast();
@@ -191,7 +193,7 @@ export function ActiveListingsSection() {
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-muted-foreground">Seller:</span>
                     <a
-                      href={`https://explorer.gravity.xyz/address/${listing.seller}`}
+                      href={`${explorerBase}/address/${listing.seller}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-mono flex items-center gap-1 hover:text-lumio-primary"

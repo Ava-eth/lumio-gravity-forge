@@ -8,6 +8,7 @@ import { useWallet } from '@/hooks/useWallet';
 import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { supabase } from '@/integrations/supabase/client';
+import { useCollectionChain } from '@/hooks/useCollectionChain';
 
 interface CollectionMetadataUploadProps {
   contractAddress: string;
@@ -17,6 +18,7 @@ interface CollectionMetadataUploadProps {
 export function CollectionMetadataUpload({ contractAddress, contractName }: CollectionMetadataUploadProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const { getTxUrl } = useCollectionChain(contractAddress);
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -300,7 +302,7 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
             </div>
             {hash && (
               <a
-                href={`https://explorer.gravity.xyz/tx/${hash}`}
+                href={getTxUrl(hash)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-xs text-primary hover:underline flex items-center gap-1"

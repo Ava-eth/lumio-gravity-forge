@@ -706,7 +706,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
       
       toast({
         title: "Mint Price Update Initiated",
-        description: `Updating mint price to ${newMintPrice} G. Please confirm the transaction.`,
+        description: `Updating mint price to ${newMintPrice} ${currencySymbol}. Please confirm the transaction.`,
       });
       
       setNewMintPrice('');
@@ -761,7 +761,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                     <Copy className="w-3 h-3" />
                   </Button>
                   <a
-                    href={`https://explorer.gravity.xyz/address/${contract.contract_address}`}
+                    href={`${contractChainId === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${contract.contract_address}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
@@ -1174,7 +1174,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   <div>
                     <Label>Enable LP Minting</Label>
                     <p className="text-sm text-muted-foreground">
-                      {lpMintingEnabled ? "Users mint with LP" : "Users mint with G tokens"}
+                      {lpMintingEnabled ? "Users mint with LP" : `Users mint with ${currencySymbol} tokens`}
                     </p>
                   </div>
                 </div>

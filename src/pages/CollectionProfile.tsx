@@ -63,7 +63,9 @@ import { toast } from "sonner";
 import { ActivityFeed } from "@/components/ui/activity-feed";
 import verifiedBadge from "@/assets/verified.png";
 import gravityLogo from "@/assets/gravity-logo.png";
+import monadLogo from "@/assets/monad-logo.png";
 import { useGTokenPrice, formatGWithUSD, formatGAmount } from "@/hooks/useGTokenPrice";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 import { PhaseManager } from "@/components/collection/PhaseManager";
 import { Settings } from "lucide-react";
 
@@ -74,6 +76,10 @@ const CollectionProfile = () => {
   const { collectionAddress } = useParams<{ collectionAddress: string }>();
   const navigate = useNavigate();
   const { address, isConnected } = useWallet();
+  
+  // Detect collection chain (Monad vs Gravity)
+  const { isMonad, currencySymbol, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
+  const chainLogo = isMonad ? monadLogo : gravityLogo;
   
   // G token USD price for conversions
   const { usdPrice: gTokenUsdPrice } = useGTokenPrice();
@@ -822,15 +828,15 @@ const CollectionProfile = () => {
                       </svg>
                     </Button>
                   )}
-                  {/* Gravity Explorer - Always show */}
+                  {/* Explorer - Chain-aware */}
                   <Button 
                     variant="ghost" 
                     size="icon" 
                     className="h-7 w-7" 
-                    onClick={() => window.open(`https://explorer.gravity.xyz/address/${collectionAddress}`, '_blank')}
-                    title="View on Explorer"
+                    onClick={() => window.open(getAddressUrl(collectionAddress!), '_blank')}
+                    title={`View on ${chainName} Explorer`}
                   >
-                    <img src={gravityLogo} alt="G" className="w-4 h-4" />
+                    <img src={chainLogo} alt={chainName} className="w-4 h-4" />
                   </Button>
                 </div>
               </div>
@@ -871,7 +877,7 @@ const CollectionProfile = () => {
                 <span className="text-lg md:text-xl font-bold text-lumio-primary">
                   {calculatedFloorPrice > 0 ? calculatedFloorPrice.toFixed(2) : "—"}
                 </span>
-                <img src={gravityLogo} alt="G" className="w-4 h-4" />
+                <img src={chainLogo} alt={currencySymbol} className="w-4 h-4" />
               </div>
               <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Floor Price</p>
             </div>

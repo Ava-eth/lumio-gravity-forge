@@ -10,6 +10,7 @@ import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { supabase } from '@/integrations/supabase/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useCollectionChain } from '@/hooks/useCollectionChain';
 
 interface ContractMetadataManagerProps {
   contractAddress: string;
@@ -19,6 +20,7 @@ interface ContractMetadataManagerProps {
 export function ContractMetadataManager({ contractAddress, contractName }: ContractMetadataManagerProps) {
   const { toast } = useToast();
   const { address } = useWallet();
+  const { getTxUrl } = useCollectionChain(contractAddress);
   const queryClient = useQueryClient();
   const [metadataURI, setMetadataURI] = useState<string>('');
   const [settingBaseURI, setSettingBaseURI] = useState(false);
@@ -189,7 +191,7 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
               </div>
               {hash && (
                 <a
-                  href={`https://explorer.gravity.xyz/tx/${hash}`}
+                  href={getTxUrl(hash)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs text-primary hover:underline flex items-center gap-1"

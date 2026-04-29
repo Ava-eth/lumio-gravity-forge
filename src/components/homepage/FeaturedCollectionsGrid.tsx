@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, useCallback } from "react";
-import { formatGAmount } from "@/hooks/useGTokenPrice";
+import { formatGAmount, getCurrencySymbol } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
 import { ChainBadge } from "@/components/ui/chain-badge";
@@ -172,7 +172,7 @@ function CollectionCard({
         {/* Floor price and change */}
         <div className="flex items-center gap-1.5 mt-0.5">
           <span className="text-sm font-medium text-foreground">
-            {formatGAmount(collection.floor_price || 0)}
+            {formatGAmount(collection.floor_price || 0, { currencySymbol: getCurrencySymbol(collection.chain_id) })}
           </span>
           {collection.floor_change_24h !== undefined && collection.floor_change_24h !== 0 && (
             <span className={cn(

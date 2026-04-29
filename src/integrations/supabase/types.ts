@@ -1188,6 +1188,7 @@ export type Database = {
         Row: {
           block_number: number | null
           buyer_address: string | null
+          chain_id: number
           collection_address: string
           collection_is_verified: boolean | null
           created_at: string | null
@@ -1206,6 +1207,7 @@ export type Database = {
         Insert: {
           block_number?: number | null
           buyer_address?: string | null
+          chain_id?: number
           collection_address: string
           collection_is_verified?: boolean | null
           created_at?: string | null
@@ -1224,6 +1226,7 @@ export type Database = {
         Update: {
           block_number?: number | null
           buyer_address?: string | null
+          chain_id?: number
           collection_address?: string
           collection_is_verified?: boolean | null
           created_at?: string | null
@@ -1540,6 +1543,101 @@ export type Database = {
         }
         Relationships: []
       }
+      lp_migration_claims: {
+        Row: {
+          chain: string
+          claimed_at: string
+          created_at: string
+          id: string
+          lp_spent: number
+          nonce: number
+          tokens_received: number
+          tx_hash: string | null
+          wallet_address: string
+        }
+        Insert: {
+          chain: string
+          claimed_at?: string
+          created_at?: string
+          id?: string
+          lp_spent?: number
+          nonce: number
+          tokens_received?: number
+          tx_hash?: string | null
+          wallet_address: string
+        }
+        Update: {
+          chain?: string
+          claimed_at?: string
+          created_at?: string
+          id?: string
+          lp_spent?: number
+          nonce?: number
+          tokens_received?: number
+          tx_hash?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
+      lp_migration_config: {
+        Row: {
+          created_at: string
+          exchange_rate: number
+          gravity_contract_address: string | null
+          id: string
+          is_enabled: boolean
+          max_claim_per_wallet: number | null
+          monad_contract_address: string | null
+          oracle_signer_address: string | null
+          presale_project_id: string | null
+          token_address_gravity: string | null
+          token_address_monad: string | null
+          token_decimals: number | null
+          token_symbol: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exchange_rate?: number
+          gravity_contract_address?: string | null
+          id?: string
+          is_enabled?: boolean
+          max_claim_per_wallet?: number | null
+          monad_contract_address?: string | null
+          oracle_signer_address?: string | null
+          presale_project_id?: string | null
+          token_address_gravity?: string | null
+          token_address_monad?: string | null
+          token_decimals?: number | null
+          token_symbol?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exchange_rate?: number
+          gravity_contract_address?: string | null
+          id?: string
+          is_enabled?: boolean
+          max_claim_per_wallet?: number | null
+          monad_contract_address?: string | null
+          oracle_signer_address?: string | null
+          presale_project_id?: string | null
+          token_address_gravity?: string | null
+          token_address_monad?: string | null
+          token_decimals?: number | null
+          token_symbol?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lp_migration_config_presale_project_id_fkey"
+            columns: ["presale_project_id"]
+            isOneToOne: false
+            referencedRelation: "launchpad_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lp_raffle_tickets: {
         Row: {
           created_at: string
@@ -1751,6 +1849,7 @@ export type Database = {
           avg_price: number | null
           banner_image: string | null
           category: string | null
+          chain_id: number
           collection_address: string
           collection_image: string | null
           collection_name: string
@@ -1790,6 +1889,7 @@ export type Database = {
           avg_price?: number | null
           banner_image?: string | null
           category?: string | null
+          chain_id?: number
           collection_address: string
           collection_image?: string | null
           collection_name: string
@@ -1829,6 +1929,7 @@ export type Database = {
           avg_price?: number | null
           banner_image?: string | null
           category?: string | null
+          chain_id?: number
           collection_address?: string
           collection_image?: string | null
           collection_name?: string
@@ -1872,6 +1973,7 @@ export type Database = {
           auction_id: number | null
           auction_start_time: string | null
           buyer_id: string | null
+          chain_id: number
           contract_address: string | null
           created_at: string
           currency: string
@@ -1899,6 +2001,7 @@ export type Database = {
           auction_id?: number | null
           auction_start_time?: string | null
           buyer_id?: string | null
+          chain_id?: number
           contract_address?: string | null
           created_at?: string
           currency?: string
@@ -1926,6 +2029,7 @@ export type Database = {
           auction_id?: number | null
           auction_start_time?: string | null
           buyer_id?: string | null
+          chain_id?: number
           contract_address?: string | null
           created_at?: string
           currency?: string

@@ -66,7 +66,9 @@ export type AIActionType =
   | 'cancel_limit_order'
   // Utility
   | 'show_gas_price'
-  | 'explain_fees';
+  | 'explain_fees'
+  // Support
+  | 'open_support';
 
 export type AIActionStatus = 'pending' | 'confirming' | 'executing' | 'success' | 'error' | 'cancelled';
 
@@ -146,6 +148,8 @@ const ACTION_REGISTRY: Record<AIActionType, ActionDefinition> = {
   create_pool:            { requiresWallet: true, label: 'Create Pool', safetyThreshold: 100 },
   place_limit_order:      { requiresWallet: true, label: 'Place Limit Order', safetyThreshold: 50 },
   cancel_limit_order:     { requiresWallet: true, label: 'Cancel Limit Order' },
+  // Support
+  open_support:           { requiresWallet: false, label: 'Open Support' },
 };
 
 /* ═══════════ Parse AI response for actions ═══════════ */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useWaitForTransactionReceipt, useWriteContract } from "wagmi";
+import { useAccount, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
 import {
   Dialog,
   DialogContent,
@@ -11,7 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, X, AlertTriangle } from "lucide-react";
-import { OPEN_MARKET_CONFIG } from "@/config/contracts";
+import { getOpenMarketConfigForChain } from "@/config/contracts";
 
 interface CancelListingDialogProps {
   listingId: bigint;
@@ -25,14 +25,16 @@ export function CancelListingDialog({
   children 
 }: CancelListingDialogProps) {
   const [open, setOpen] = useState(false);
+  const { chain } = useAccount();
+  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
 
   const { writeContract, data: hash, error, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
   const handleCancel = async () => {
     writeContract({
-      address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-      abi: OPEN_MARKET_CONFIG.abi,
+      address: activeOpenMarket.address as `0x${string}`,
+      abi: activeOpenMarket.abi,
       functionName: "cancelListing",
       args: [listingId],
     } as any);

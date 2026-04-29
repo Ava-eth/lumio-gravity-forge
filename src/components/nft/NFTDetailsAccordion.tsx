@@ -3,6 +3,7 @@ import { ChevronDown, Layers, DollarSign, Info, Grid3X3, Hash } from "lucide-rea
 import { cn } from "@/lib/utils";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 
 interface Trait {
   trait_type: string;
@@ -64,6 +65,7 @@ export function NFTDetailsAccordion({
   collectionName,
   totalSupply,
 }: NFTDetailsAccordionProps) {
+  const { getAddressUrl } = useCollectionChain(collectionAddress);
   return (
     <div className="border border-border rounded-lg overflow-hidden bg-transparent">
       {/* Traits Section */}
@@ -156,7 +158,7 @@ export function NFTDetailsAccordion({
           <div className="flex justify-between py-2">
             <span className="text-muted-foreground">Contract Address</span>
             <a
-              href={`https://explorer.gravity.xyz/address/${collectionAddress}`}
+              href={getAddressUrl(collectionAddress || '')}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-primary hover:underline"

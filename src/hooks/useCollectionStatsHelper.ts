@@ -4,6 +4,7 @@ import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contract
 import { OPEN_MARKET_CONFIG } from '@/config/contracts';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { gravityChain } from '@/config/chains';
 
 export interface CollectionStats {
   collectionAddress: string;
@@ -27,9 +28,10 @@ export function useCollectionStats(collectionAddress: string | undefined) {
     abi: STATS_HELPER_ABI,
     functionName: 'getCollectionStats',
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -46,8 +48,9 @@ export function useAllCollectionStats() {
     address: STATS_HELPER_ADDRESS,
     abi: STATS_HELPER_ABI,
     functionName: 'getAllCollectionStats',
+    chainId: gravityChain.id,
     query: {
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -123,9 +126,10 @@ export function useFloorPrice(collectionAddress: string | undefined) {
     abi: STATS_HELPER_ABI,
     functionName: 'getFloorPrice',
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -140,9 +144,10 @@ export function useHoldersCount(collectionAddress: string | undefined) {
     abi: STATS_HELPER_ABI,
     functionName: 'getUniqueHoldersCount',
     args: collectionAddress ? [collectionAddress as `0x${string}`, BigInt(0)] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -157,9 +162,10 @@ export function useSupplyInfo(collectionAddress: string | undefined) {
     abi: STATS_HELPER_ABI,
     functionName: 'getSupplyInfo',
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -174,9 +180,10 @@ export function useBatchFloorPrices(collectionAddresses: string[] | undefined) {
     abi: STATS_HELPER_ABI,
     functionName: 'batchGetFloorPrices',
     args: collectionAddresses ? [collectionAddresses as `0x${string}`[]] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddresses && collectionAddresses.length > 0,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -191,9 +198,10 @@ export function useBatchHolderCounts(collectionAddresses: string[] | undefined) 
     abi: STATS_HELPER_ABI,
     functionName: 'batchGetHolderCounts',
     args: collectionAddresses ? [collectionAddresses as `0x${string}`[]] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddresses && collectionAddresses.length > 0,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -207,8 +215,9 @@ export function useAllCollections() {
     address: STATS_HELPER_ADDRESS,
     abi: STATS_HELPER_ABI,
     functionName: 'getAllCollections',
+    chainId: gravityChain.id,
     query: {
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });
@@ -226,9 +235,10 @@ export function useMarketplaceStats(collectionAddress: string | undefined) {
     abi: STATS_HELPER_ABI,
     functionName: 'getMarketplaceStats',
     args: collectionAddress ? [collectionAddress as `0x${string}`] : undefined,
+    chainId: gravityChain.id,
     query: {
       enabled: !!collectionAddress,
-      refetchInterval: 3600000, // 1 hour
+      refetchInterval: 3600000,
       staleTime: 3500000,
     },
   });

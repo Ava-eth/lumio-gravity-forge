@@ -12,8 +12,8 @@ import { Zap, Eye, ChevronRight, Wallet, AlertCircle } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { useGTokenPrice } from '@/hooks/useGTokenPrice';
-import { OPEN_MARKET_V2_CONFIG } from '@/config/contracts';
-import { gravityChain } from '@/config/wagmi';
+import { OPEN_MARKET_V2_CONFIG, MONAD_CONTRACTS } from '@/config/contracts';
+import { gravityChain, monadChain } from '@/config/chains';
 
 interface UserNFT {
   tokenId: string;
@@ -26,6 +26,7 @@ interface OpenMarketInstantSellPanelProps {
   userNFTs?: UserNFT[];
   onViewAllOffers?: () => void;
   className?: string;
+  chainId?: number;
 }
 
 // ABI for checking approval and approving
@@ -63,11 +64,16 @@ export function OpenMarketInstantSellPanel({
   collectionAddress, 
   userNFTs = [], 
   onViewAllOffers,
-  className 
+  className,
+  chainId,
 }: OpenMarketInstantSellPanelProps) {
   const { address, isConnected } = useAccount();
   const { toast } = useToast();
   const { usdPrice } = useGTokenPrice();
+  const isMonad = chainId === monadChain.id;
+  const currencySymbol = isMonad ? 'MON' : 'G';
+  const openMarketAddr = isMonad ? MONAD_CONTRACTS.OPEN_MARKET : OPEN_MARKET_V2_CONFIG.address;
+  const txChain = isMonad ? (monadChain as any) : gravityChain;
   const { bestOffer, offers, isLoading, acceptOffer } = useOpenMarketCollectionOffers(collectionAddress);
   const { writeContractAsync } = useWriteContract();
   
@@ -87,7 +93,7 @@ export function OpenMarketInstantSellPanel({
     address: collectionAddress as `0x${string}`,
     abi: ERC721_ABI,
     functionName: 'isApprovedForAll',
-    args: [address as `0x${string}`, OPEN_MARKET_V2_CONFIG.address as `0x${string}`],
+    args: [address as `0x${string}`, openMarketAddr as `0x${string}`],
     query: {
       enabled: !!address && !!selectedNFT,
     },
@@ -108,9 +114,9 @@ export function OpenMarketInstantSellPanel({
           address: collectionAddress as `0x${string}`,
           abi: ERC721_ABI,
           functionName: 'approve',
-          args: [OPEN_MARKET_V2_CONFIG.address as `0x${string}`, BigInt(selectedNFT)],
+          args: [openMarketAddr as `0x${string}`, BigInt(selectedNFT)],
           account: address as `0x${string}`,
-          chain: gravityChain,
+          chain: txChain,
         });
         // Wait for approval to be confirmed
         await new Promise(resolve => setTimeout(resolve, 3000));
@@ -126,7 +132,7 @@ export function OpenMarketInstantSellPanel({
       
       toast({
         title: "🎉 NFT Sold!",
-        description: `Successfully sold NFT #${selectedNFT} for ${bestOfferPrice.toFixed(4)} G`,
+        description: `Successfully sold NFT #${selectedNFT} for ${bestOfferPrice.toFixed(4)} ${currencySymbol}`,
       });
       
       setIsDialogOpen(false);
@@ -201,7 +207,7 @@ export function OpenMarketInstantSellPanel({
           <div className="mb-3">
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold">{bestOfferPrice.toFixed(4)}</span>
-              <span className="text-sm text-muted-foreground">G</span>
+              <span className="text-sm text-muted-foreground">{currencySymbol}</span>
             </div>
             {usdPrice && (
               <span className="text-xs text-muted-foreground">
@@ -295,7 +301,7 @@ export function OpenMarketInstantSellPanel({
                 <span className="text-3xl font-bold text-lumio-primary">
                   {bestOfferPrice.toFixed(4)}
                 </span>
-                <span className="text-lg">G</span>
+                <span className="text-lg">{currencySymbol}</span>
               </div>
               {usdPrice && (
                 <div className="text-sm text-muted-foreground mt-1">

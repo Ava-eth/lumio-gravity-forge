@@ -1,15 +1,16 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import {
-  Send, User, Zap, Plus,
+  Send, User, Plus,
   ArrowLeft, Bot, Headphones, MessageCircle, Lock,
   Menu, Settings, ChevronDown, Pencil, X,
-  Clock, Crown, Gift, Code2, Copy, Check,
+  Clock, Gift, Code2, Copy, Check,
   Users, Share2, Coins, Moon, Sun, ChevronRight,
   Shield, Key, ExternalLink, Loader2, AlertCircle, BookOpen
 } from "lucide-react";
 import lumioLogo from "@/assets/lumio-ai-logo.svg";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
+import { generateLocalResponse } from "@/lib/localAgentEngine";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
@@ -28,52 +29,7 @@ import { useNFTCollectionFactory, type CreateCollectionParams } from "@/hooks/us
 import { useDegenSwapWrite } from "@/hooks/useDegenSwap";
 import { useWriteContract } from "wagmi";
 
-/* ═══════════ Credits ═══════════ */
-
-const BASE_DAILY_CREDITS = 5;
-const AGENT_CREDIT_COST = 1.5; // flat cost per agent message
-
-/** Daily credits = 5 base + floor(lumiBalance / 2) */
-function getDailyCredits(lumiBalance: number): number {
-  return BASE_DAILY_CREDITS + (lumiBalance > 0 ? Math.floor(lumiBalance / 2) : 0);
-}
-
-function getCredits(walletAddress: string, maxCredits: number = BASE_DAILY_CREDITS): number {
-  const key = `lumio_ai_credits_${walletAddress}`;
-  try {
-    const stored = localStorage.getItem(key);
-    const today = new Date().toDateString();
-    if (!stored) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
-      return maxCredits;
-    }
-    const data = JSON.parse(stored);
-    // Reset if new day OR if max credits changed (e.g. LUMI balance changed)
-    if (data.date !== today || (data.max ?? BASE_DAILY_CREDITS) !== maxCredits) {
-      localStorage.setItem(key, JSON.stringify({ credits: maxCredits, date: today, max: maxCredits }));
-      return maxCredits;
-    }
-    const credits = typeof data.credits === "number" ? Math.min(data.credits, maxCredits) : maxCredits;
-    if (credits !== data.credits) {
-      localStorage.setItem(key, JSON.stringify({ credits, date: today, max: maxCredits }));
-    }
-    return credits;
-  } catch {
-    return maxCredits;
-  }
-}
-
-function deductCredit(walletAddress: string, cost: number, maxCredits: number = BASE_DAILY_CREDITS): number {
-  const key = `lumio_ai_credits_${walletAddress}`;
-  const current = getCredits(walletAddress, maxCredits);
-  const next = Math.max(0, Math.round((current - cost) * 100) / 100);
-  localStorage.setItem(key, JSON.stringify({ credits: next, date: new Date().toDateString(), max: maxCredits }));
-  return next;
-}
-
-function calcAgentCost(_message: string): number {
-  return AGENT_CREDIT_COST;
-}
+/* ═══════════ (Credits system removed — LUMI rewards only) ═══════════ */
 
 /* ═══════════ Device Fingerprint (sybil detection) ═══════════ */
 
@@ -172,7 +128,7 @@ interface AIUserStats {
 
 const DEFAULT_STATS: AIUserStats = { lumi_balance: 0, total_prompts: 0, referral_count: 0, referral_lumi: 0, is_blacklisted: false };
 
-const AGENT_LUMI_THRESHOLD = 5; // LUMI tokens required to unlock Agent mode
+
 
 function getCachedStats(wallet: string): AIUserStats {
   try {
@@ -325,7 +281,6 @@ interface SavedChat {
   id: string;
   title: string;
   messages: ChatMessage[];
-  mode: Mode;
   createdAt: number;
   updatedAt: number;
 }
@@ -352,8 +307,7 @@ function generateChatTitle(messages: ChatMessage[]): string {
 
 /* ═══════════ Types ═══════════ */
 
-type Mode = "support" | "agent";
-type SidebarView = "main" | "history" | "earn" | "settings" | "developer";
+type SidebarView = "main" | "history" | "earn" | "developer";
 
 interface ChatMessage {
   id: string;
@@ -364,29 +318,16 @@ interface ChatMessage {
   metadata?: Record<string, unknown>[];
 }
 
-const MODE_CONFIG: Record<Mode, { label: string; icon: React.ElementType; description: string; available: boolean }> = {
-  support:  { label: "Support",         icon: Headphones, description: "Guides, troubleshooting & diagnostics",   available: true },
-  agent:    { label: "Market Agent",    icon: Bot,        description: "Trade, buy, list, create & execute",  available: true },
-};
-
-const QUICK_ACTIONS_BY_MODE: Record<Mode, { label: string; prompt: string }[]> = {
-  support: [
-    { label: "How to list NFT", prompt: "How do I list my NFT for sale on Lumio?" },
-    { label: "Minting guide", prompt: "Walk me through creating and minting an NFT" },
-    { label: "Metadata not loading", prompt: "My collection metadata isn't showing up on Lumio. The images are broken and traits aren't displaying." },
-    { label: "Listing failed", prompt: "I tried to list my NFT but the transaction keeps failing. What could be wrong?" },
-    { label: "Presale setup", prompt: "How do I create a token presale on Lumio Launch?" },
-    { label: "Staking explained", prompt: "How does NFT staking and Lumio Points work?" },
-  ],
-  agent: [
-    { label: "Buy an NFT", prompt: "I want to buy an NFT. Show me what's available on the marketplace" },
-    { label: "List my NFT", prompt: "Show me my NFTs and help me list one for sale" },
-    { label: "My Portfolio", prompt: "What NFTs do I own? Show me my full portfolio" },
-    { label: "Floor Prices", prompt: "Show me the cheapest NFTs available right now across all collections" },
-    { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain" },
-    { label: "Launch Token", prompt: "Help me launch a token with a presale on Lumio Launchpad" },
-  ],
-};
+const QUICK_ACTIONS: { label: string; prompt: string; icon: string }[] = [
+  { label: "Deploy Collection", prompt: "I want to deploy a new NFT collection", icon: "🚀" },
+  { label: "Full Workflow", prompt: "Walk me through the full process of creating and launching an NFT collection step by step", icon: "🗺️" },
+  { label: "Browse NFTs", prompt: "I want to buy an NFT. Show me what's available on the marketplace", icon: "🖼️" },
+  { label: "Deploy Token", prompt: "I want to create and deploy a new ERC-20 token on Gravity Chain", icon: "🪙" },
+  { label: "Launch Presale", prompt: "Help me launch a token with a presale on Lumio Launchpad", icon: "💎" },
+  { label: "Swap Tokens", prompt: "I want to swap tokens on DegenSwap", icon: "🔄" },
+  { label: "Upload Metadata", prompt: "I need to upload metadata to IPFS for my NFT collection", icon: "📤" },
+  { label: "Contact Support", prompt: "I need to talk to support", icon: "🎧" },
+];
 
 /* ═══════════ Simple Markdown ═══════════ */
 
@@ -418,12 +359,10 @@ export default function LumioAI() {
   const navigate = useNavigate();
   const publicClient = usePublicClient();
 
-  const [mode, setMode] = useState<Mode>("support");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [credits, setCredits] = useState(BASE_DAILY_CREDITS);
-  const [showModeMenu, setShowModeMenu] = useState(false);
+  
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [sidebarView, setSidebarView] = useState<SidebarView>("main");
   const [chatHistory, setChatHistory] = useState<SavedChat[]>([]);
@@ -445,7 +384,7 @@ export default function LumioAI() {
   const [nftChecked, setNftChecked] = useState(false);
   const [apiKey, setApiKey] = useState<string | null>(null);
   const [showApiDocs, setShowApiDocs] = useState(false);
-  const [showPremiumDialog, setShowPremiumDialog] = useState(false);
+  
 
   // Admin-controlled gate config (from app_settings)
   const [gateConfig, setGateConfig] = useState<GateConfig>(DEFAULT_GATE);
@@ -468,12 +407,11 @@ export default function LumioAI() {
   const hasConversation = messages.length > 0;
   const displayName = user?.display_name || user?.wallet_address?.slice(0, 6) || "there";
   const walletAddr = user?.wallet_address || "";
-  const dailyCredits = getDailyCredits(userStats.lumi_balance);
+  
 
   /* ── Effects ── */
   useEffect(() => {
     if (!walletAddr) return;
-    setCredits(getCredits(walletAddr, dailyCredits));
     setChatHistory(getChatHistory(walletAddr));
 
     // Load stats: try Supabase first, fall back to localStorage cache
@@ -494,11 +432,6 @@ export default function LumioAI() {
     checkAndRecordReferral(walletAddr, fingerprint.current);
   }, [walletAddr]);
 
-  // Re-sync credits when LUMI balance (and thus dailyCredits) updates
-  useEffect(() => {
-    if (!walletAddr) return;
-    setCredits(getCredits(walletAddr, dailyCredits));
-  }, [dailyCredits]);
 
   // NFT gate check — restore stored key if already generated
   useEffect(() => {
@@ -596,12 +529,12 @@ export default function LumioAI() {
       let updated: SavedChat[];
       if (activeChatId) {
         updated = prev.map((c) =>
-          c.id === activeChatId ? { ...c, title, messages, mode, updatedAt: now } : c
+          c.id === activeChatId ? { ...c, title, messages, updatedAt: now } : c
         );
       } else {
         const newId = crypto.randomUUID();
         setActiveChatId(newId);
-        updated = [{ id: newId, title, messages, mode, createdAt: now, updatedAt: now }, ...prev];
+        updated = [{ id: newId, title, messages, createdAt: now, updatedAt: now }, ...prev];
       }
       saveChatHistory(walletAddr, updated);
       return updated;
@@ -617,7 +550,7 @@ export default function LumioAI() {
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (modeMenuRef.current && !modeMenuRef.current.contains(e.target as Node)) setShowModeMenu(false);
+      // removed mode menu handler
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -633,8 +566,8 @@ export default function LumioAI() {
         <h1 className="text-3xl font-bold text-white mb-2">Market Agent</h1>
         <p className="text-white/80 text-lg mb-1">Your intelligent marketplace assistant</p>
         <p className="text-white/55 text-sm mb-8 max-w-sm">
-          Connect your wallet to access Lumio AI. You&apos;ll receive{" "}
-          <strong className="text-white">5 free credits daily</strong> during the beta.
+          Connect your wallet to access Market Agent and start earning{" "}
+          <strong className="text-white">LUMI rewards</strong> for every interaction.
         </p>
         <WalletSwitcher variant="outline" size="lg" />
         <button onClick={() => navigate(-1)} className="text-white/50 text-sm hover:text-white transition-colors">
@@ -647,7 +580,6 @@ export default function LumioAI() {
   /* ── Handlers ── */
   const sendMessage = async (content?: string) => {
     const trimmed = (content || input).trim();
-    // Support mode is free; agent mode requires credits
     if (!trimmed || isLoading || isBlacklisted || chatGated) return;
 
     const userMsg: ChatMessage = { id: crypto.randomUUID(), role: "user", content: trimmed };
@@ -655,52 +587,43 @@ export default function LumioAI() {
     setInput("");
     setIsLoading(true);
 
-    // Only deduct credits in agent mode — support is free
-    let agentCost = 0;
-    if (mode === "agent") {
-      agentCost = calcAgentCost(trimmed);
-      const newCredits = deductCredit(walletAddr, agentCost, dailyCredits);
-      setCredits(newCredits);
-    }
 
     try {
-      const history = [...messages, userMsg].slice(-12).map((m) => ({ role: m.role, content: m.content }));
-      const { data, error } = await supabase.functions.invoke("lumio-ai-chat", { body: { messages: history, mode, wallet_address: walletAddr } });
-      if (error) throw error;
+      // Local agent engine — no API calls needed
+      const localResponse = generateLocalResponse(trimmed, walletAddr);
 
-      const rawReply = data.reply || "Hmm, I couldn't process that. Try again?";
+      const rawReply = localResponse.reply || "Hmm, I couldn't process that. Try again?";
+      const data = localResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };
 
-      // Parse executable actions from the AI response (agent mode only)
+      // Parse executable actions from the AI response
       let actions: AIAction[] = [];
       let cleanReply = rawReply;
 
-      if (mode === "agent") {
-        if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
-          actions = data.actions.map((a: Record<string, unknown>) => ({
-            id: crypto.randomUUID(),
-            type: a.type as AIAction['type'],
-            label: (a.label as string) || String(a.type),
-            description: (a.description as string) || '',
-            params: (a.params as Record<string, unknown>) || {},
-            requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
-            estimatedCost: a.estimatedCost as string | undefined,
-            status: 'pending' as const,
-          }));
-        } else {
-          actions = parseActionsFromReply(rawReply);
-          cleanReply = stripActionBlocks(rawReply);
-        }
+      if (data.actions && Array.isArray(data.actions) && data.actions.length > 0) {
+        actions = data.actions.map((a: Record<string, unknown>) => ({
+          id: crypto.randomUUID(),
+          type: a.type as AIAction['type'],
+          label: (a.label as string) || String(a.type),
+          description: (a.description as string) || '',
+          params: (a.params as Record<string, unknown>) || {},
+          requiresWallet: aiActions.ACTION_REGISTRY[a.type as AIAction['type']]?.requiresWallet ?? false,
+          estimatedCost: a.estimatedCost as string | undefined,
+          status: 'pending' as const,
+        }));
+      } else {
+        actions = parseActionsFromReply(rawReply);
+        cleanReply = stripActionBlocks(rawReply);
       }
 
       // Parse generated SVG images (agent mode)
       let generatedImages: GeneratedImage[] | undefined;
-      if (mode === "agent" && data.images && Array.isArray(data.images) && data.images.length > 0) {
+      if (data.images && Array.isArray(data.images) && data.images.length > 0) {
         generatedImages = data.images.map((img: { id: number; svg: string }) => ({
           id: crypto.randomUUID(),
           name: `${img.id}.svg`,
           svg: img.svg,
         }));
-      } else if (mode === "agent") {
+      } else {
         // Fallback: parse SVGs from reply text
         const svgRegex = /```svg\s*\n([\s\S]*?)```/g;
         const svgs: GeneratedImage[] = [];
@@ -721,9 +644,9 @@ export default function LumioAI() {
 
       // Parse metadata blocks (agent mode)
       let metadataItems: Record<string, unknown>[] | undefined;
-      if (mode === "agent" && data.metadata && Array.isArray(data.metadata)) {
+      if (data.metadata && Array.isArray(data.metadata)) {
         metadataItems = data.metadata;
-      } else if (mode === "agent") {
+      } else {
         const metaRegex = /```metadata\s*\n([\s\S]*?)```/g;
         const metas: Record<string, unknown>[] = [];
         let metaMatch: RegExpExecArray | null;
@@ -760,18 +683,7 @@ export default function LumioAI() {
         aiActions.addActions(actions);
       }
 
-      // Auto-downgrade to support mode if credits are no longer sufficient for agent
-      if (mode === "agent" && agentCost > 0) {
-        const remaining = getCredits(walletAddr, dailyCredits);
-        if (remaining < AGENT_CREDIT_COST) {
-          setMode("support");
-          setMessages((prev) => [...prev, {
-            id: crypto.randomUUID(),
-            role: "assistant",
-            content: "**Credits exhausted.** You've used your daily agent credits — switched to **Support mode** automatically. Support is free and unlimited. Your credits reset at midnight. Hold more LUMI to earn more daily credits.",
-          }]);
-        }
-      }
+
 
       // Award LUMI for meaningful responses
       const reward = calculateLumiReward(cleanReply);
@@ -791,7 +703,7 @@ export default function LumioAI() {
         scheduleDebouncedSync(walletAddr, updated, fingerprint.current);
       }
     } catch {
-      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "**⚠️ System Update:**\n\nThe Lumio AI is currently limited because **$LUMI tokens have not yet been distributed on-chain**. While the contract is live, no wallets hold tokens yet, so the AI has no on-chain data to operate with.\n\nThe balances shown in the app are temporary off-chain figures and will be distributed later.\n\n**Upcoming:** AI restoration, Base & Monad deployments, presale giveaways, and full multi-chain $LUMI support (Gravity, Base, Monad)." }]);
+      setMessages((prev) => [...prev, { id: crypto.randomUUID(), role: "assistant", content: "**⚠️ Something went wrong.** Please try rephrasing your question or pick one of the quick actions below." }]);
     } finally {
       setIsLoading(false);
     }
@@ -811,10 +723,7 @@ export default function LumioAI() {
 
   const loadChat = (chat: SavedChat) => {
     setMessages(chat.messages);
-    // Respect LUMI gate when loading saved chats; map legacy "premium" to "support"
-    const rawMode = chat.mode as string;
-    const savedMode: Mode = rawMode === "premium" ? "support" : (rawMode === "agent" ? "agent" : "support");
-    setMode(savedMode === "agent" && userStats.lumi_balance < AGENT_LUMI_THRESHOLD ? "support" : savedMode);
+
     setActiveChatId(chat.id);
     setSidebarView("main");
     setSidebarOpen(false);
@@ -840,6 +749,18 @@ export default function LumioAI() {
       }));
       aiActions.updateAction(actionId, updates);
     };
+
+    // Handle open_support action — dispatch event to open SupportTicketDialog
+    if (action.type === 'open_support') {
+      window.dispatchEvent(new CustomEvent('open-support-chat', {
+        detail: { subject: 'Inquiry from Market Agent', category: 'general' },
+      }));
+      updateActionInMessages(action.id, {
+        status: 'success',
+        resultMessage: 'Support form opened!',
+      });
+      return;
+    }
 
     // Read-only actions
     if (!action.requiresWallet) {
@@ -1139,11 +1060,23 @@ export default function LumioAI() {
         });
       }
 
-      // Auto-continue the conversation after a successful transaction
-      const explorerLink = txHash ? `https://explorer.gravity.xyz/tx/${txHash}` : '';
-      const continuationMsg = explorerLink
-        ? `My "${action.label}" transaction was submitted successfully. Tx: ${explorerLink} — What should I do next?`
-        : `The "${action.label}" action completed. What should I do next?`;
+      // Auto-continue the conversation with workflow-aware follow-up
+      const explorerBase = (publicClient?.chain?.id === 143) ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
+      const explorerLink = txHash ? `${explorerBase}/tx/${txHash}` : '';
+      let continuationMsg: string;
+
+      // Detect what type of action was completed and tailor the follow-up
+      if (hookName === 'factory.createCollection') {
+        continuationMsg = `My collection has been deployed successfully! ${explorerLink ? `Transaction: ${explorerLink}` : ''} — The collection is now on-chain. What should I do next to set up metadata and start minting?`;
+      } else if (hookName === 'collection.setBaseURI') {
+        continuationMsg = `Base URI has been set on my collection. Metadata is now linked! How do I start minting NFTs?`;
+      } else if (hookName === 'launchpad.createToken') {
+        continuationMsg = `My token has been deployed successfully! ${explorerLink ? `Transaction: ${explorerLink}` : ''} — What options do I have now? Can I launch a presale?`;
+      } else {
+        continuationMsg = explorerLink
+          ? `My "${action.label}" transaction was submitted successfully. Tx: ${explorerLink} — What should I do next?`
+          : `The "${action.label}" action completed. What should I do next?`;
+      }
       // Small delay so the user sees the success state before the follow-up
       setTimeout(() => sendMessage(continuationMsg), 1200);
     } catch (e) {
@@ -1187,77 +1120,6 @@ export default function LumioAI() {
     setSidebarOpen(true);
   };
 
-  /* ── Mode selector ── */
-  const CurrentModeIcon = MODE_CONFIG[mode].icon;
-  const canAccessAgent = userStats.lumi_balance >= AGENT_LUMI_THRESHOLD;
-  const [showAgentGateDialog, setShowAgentGateDialog] = useState(false);
-
-  const handleModeSwitch = (key: Mode) => {
-    if (key === "agent" && !canAccessAgent) {
-      setShowAgentGateDialog(true);
-      setShowModeMenu(false);
-      return;
-    }
-    setMode(key);
-    setShowModeMenu(false);
-  };
-
-  const renderModeSelector = () => (
-    <div ref={modeMenuRef} className="relative">
-      <button
-        onClick={() => setShowModeMenu(!showModeMenu)}
-        className={cn(
-          "flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm transition-colors",
-          mode === "agent" ? "bg-orange-100 hover:bg-orange-200 text-orange-600" :
-          "bg-gray-100 hover:bg-gray-200 text-gray-600"
-        )}
-      >
-        <CurrentModeIcon className="h-3.5 w-3.5" />
-        <span className="hidden sm:inline">{MODE_CONFIG[mode].label}</span>
-        <ChevronDown className={cn("h-3 w-3 transition-transform", showModeMenu && "rotate-180")} />
-      </button>
-      {showModeMenu && (
-        <div className="absolute bottom-full left-0 mb-2 bg-white rounded-xl shadow-xl border border-gray-200 py-2 min-w-[260px] z-[100]">
-          <p className="px-3 pb-1.5 text-[10px] uppercase tracking-wider text-gray-400 font-semibold">Switch Mode</p>
-          {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => {
-            const isLocked = key === "agent" && !canAccessAgent;
-            return (
-              <button
-                key={key}
-                disabled={!cfg.available}
-                onClick={() => { if (cfg.available) handleModeSwitch(key); }}
-                className={cn(
-                  "w-full text-left px-3 py-2.5 flex items-center gap-3 text-sm transition-colors",
-                  !cfg.available ? "opacity-50 cursor-not-allowed text-gray-400" :
-                  "hover:bg-orange-50 text-gray-700",
-                  mode === key && cfg.available && !isLocked && "bg-orange-50 text-orange-600"
-                )}
-              >
-                <div className={cn(
-                  "h-7 w-7 rounded-lg flex items-center justify-center shrink-0",
-                  key === "agent" ? "bg-orange-100 text-orange-500" :
-                  "bg-gray-100 text-gray-500"
-                )}>
-                  {isLocked ? <Lock className="h-3.5 w-3.5" /> : <cfg.icon className="h-3.5 w-3.5" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="font-medium text-[13px]">{cfg.label}</div>
-                  <div className="text-[11px] text-gray-400 leading-tight">
-                    {isLocked
-                      ? `Hold ${AGENT_LUMI_THRESHOLD} LUMI to unlock`
-                      : cfg.description}
-                  </div>
-                </div>
-                {mode === key && !isLocked && <Check className="h-3.5 w-3.5 text-orange-500 shrink-0" />}
-                {isLocked && <span className="text-[10px] bg-orange-100 text-orange-600 rounded px-1.5 py-0.5 shrink-0 font-medium">{AGENT_LUMI_THRESHOLD} LUMI</span>}
-                {!cfg.available && !isLocked && <span className="text-[10px] bg-gray-100 text-gray-500 rounded px-1.5 py-0.5 shrink-0">Soon</span>}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
 
   /* ── Input bar ── */
   const renderInputBar = (landing: boolean) => {
@@ -1298,7 +1160,7 @@ export default function LumioAI() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={mode === "agent" ? "Ask Market Agent to trade, create, or generate..." : "Ask anything about Lumio..."}
+            placeholder="Ask Market Agent anything..."
             disabled={isLoading}
             rows={1}
             className={cn("w-full bg-transparent border-none resize-none text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-0 outline-none ring-0 disabled:opacity-50", landing ? "text-base min-h-[28px] max-h-[120px]" : "text-sm min-h-[20px] max-h-[100px]")}
@@ -1310,7 +1172,6 @@ export default function LumioAI() {
             <button className="h-8 w-8 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors" title="Attach (coming soon)" disabled>
               <Plus className="h-4 w-4 text-gray-400" />
             </button>
-            {renderModeSelector()}
           </div>
           <button
             onClick={() => sendMessage()}
@@ -1379,13 +1240,9 @@ export default function LumioAI() {
             <span className="text-sm font-semibold text-orange-500">LUMI</span>
           </div>
           <p className="text-xs text-gray-500 mt-2 leading-relaxed">
-            LUMI credits are earned daily based on your Lumio token holdings. The more you hold, the more you receive.
+            LUMI is earned through platform activity — using the agent, referring friends, and participating in the ecosystem.
           </p>
-          {!canAccessAgent && (
-            <div className="mt-2 p-2 rounded-lg bg-orange-200/30 border border-orange-200/40">
-              <p className="text-[11px] text-orange-700 font-medium">Hold {AGENT_LUMI_THRESHOLD} LUMI to unlock Market Agent mode</p>
-            </div>
-          )}
+
         </div>
 
         {/* How it works */}
@@ -1425,21 +1282,6 @@ export default function LumioAI() {
           </div>
         </div>
 
-        {/* Credit usage info */}
-        <div className="p-3 rounded-xl bg-gray-50 border border-gray-100">
-          <p className="text-xs font-semibold text-gray-600 mb-1">Credit Usage</p>
-          <div className="space-y-1">
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500">Support mode</span>
-              <span className="font-medium text-green-600">Free</span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-500">Agent mode (chat)</span>
-              <span className="font-medium text-orange-600">1.5 credits/message</span>
-            </div>
-          </div>
-          <p className="text-[11px] text-gray-400 mt-1.5">You get {dailyCredits} daily credits (LUMI ÷ 2, min 5). Support mode doesn't consume any.</p>
-        </div>
 
         {/* Referral Section */}
         <div>
@@ -1463,8 +1305,8 @@ export default function LumioAI() {
             </div>
             <div className="h-6 w-px bg-gray-200" />
             <div className="text-center">
-              <p className="text-lg font-bold text-gray-800">{credits}</p>
-              <p className="text-[11px] text-gray-400">Credits Left</p>
+              <p className="text-lg font-bold text-gray-800">{userStats.total_prompts}</p>
+              <p className="text-[11px] text-gray-400">Prompts</p>
             </div>
           </div>
         </div>
@@ -1474,77 +1316,6 @@ export default function LumioAI() {
           <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 w-56 bg-gray-800 text-white text-[10px] leading-relaxed rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
             After the Lumio presale concludes, participants can claim their tokens directly through the Launchpad. Your LUMI balance reflects your share of daily distributions.
           </div>
-        </div>
-      </div>
-    </div>
-  );
-
-  const renderSidebarSettings = () => (
-    <div className="flex flex-col h-full">
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-gray-100">
-        <button onClick={() => setSidebarView("main")} className="h-7 w-7 rounded-full hover:bg-gray-100 flex items-center justify-center"><ArrowLeft className="h-4 w-4 text-gray-500" /></button>
-        <span className="font-semibold text-gray-800 text-sm">Settings</span>
-      </div>
-      <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
-        {/* App mode */}
-        <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Appearance</p>
-          <div className="flex items-center justify-between p-3 rounded-xl border border-gray-100">
-            <div className="flex items-center gap-2">
-              <Sun className="h-4 w-4 text-gray-500" />
-              <span className="text-sm text-gray-700">Theme</span>
-            </div>
-            <div className="flex items-center gap-1 bg-gray-100 rounded-lg p-0.5">
-              <button className="px-2.5 py-1 rounded-md bg-white text-xs font-medium text-gray-700 shadow-sm">Light</button>
-              <button className="px-2.5 py-1 rounded-md text-xs text-gray-400 hover:text-gray-600"><Moon className="h-3 w-3" /></button>
-            </div>
-          </div>
-        </div>
-
-        {/* Mode preference */}
-        <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Default Mode</p>
-          <div className="space-y-1.5">
-            {(Object.entries(MODE_CONFIG) as [Mode, (typeof MODE_CONFIG)[Mode]][]).map(([key, cfg]) => {
-              const isLocked = key === "agent" && !canAccessAgent;
-              return (
-                <button
-                  key={key}
-                  disabled={!cfg.available}
-                  onClick={() => { if (cfg.available) handleModeSwitch(key); }}
-                  className={cn(
-                    "w-full flex items-center gap-2.5 p-3 rounded-xl border text-sm transition-colors text-left",
-                    isLocked ? "border-orange-200 bg-orange-50/50 text-gray-500 hover:border-orange-300 cursor-pointer" :
-                    mode === key ? "border-orange-300 bg-orange-50 text-orange-600" : "border-gray-100 text-gray-600 hover:border-gray-200",
-                    !cfg.available && !isLocked && "opacity-50 cursor-not-allowed"
-                  )}
-                >
-                  {isLocked ? <Lock className="h-4 w-4 shrink-0 text-orange-400" /> : <cfg.icon className="h-4 w-4 shrink-0" />}
-                  <div className="flex-1">
-                    <span className="font-medium">{cfg.label}</span>
-                    <span className="text-xs text-gray-400 ml-1.5">
-                      {isLocked ? `Hold ${AGENT_LUMI_THRESHOLD} LUMI to unlock` : cfg.description}
-                    </span>
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Lumio link */}
-        <div>
-          <p className="text-xs text-gray-400 uppercase tracking-wider font-semibold mb-2">Platform</p>
-          <button
-            onClick={() => navigate("/")}
-            className="w-full flex items-center justify-between p-3 rounded-xl border border-gray-100 hover:border-orange-200 transition-colors"
-          >
-            <div className="flex items-center gap-2">
-              <ExternalLink className="h-4 w-4 text-orange-500" />
-              <span className="text-sm text-gray-700">Go to Lumio Marketplace</span>
-            </div>
-            <ChevronRight className="h-4 w-4 text-gray-300" />
-          </button>
         </div>
       </div>
     </div>
@@ -1586,13 +1357,9 @@ Content-Type: application/json`}</pre>
               <p className="font-semibold text-gray-800 text-sm mb-2">Modes</p>
               <p className="text-xs text-gray-500 mb-3">The API exposes two operational modes.</p>
               <div className="space-y-2">
-                <div className="p-2.5 rounded-lg bg-green-50 border border-green-100">
-                  <p className="text-xs font-semibold text-green-700">support <span className="font-normal text-green-600">— Free</span></p>
-                  <p className="text-[11px] text-green-600 mt-0.5">Guidance, diagnostics & how-to. No actions emitted.</p>
-                </div>
                 <div className="p-2.5 rounded-lg bg-orange-50 border border-orange-100">
-                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— 1.5 credits / message</span></p>
-                  <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations. Requires holding {AGENT_LUMI_THRESHOLD} LUMI.</p>
+                  <p className="text-xs font-semibold text-orange-700">agent <span className="font-normal text-orange-600">— Unlimited</span></p>
+                  <p className="text-[11px] text-orange-600 mt-0.5">Full execution: returns action blocks for marketplace, launchpad &amp; token operations.</p>
                 </div>
               </div>
             </div>
@@ -1802,14 +1569,12 @@ Content-Type: application/json`}</pre>
               </div>
             </div>
 
-            {/* Credit System */}
+            {/* LUMI Rewards */}
             <div className="p-4 rounded-xl border border-gray-100">
-              <p className="font-semibold text-gray-800 text-sm mb-2">Credit System</p>
+              <p className="font-semibold text-gray-800 text-sm mb-2">LUMI Rewards</p>
               <div className="space-y-2 text-xs text-gray-500">
-                <p>Each <code className="bg-gray-100 px-1 rounded">agent</code> mode request costs <strong>1.5 credits</strong>. Support mode is free and unlimited.</p>
-                <p>Credits are distributed daily based on your Lumio token holdings — they are not purchasable.</p>
-                <p>Free users receive <strong>{BASE_DAILY_CREDITS} credits/day</strong>. LUMI holders get <strong>LUMI ÷ 2</strong> credits/day (minimum {BASE_DAILY_CREDITS}).</p>
-                <p>Holding <strong>{AGENT_LUMI_THRESHOLD}+ LUMI</strong> unlocks agent mode.</p>
+                <p>Every meaningful interaction earns you <strong>LUMI tokens</strong> automatically.</p>
+                <p>Refer friends to earn <strong>+1 LUMI</strong> per referral. LUMI is not purchasable — only earned through activity.</p>
               </div>
             </div>
 
@@ -1876,12 +1641,8 @@ if (data.actions?.length) {
                   <span>Missing or invalid API key</span>
                 </div>
                 <div className="flex items-start gap-2">
-                  <span className="font-mono text-red-400 shrink-0">402</span>
-                  <span>No credits remaining (agent mode only)</span>
-                </div>
-                <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">403</span>
-                  <span>Insufficient LUMI balance for agent mode</span>
+                  <span>Forbidden — blacklisted or unauthorized</span>
                 </div>
                 <div className="flex items-start gap-2">
                   <span className="font-mono text-red-400 shrink-0">500</span>
@@ -2111,45 +1872,19 @@ if (data.actions?.length) {
         <button onClick={() => setSidebarView("earn")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
           <Gift className="h-4 w-4" />Earn LUMI
         </button>
-        <button onClick={() => setSidebarView("developer")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
-          <Code2 className="h-4 w-4" />Developer
-        </button>
-        <button onClick={() => setSidebarView("settings")} className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl hover:bg-gray-50 transition-colors text-gray-600 text-sm">
-          <Settings className="h-4 w-4" />Settings
-        </button>
+
       </nav>
 
-      {/* Premium card */}
-      <div className="mx-3 mb-2 p-3 rounded-xl bg-gradient-to-br from-orange-500 to-orange-600 text-white shrink-0">
-        <div className="flex items-center gap-2 mb-1.5">
-          <Crown className="h-4 w-4" />
-          <span className="font-semibold text-sm">Go Premium</span>
-        </div>
-        <p className="text-white/80 text-xs leading-relaxed mb-2.5">Unlimited credits, priority responses & exclusive features.</p>
-        <button
-          onClick={() => setShowPremiumDialog(true)}
-          className="w-full py-2 bg-white text-orange-600 rounded-lg text-sm font-semibold hover:bg-white/90 transition-colors"
-        >
-          Upgrade
-        </button>
-      </div>
-
-      {/* Credits & LUMI bar */}
+      {/* LUMI balance bar */}
       <div className="px-4 py-3 border-t border-gray-100 shrink-0">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-xs text-gray-500">LUMI Balance</span>
-          <span className="text-sm font-semibold text-orange-600">{userStats.lumi_balance.toFixed(2)}</span>
-        </div>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-gray-500">Daily Credits</span>
+          <span className="text-xs text-gray-500">LUMI Balance</span>
           <div className="flex items-center gap-1">
-            <Zap className="h-3 w-3 text-orange-500" />
-            <span className="text-sm font-semibold text-gray-800">{credits}/{dailyCredits}</span>
+            <Coins className="h-3 w-3 text-orange-500" />
+            <span className="text-sm font-semibold text-orange-600">{userStats.lumi_balance.toFixed(2)}</span>
           </div>
         </div>
-        <div className="mt-1.5 h-1.5 bg-gray-100 rounded-full overflow-hidden">
-          <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${(credits / dailyCredits) * 100}%` }} />
-        </div>
+        <p className="text-[10px] text-gray-400 mt-1">Earned through usage &amp; referrals</p>
       </div>
     </div>
   );
@@ -2157,106 +1892,7 @@ if (data.actions?.length) {
   /* ═══════════ RENDER ═══════════ */
   return (
     <>
-    {/* Agent Gate Dialog — shown on click when user doesn't hold enough LUMI */}
-    {showAgentGateDialog && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowAgentGateDialog(false)}>
-        <div className="bg-white rounded-2xl shadow-2xl max-w-sm w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-5 text-center">
-            <Lock className="h-8 w-8 text-white mx-auto mb-2" />
-            <h2 className="text-xl font-bold text-white">Market Agent Locked</h2>
-            <p className="text-white/80 text-sm mt-1">Hold {AGENT_LUMI_THRESHOLD} LUMI to unlock</p>
-          </div>
-          <div className="p-5 space-y-4">
-            <div className="p-3 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
-              <p className="text-xs text-gray-500 mb-1">Your LUMI Balance</p>
-              <p className="text-xl font-bold text-gray-800">{userStats.lumi_balance.toFixed(2)} <span className="text-sm font-semibold text-orange-500">LUMI</span></p>
-              <div className="mt-2 h-2 bg-gray-100 rounded-full overflow-hidden">
-                <div className="h-full bg-orange-500 rounded-full transition-all" style={{ width: `${Math.min((userStats.lumi_balance / AGENT_LUMI_THRESHOLD) * 100, 100)}%` }} />
-              </div>
-              <p className="text-[11px] text-gray-400 mt-1">{Math.max(0, AGENT_LUMI_THRESHOLD - userStats.lumi_balance).toFixed(0)} more LUMI needed</p>
-            </div>
-            <div className="space-y-2 text-xs text-gray-500">
-              <p className="font-medium text-gray-700 text-sm">How to earn LUMI:</p>
-              <div className="flex items-start gap-2">
-                <Coins className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
-                <span>Hold Lumio tokens — credits are distributed daily based on your share</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <MessageCircle className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
-                <span>Use Support mode (free) to earn bonus LUMI from quality prompts</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Users className="h-3.5 w-3.5 text-orange-500 shrink-0 mt-0.5" />
-                <span>Refer friends — earn +1 LUMI per referral</span>
-              </div>
-            </div>
-            <div className="relative group">
-              <p className="text-[10px] text-gray-300 text-center cursor-help">LUMI is not for sale — earned through platform participation</p>
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 w-52 bg-gray-800 text-white text-[10px] leading-relaxed rounded-lg px-3 py-2 shadow-lg opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity z-50">
-                After the Lumio presale concludes, participants can claim their tokens via the Launchpad.
-              </div>
-            </div>
-            <button
-              onClick={() => setShowAgentGateDialog(false)}
-              className="w-full py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
-            >
-              Got it
-            </button>
-          </div>
-        </div>
-      </div>
-    )}
 
-    {/* Premium Dialog */}
-    {showPremiumDialog && (
-      <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowPremiumDialog(false)}>
-        <div className="bg-white rounded-2xl shadow-2xl max-w-md w-full mx-4 overflow-hidden" onClick={(e) => e.stopPropagation()}>
-          <div className="bg-gradient-to-br from-orange-500 to-orange-600 p-6 text-center">
-            <Crown className="h-10 w-10 text-white mx-auto mb-3" />
-            <h2 className="text-2xl font-bold text-white">Go Premium</h2>
-            <p className="text-white/80 text-sm mt-1">Unlock the full power of Market Agent</p>
-          </div>
-          <div className="p-6 space-y-4">
-            <div className="space-y-3">
-              {[
-                { icon: Zap, text: "Unlimited daily credits" },
-                { icon: Crown, text: "Priority AI responses" },
-                { icon: Code2, text: "Advanced API access" },
-                { icon: Shield, text: "Early access to new features" },
-              ].map((item, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <div className="h-8 w-8 rounded-full bg-orange-100 flex items-center justify-center shrink-0">
-                    <item.icon className="h-4 w-4 text-orange-500" />
-                  </div>
-                  <span className="text-sm text-gray-700">{item.text}</span>
-                </div>
-              ))}
-            </div>
-            <div className="p-4 rounded-xl bg-orange-50 border border-orange-200/60 text-center">
-              <p className="text-xs text-orange-600/70 uppercase tracking-wider font-semibold mb-1">Premium Card</p>
-              <p className="text-sm text-gray-600 leading-relaxed">
-                Purchase a <strong className="text-orange-600">Lumio Premium Card NFT</strong> to unlock unlimited access.
-                Premium Cards are available on the Lumio Marketplace.
-              </p>
-            </div>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setShowPremiumDialog(false)}
-                className="flex-1 py-2.5 border border-gray-200 text-gray-600 rounded-xl text-sm font-medium hover:bg-gray-50 transition-colors"
-              >
-                Maybe Later
-              </button>
-              <button
-                onClick={() => { setShowPremiumDialog(false); navigate("/collections"); }}
-                className="flex-1 py-2.5 bg-orange-500 text-white rounded-xl text-sm font-semibold hover:bg-orange-600 transition-colors"
-              >
-                Browse Cards
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-    )}
     <div className="h-screen bg-orange-50 flex relative overflow-hidden">
       {/* Overlay */}
       {sidebarOpen && <div className="fixed inset-0 bg-black/30 z-40 md:hidden" onClick={() => setSidebarOpen(false)} />}
@@ -2277,12 +1913,7 @@ if (data.actions?.length) {
             <Pencil className="h-[18px] w-[18px] text-gray-500" />
           </button>
           <div className="flex-1" />
-          <button onClick={() => openSidebar("developer")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Developer">
-            <Code2 className="h-5 w-5 text-gray-500" />
-          </button>
-          <button onClick={() => openSidebar("settings")} className="h-10 w-10 rounded-full hover:bg-orange-100 flex items-center justify-center transition-colors" title="Settings">
-            <Settings className="h-5 w-5 text-gray-500" />
-          </button>
+
         </div>
 
         {/* Expanded sidebar */}
@@ -2290,7 +1921,7 @@ if (data.actions?.length) {
           {sidebarView === "main" && renderSidebarMain()}
           {sidebarView === "history" && renderSidebarHistory()}
           {sidebarView === "earn" && renderSidebarEarn()}
-          {sidebarView === "settings" && renderSidebarSettings()}
+          
           {sidebarView === "developer" && renderSidebarDeveloper()}
         </div>
       </div>
@@ -2323,11 +1954,6 @@ if (data.actions?.length) {
               <Coins className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
               <span className="text-gray-800 text-xs md:text-sm font-semibold">{userStats.lumi_balance.toFixed(2)}</span>
               <span className="text-gray-400 text-[10px] md:text-xs hidden sm:inline">LUMI</span>
-            </div>
-            <div className="flex items-center gap-1 md:gap-1.5 bg-white rounded-full px-2 md:px-3 py-1 md:py-1.5 shadow-sm border border-orange-200/50">
-              <Zap className="h-3 md:h-3.5 w-3 md:w-3.5 text-orange-500" />
-              <span className="text-gray-800 text-xs md:text-sm font-semibold">{credits}</span>
-              <span className="text-gray-400 text-[10px] md:text-xs">/{dailyCredits}</span>
             </div>
             <button
               onClick={() => navigate("/")}
@@ -2412,20 +2038,13 @@ if (data.actions?.length) {
                     </div>
                   </div>
                 )}
-                {credits === 0 && !isLoading && (
-                  <div className="mx-auto text-center p-4 bg-white rounded-2xl border border-orange-200/60 shadow-sm max-w-md">
-                    <Zap className="h-5 w-5 text-orange-400 mx-auto mb-2" />
-                    <p className="text-gray-800 font-semibold text-sm">No credits remaining</p>
-                    <p className="text-gray-400 text-xs mt-1">Daily credits reset at midnight. Top up for unlimited access.</p>
-                  </div>
-                )}
                 <div ref={messagesEndRef} />
               </div>
             </div>
             <div className="bg-orange-50/80 backdrop-blur-sm shrink-0">
               <div className="max-w-3xl mx-auto px-3 md:px-6 py-2 md:py-3">
                 {/* Folder builder: shows when agent has accumulated images/metadata */}
-                {mode === "agent" && (imageFolder.length > 0 || metadataFolder.length > 0) && (
+                {(imageFolder.length > 0 || metadataFolder.length > 0) && (
                   <div className="mb-3">
                     <AIMetadataBuilder
                       metadata={metadataFolder}
@@ -2448,14 +2067,15 @@ if (data.actions?.length) {
             <h1 className="text-2xl md:text-4xl lg:text-[42px] font-semibold text-gray-800 mb-6 md:mb-10 text-center leading-tight">Where should we start?</h1>
             <div className="w-full max-w-2xl mb-4 md:mb-8 px-2 md:px-0">{renderInputBar(true)}</div>
             <div className="flex flex-wrap justify-center gap-2 md:gap-2.5 max-w-2xl px-2">
-              {(QUICK_ACTIONS_BY_MODE[mode] || QUICK_ACTIONS_BY_MODE.support).map((action) => (
+              {QUICK_ACTIONS.map((action) => (
                 <button
                   key={action.label}
                   onClick={() => sendMessage(action.prompt)}
-                  disabled={isLoading || credits <= 0}
-                  className="bg-white border border-orange-200/60 rounded-full px-3 md:px-4 py-2 md:py-2.5 text-xs md:text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  disabled={isLoading}
+                  className="flex items-center gap-2 bg-white border border-orange-200/60 rounded-2xl px-4 py-3 text-sm text-gray-600 hover:bg-orange-50 hover:border-orange-300 hover:text-gray-800 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {action.label}
+                  <span>{action.icon}</span>
+                  <span>{action.label}</span>
                 </button>
               ))}
             </div>
