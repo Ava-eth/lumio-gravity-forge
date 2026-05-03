@@ -29,7 +29,7 @@ export function TokenDeployerDialog({ open, onOpenChange }: TokenDeployerDialogP
   const config = useConfig();
   const { address, isConnected, chain } = useAccount();
   const isMonad = chain?.id === monadChain.id;
-  const currencySymbol = isMonad ? 'MON' : 'G';
+  const currencySymbol = chain?.id === 8453 ? 'ETH' : (isMonad ? 'MON' : 'G');
   const txChain = isMonad ? (monadChain as any) : gravityChain;
   const [tokenName, setTokenName] = useState('');
   const [tokenSymbol, setTokenSymbol] = useState('');

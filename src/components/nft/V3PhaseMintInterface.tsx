@@ -101,7 +101,7 @@ export function V3PhaseMintInterface({
   // Determine the correct chain for this collection
   const collectionChainId = chainIdProp || gravityChain.id;
   const isMonad = collectionChainId === monadChain.id;
-  const currencySymbol = isMonad ? 'MON' : 'G';
+  const currencySymbol = chain?.id === 8453 ? 'ETH' : (isMonad ? 'MON' : 'G');
   const networkName = isMonad ? 'Monad' : 'Gravity';
   const isWrongNetwork = chain?.id !== collectionChainId;
 

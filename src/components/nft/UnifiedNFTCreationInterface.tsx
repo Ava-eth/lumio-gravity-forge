@@ -21,7 +21,7 @@ export const UnifiedNFTCreationInterface = () => {
   
   const isMonad = chain?.id === monadChain.id;
   const explorerBaseUrl = isMonad ? 'https://monadscan.com' : 'https://explorer.gravity.xyz';
-  const currencySymbol = isMonad ? 'MON' : 'G';
+  const currencySymbol = chain?.id === 8453 ? 'ETH' : (isMonad ? 'MON' : 'G');
 
   // Use unified user data hook with auto-refresh
   const { data: userData } = useUserData(address);
