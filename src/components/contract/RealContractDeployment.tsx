@@ -201,7 +201,7 @@ export function RealContractDeployment() {
       });
 
       // Show deployment confirmation toast with actual fees
-      const cs = chain?.id === monadChain.id ? 'MON' : 'G';
+      const cs = chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G';
       toast({
         title: `⚙️ ${factoryVersion} Contract Deployment Started`,
         description: `Deploying "${contractData.name}" - Fee: ${currentTotalFee}${cs} (${currentDeploymentFee}${cs} + ${currentCollectionFee}${cs}). Confirm in your wallet.`
@@ -455,7 +455,7 @@ export function RealContractDeployment() {
                <div>
                 <Label className="text-sm font-medium">{factoryVersion === 'V3' ? 'Pricing' : 'Mint Price'}</Label>
                 <p className="font-semibold">
-                  {factoryVersion === 'V3' ? 'Multi-phase (configure below)' : `${contractData.mintPrice}${chain?.id === monadChain.id ? 'MON' : 'G'}`}
+                  {factoryVersion === 'V3' ? 'Multi-phase (configure below)' : `${contractData.mintPrice}${chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'}`}
                 </p>
               </div>
               <div>
@@ -561,7 +561,7 @@ export function RealContractDeployment() {
           Deploy Your {contractData.isSoulbound ? 'SBT' : 'NFT'} Collection
         </CardTitle>
         <p className="text-muted-foreground">
-          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}. You'll pay gas fees with your {chain?.id === monadChain.id ? 'MON' : 'G'} tokens.
+          Create your own {contractData.isSoulbound ? 'Soulbound Token (non-transferable)' : 'NFT'} smart contract on {chain?.id === monadChain.id ? 'Monad' : 'Gravity Chain'}. You'll pay gas fees with your {chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} tokens.
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -603,7 +603,7 @@ export function RealContractDeployment() {
                   Simple fixed price minting. Best for straightforward launches.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'})
+                  Fee: {totalFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'})
                 </div>
               </Label>
             </div>
@@ -623,7 +623,7 @@ export function RealContractDeployment() {
                   Multiple mint phases: OG, Whitelist, Public with different prices & limits.
                 </p>
                 <div className="text-xs text-muted-foreground mt-2">
-                  Fee: {totalFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFeeV3}{chain?.id === monadChain.id ? 'MON' : 'G'})
+                  Fee: {totalFeeV3}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} ({deploymentFeeV3}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} + {collectionFeeV3}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'})
                 </div>
               </Label>
             </div>
@@ -642,7 +642,7 @@ export function RealContractDeployment() {
 
               </p>
                 <ul className="text-sm text-purple-700 dark:text-purple-300 mt-2 space-y-1 list-disc list-inside">
-                  <li>Different prices per phase (OG: free, WL: 10{chain?.id === monadChain.id ? 'MON' : 'G'}, Public: 50{chain?.id === monadChain.id ? 'MON' : 'G'})</li>
+                  <li>Different prices per phase (OG: free, WL: 10{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'}, Public: 50{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'})</li>
                   <li>Per-phase and global wallet limits</li>
                   <li>Time-based phases (start/end dates)</li>
                   <li>Allowlist management for each phase</li>
@@ -705,7 +705,7 @@ export function RealContractDeployment() {
           {/* Only show fixed mint price for V2 */}
           {factoryVersion === 'V2' &&
            <div className="space-y-2">
-              <Label htmlFor="mintPrice">Mint Price ({chain?.id === monadChain.id ? 'MON' : 'G'})</Label>
+              <Label htmlFor="mintPrice">Mint Price ({chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'})</Label>
               <Input
               id="mintPrice"
               type="number"
@@ -714,7 +714,7 @@ export function RealContractDeployment() {
               value={contractData.mintPrice}
               onChange={(e) => handleInputChange('mintPrice', e.target.value)} />
             
-              <p className="text-xs text-muted-foreground">Price per NFT in {chain?.id === monadChain.id ? 'MON' : 'G'} tokens</p>
+              <p className="text-xs text-muted-foreground">Price per NFT in {chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} tokens</p>
             </div>
           }
           <div className="space-y-2">
@@ -787,7 +787,7 @@ export function RealContractDeployment() {
             <div className="flex items-center justify-between">
               <div>
                 <Label className="font-medium">Revenue Withdrawal</Label>
-                <p className="text-xs text-muted-foreground">Withdraw collected {chain?.id === monadChain.id ? 'MON' : 'G'} tokens</p>
+                <p className="text-xs text-muted-foreground">Withdraw collected {chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} tokens</p>
               </div>
               <Switch
                 checked={contractData.enableWithdrawals}
@@ -926,19 +926,19 @@ export function RealContractDeployment() {
             chain?.id !== gravityChain.id && chain?.id !== monadChain.id ?
             <>
                   <Rocket className="w-4 h-4 mr-2" />
-                  Switch Network & Deploy ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
+                  Switch Network & Deploy ({currentTotalFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </> :
 
             <>
                   {factoryVersion === 'V3' ? <Layers className="w-4 h-4 mr-2" /> : <Rocket className="w-4 h-4 mr-2" />}
-                  Deploy {factoryVersion} Collection ({currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
+                  Deploy {factoryVersion} Collection ({currentTotalFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} + gas)
                 </>
             }
             </Button>
           }
           
           <p className="text-xs text-center text-muted-foreground">
-            Platform fee: {currentTotalFee}{chain?.id === monadChain.id ? 'MON' : 'G'} ({currentDeploymentFee}{chain?.id === monadChain.id ? 'MON' : 'G'} + {currentCollectionFee}{chain?.id === monadChain.id ? 'MON' : 'G'}) • Gas fees additional • All fees paid in {chain?.id === monadChain.id ? 'MON' : 'G'} tokens
+            Platform fee: {currentTotalFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} ({currentDeploymentFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} + {currentCollectionFee}{chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'}) • Gas fees additional • All fees paid in {chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G'} tokens
             {factoryVersion === 'V3' && ' • Configure mint phases after deployment'}
           </p>
         </div>

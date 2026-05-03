@@ -44,7 +44,7 @@ export function CreateAuctionDialog({
   const [allowedBidder, setAllowedBidder] = useState("");
 
   const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
-  const currencySymbol = chain?.id === monadChain.id ? 'MON' : 'G';
+  const currencySymbol = chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G';
 
   const { writeContract, data: hash, error, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
