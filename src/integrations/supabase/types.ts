@@ -3439,6 +3439,7 @@ export type Database = {
           banner_image: string | null
           base_uri: string | null
           category: string | null
+          chain_id: number
           collection_page_priority: number | null
           contract_address: string
           contract_name: string
@@ -3486,6 +3487,7 @@ export type Database = {
           banner_image?: string | null
           base_uri?: string | null
           category?: string | null
+          chain_id?: number
           collection_page_priority?: number | null
           contract_address: string
           contract_name: string
@@ -3533,6 +3535,7 @@ export type Database = {
           banner_image?: string | null
           base_uri?: string | null
           category?: string | null
+          chain_id?: number
           collection_page_priority?: number | null
           contract_address?: string
           contract_name?: string
@@ -4582,6 +4585,7 @@ export type Database = {
           banner_image: string
           base_uri: string
           category: string
+          chain_id: number
           contract_address: string
           contract_name: string
           contract_symbol: string

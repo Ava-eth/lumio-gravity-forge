@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { Link } from "react-router-dom";
 import { isPast, isFuture } from "date-fns";
 import { awardLP } from "@/services/lpPurchaseApi";
-import { v4 as uuidv4 } from "uuid";
+const uuidv4 = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 import { V3PhaseMintInterface } from "./V3PhaseMintInterface";
 import { useCollectionChain } from "@/hooks/useCollectionChain";
 
