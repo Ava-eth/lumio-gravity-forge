@@ -113,7 +113,7 @@ export function CreatorsCarousel() {
                         {collection.collection_name}
                       </h3>
                       <p className="text-xs text-muted-foreground">
-                        Floor: {collection.floor_price > 0 ? `${collection.floor_price.toFixed(3)} ${collection.chain_id === 143 ? 'MON' : 'G'}` : "—"}
+                        Floor: {collection.floor_price > 0 ? `${collection.floor_price.toFixed(3)} ${collection.chain_id === 8453 ? 'ETH' : collection.chain_id === 143 ? 'MON' : 'G'}` : "—"}
                       </p>
                     </div>
                   </div>

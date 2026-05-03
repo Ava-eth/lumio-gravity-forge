@@ -373,7 +373,7 @@ export function LiveMintInterface() {
                   {mintPrice && (
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Mint Price:</span>
-                      <span className="text-sm font-mono">{formatEther(mintPrice)} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}</span>
+                      <span className="text-sm font-mono">{formatEther(mintPrice)} {selectedContractData?.chain_id === 8453 ? 'ETH' : selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}</span>
                     </div>
                   )}
                   {maxSupply && tokenCounter && (
@@ -424,7 +424,7 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium">Mint Price:</span>
                           <Badge variant="outline" className="font-mono text-xs">
-                            {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
+                            {formatEther(BigInt(mintPrice.toString()) * BigInt(amount || 1))} {selectedContractData?.chain_id === 8453 ? 'ETH' : selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}
@@ -432,7 +432,7 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between">
                           <span className="text-sm font-medium">Platform Fee:</span>
                           <Badge variant="outline" className="font-mono text-xs">
-                            {formatEther(BigInt(nftFee.toString()) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
+                            {formatEther(BigInt(nftFee.toString()) * BigInt(amount || 1))} {selectedContractData?.chain_id === 8453 ? 'ETH' : selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}
@@ -440,7 +440,7 @@ export function LiveMintInterface() {
                         <div className="flex items-center justify-between pt-2 border-t">
                           <span className="text-sm font-medium">Total Cost:</span>
                           <Badge variant="default" className="font-mono">
-                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} {selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
+                            {formatEther((BigInt(mintPrice.toString()) + BigInt(nftFee.toString())) * BigInt(amount || 1))} {selectedContractData?.chain_id === 8453 ? 'ETH' : selectedContractData?.chain_id === monadChain.id ? 'MON' : 'G'}
                           </Badge>
                         </div>
                       )}

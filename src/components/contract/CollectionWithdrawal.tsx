@@ -23,7 +23,7 @@ export function CollectionWithdrawal({ contractAddress, collectionName, chainId,
   const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   const contractChainId = chainId || 1625;
-  const currencySymbol = contractChainId === monadChain.id ? 'MON' : 'G';
+  const currencySymbol = contractChainId === 8453 ? 'ETH' : contractChainId === monadChain.id ? 'MON' : 'G';
 
   const { writeContractAsync } = useWriteContract();
 
