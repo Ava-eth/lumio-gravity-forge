@@ -61,7 +61,7 @@ export function useUserContracts() {
       
       // Create public clients per chain
       const { baseChain } = await import('@/config/chains');
-      const clients: Record<number, ReturnType<typeof createPublicClient>> = {
+      const clients: Record<number, any> = {
         [gravityChain.id]: createPublicClient({ chain: gravityChain, transport: http() }),
         [monadChain.id]: createPublicClient({ chain: monadChain as any, transport: http(monadChain.rpcUrls.default.http[0]) }),
         [baseChain.id]: createPublicClient({ chain: baseChain as any, transport: http() }),
