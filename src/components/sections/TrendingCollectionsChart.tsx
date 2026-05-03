@@ -154,7 +154,7 @@ export default function TrendingCollectionsChart({
                           )}
                         </div>
                         <div className="text-[10px] text-muted-foreground truncate">
-                          <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} ${col.chain_id === 143 ? 'MON' : 'G'}` : "—"}</span>
+                          <span className="font-semibold text-foreground">{typeof col.floor_price === "number" && col.floor_price > 0 ? `${col.floor_price.toFixed(2)} ${col.chain_id === 8453 ? 'ETH' : col.chain_id === 143 ? 'MON' : 'G'}` : "—"}</span>
                         </div>
                       </div>
                     </div>
@@ -247,8 +247,8 @@ export default function TrendingCollectionsChart({
                   <td className="p-2 text-right whitespace-nowrap">
                     <span className="font-semibold text-primary text-sm">
                       {typeof col.floor_price === "number" && col.floor_price > 0 
-                        ? `${col.floor_price >= 1000 ? (col.floor_price/1000).toFixed(2) + 'k' : col.floor_price.toFixed(2)} ${col.chain_id === 143 ? 'MON' : 'G'}` 
-                        : `0 ${col.chain_id === 143 ? 'MON' : 'G'}`}
+                        ? `${col.floor_price >= 1000 ? (col.floor_price/1000).toFixed(2) + 'k' : col.floor_price.toFixed(2)} ${col.chain_id === 8453 ? 'ETH' : col.chain_id === 143 ? 'MON' : 'G'}` 
+                        : `0 ${col.chain_id === 8453 ? 'ETH' : col.chain_id === 143 ? 'MON' : 'G'}`}
                     </span>
                   </td>
                   <td className="p-2 text-right whitespace-nowrap">

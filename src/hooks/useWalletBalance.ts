@@ -20,7 +20,7 @@ export const useWalletBalance = () => {
     ? parseFloat(nativeBalance.formatted).toFixed(2)
     : '0';
 
-  const currencySymbol = chain?.id === monadChain.id ? 'MON' : 'G';
+  const currencySymbol = chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G';
 
   const refreshBalances = async () => {
     // Balances are automatically refreshed by wagmi

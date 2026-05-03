@@ -28,7 +28,7 @@ export function UserERC20Manager() {
   const activeChain = isMonad ? monadChain : gravityChain;
   const rpcUrl = isMonad ? monadChain.rpcUrls.default.http[0] : 'https://rpc.gravity.xyz';
   const explorerBase = isMonad ? monadChain.blockExplorers?.default?.url || 'https://monadexplorer.com' : 'https://explorer.gravity.xyz';
-  const currencySymbol = isMonad ? 'MON' : 'G';
+  const currencySymbol = chain?.id === 8453 ? 'ETH' : (isMonad ? 'MON' : 'G');
 
   // Check Discord linking
   useEffect(() => {
