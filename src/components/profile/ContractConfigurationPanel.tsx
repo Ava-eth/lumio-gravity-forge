@@ -761,7 +761,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                     <Copy className="w-3 h-3" />
                   </Button>
                   <a
-                    href={`${contractChainId === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${contract.contract_address}`}
+                    href={`${contractChainId === 8453 ? 'https://basescan.org' : contractChainId === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${contract.contract_address}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
