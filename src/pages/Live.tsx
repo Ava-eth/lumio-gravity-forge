@@ -112,12 +112,14 @@ function CollectionPriceDisplay({
   const displayPrice = factoryVersion === 'V3' && v3LowestPrice !== null ? v3LowestPrice : mintPrice;
   
   const isMonadCollection = chainId === monadChain.id;
-  const currencyLabel = isMonadCollection ? 'MON' : 'G';
+  const isBaseCollection = chainId === 8453;
+  const currencyLabel = isBaseCollection ? 'ETH' : isMonadCollection ? 'MON' : 'G';
+  const isNativeNonG = isMonadCollection || isBaseCollection;
   
   return <div className="font-bold text-sm">
       {displayPrice > 0 ? <>
-          <span className="text-primary">{isMonadCollection ? displayPrice.toFixed(2) : formatGAmount(displayPrice)} {currencyLabel}</span>
-          {!isMonadCollection && <div className="text-[10px] text-muted-foreground">
+          <span className="text-primary">{isNativeNonG ? displayPrice.toFixed(4) : formatGAmount(displayPrice)} {currencyLabel}</span>
+          {!isNativeNonG && <div className="text-[10px] text-muted-foreground">
             {formatGWithUSD(displayPrice, gTokenUsdPrice).usd}
           </div>}
         </> : isLPMint ? <>
