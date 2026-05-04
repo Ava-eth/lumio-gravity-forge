@@ -489,10 +489,14 @@ const Live = () => {
             {/* Chain Badge + Collection Name Header */}
             <div className="flex items-center gap-3 mb-6">
               {(() => {
-                const isMonadColl = (selectedContract as any).chain_id === monadChain.id;
-                const cLogo = isMonadColl ? MONAD_LOGO : gravityLogo;
-                const cName = isMonadColl ? 'MONAD' : 'GRAVITY';
-                const explorerUrl = isMonadColl 
+                const collChainId = (selectedContract as any).chain_id;
+                const isMonadColl = collChainId === monadChain.id;
+                const isBaseColl = collChainId === 8453;
+                const cLogo = isBaseColl ? BASE_LOGO : isMonadColl ? MONAD_LOGO : gravityLogo;
+                const cName = isBaseColl ? 'BASE' : isMonadColl ? 'MONAD' : 'GRAVITY';
+                const explorerUrl = isBaseColl
+                  ? `https://basescan.org/address/${contractAddress}`
+                  : isMonadColl 
                   ? `https://explorer.monad.xyz/address/${contractAddress}`
                   : `https://explorer.gravity.xyz/address/${contractAddress}`;
                 return <>
