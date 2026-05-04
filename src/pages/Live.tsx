@@ -632,7 +632,9 @@ const Live = () => {
                     </div>
                   </CardContent>
                 </Card>
-              </div>
+                  </div>
+                );
+              })()}
             </div>
           </div> : loading ? <div className="container mx-auto px-4 py-12">
             <ShimmerGrid count={1} variant="collection" columns={1} />
