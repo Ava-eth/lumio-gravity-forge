@@ -440,10 +440,10 @@ function EligibilityHeader({
           </div>
           <div className="text-3xl font-bold">
             {mintPrice > 0 ? <>
-                {mintPrice} G
-                <span className="text-sm font-normal text-muted-foreground ml-2">
+                {mintPrice} {currencyLabel}
+                {!isNativeNonG && <span className="text-sm font-normal text-muted-foreground ml-2">
                   {formatGWithUSD(mintPrice, gTokenUsdPrice).usd}
-                </span>
+                </span>}
               </> : isLPMint ? <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                 {lpCost} LP
               </span> : <span className="text-green-400">FREE MINT</span>}
