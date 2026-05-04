@@ -236,11 +236,13 @@ function CountdownTimer({
 function MintPhasesCard({
   collectionAddress,
   mintPrice,
-  mintEndDate
+  mintEndDate,
+  currencyLabel = 'G'
 }: {
   collectionAddress: string;
   mintPrice: number;
   mintEndDate?: string | null;
+  currencyLabel?: string;
 }) {
   const {
     address
@@ -254,7 +256,7 @@ function MintPhasesCard({
     data: lpConfig
   } = useCollectionLPConfig(collectionAddress);
 
-  // LP minting check - if LP enabled and G price is 0, show LP price
+  // LP minting check - if LP enabled and native price is 0, show LP price
   const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
   const lpCost = lpConfig?.lpCost ?? 0;
   const isLPMint = lpMintingEnabled && mintPrice === 0;
@@ -269,7 +271,7 @@ function MintPhasesCard({
 
   // Price display helper
   const getPriceDisplay = () => {
-    if (mintPrice > 0) return `${mintPrice} G`;
+    if (mintPrice > 0) return `${mintPrice} ${currencyLabel}`;
     if (isLPMint) return `${lpCost} LP`;
     return 'FREE';
   };
