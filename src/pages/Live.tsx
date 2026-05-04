@@ -350,13 +350,17 @@ function EligibilityHeader({
   totalMinted,
   maxSupply,
   mintPrice,
-  gTokenUsdPrice
+  gTokenUsdPrice,
+  currencyLabel = 'G',
+  isNativeNonG = false
 }: {
   collectionAddress: string;
   totalMinted: number;
   maxSupply: number;
   mintPrice: number;
   gTokenUsdPrice: number;
+  currencyLabel?: string;
+  isNativeNonG?: boolean;
 }) {
   const {
     address
