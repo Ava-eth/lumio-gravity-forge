@@ -694,8 +694,8 @@ const Live = () => {
                       <div className="absolute top-3 right-3">
                         <div className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
                           <img 
-                            src={(contract as any).chain_id === monadChain.id ? MONAD_LOGO : gravityLogo} 
-                            alt={(contract as any).chain_id === monadChain.id ? "Monad" : "Gravity"} 
+                            src={(contract as any).chain_id === 8453 ? BASE_LOGO : (contract as any).chain_id === monadChain.id ? MONAD_LOGO : gravityLogo} 
+                            alt={(contract as any).chain_id === 8453 ? "Base" : (contract as any).chain_id === monadChain.id ? "Monad" : "Gravity"} 
                             className="w-5 h-5 rounded-full" 
                           />
                         </div>
