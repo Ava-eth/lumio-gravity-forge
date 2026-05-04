@@ -594,26 +594,24 @@ const Live = () => {
               </div>
 
               {/* RIGHT SIDE - Mint Panel */}
-              <div className="space-y-4">
-                {(() => {
-                  const _cid = (selectedContract as any).chain_id;
-                  const _curr = _cid === 8453 ? 'ETH' : _cid === 143 ? 'MON' : 'G';
-                  const _nonG = _cid === 8453 || _cid === 143;
-                  return <>
+              {(() => {
+                const _cid = (selectedContract as any).chain_id;
+                const _curr = _cid === 8453 ? 'ETH' : _cid === 143 ? 'MON' : 'G';
+                const _nonG = _cid === 8453 || _cid === 143;
+                return (
+                  <div className="space-y-4">
                     {/* Eligibility + Progress Bar Card - Only show for V2 (V3 shows eligibility per phase) */}
                     {selectedContract.factory_version !== 'V3' && (
                       <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} currencyLabel={_curr} isNativeNonG={_nonG} />
                     )}
-                  </>;
-                })()}
 
-                {/* Mint Interface */}
-                <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={(selectedContract as any).chain_id} />
+                    {/* Mint Interface */}
+                    <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={_cid} />
 
-                {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
-                {selectedContract.factory_version !== 'V3' && (
-                  <MintPhasesCard collectionAddress={contractAddress} mintPrice={selectedContract.mint_price} mintEndDate={selectedContract.mint_end_date} />
-                )}
+                    {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
+                    {selectedContract.factory_version !== 'V3' && (
+                      <MintPhasesCard collectionAddress={contractAddress} mintPrice={selectedContract.mint_price} mintEndDate={selectedContract.mint_end_date} currencyLabel={_curr} />
+                    )}
 
                 {/* Creator Info */}
                 <Card className="border-border bg-transparent">
