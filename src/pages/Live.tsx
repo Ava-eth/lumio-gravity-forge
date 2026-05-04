@@ -595,10 +595,17 @@ const Live = () => {
 
               {/* RIGHT SIDE - Mint Panel */}
               <div className="space-y-4">
-                {/* Eligibility + Progress Bar Card - Only show for V2 (V3 shows eligibility per phase) */}
-                {selectedContract.factory_version !== 'V3' && (
-                  <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} />
-                )}
+                {(() => {
+                  const _cid = (selectedContract as any).chain_id;
+                  const _curr = _cid === 8453 ? 'ETH' : _cid === 143 ? 'MON' : 'G';
+                  const _nonG = _cid === 8453 || _cid === 143;
+                  return <>
+                    {/* Eligibility + Progress Bar Card - Only show for V2 (V3 shows eligibility per phase) */}
+                    {selectedContract.factory_version !== 'V3' && (
+                      <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} currencyLabel={_curr} isNativeNonG={_nonG} />
+                    )}
+                  </>;
+                })()}
 
                 {/* Mint Interface */}
                 <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={(selectedContract as any).chain_id} />
