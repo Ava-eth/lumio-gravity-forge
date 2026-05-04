@@ -28,6 +28,7 @@ import { gravityChain, monadChain } from "@/config/chains";
 import { ChainBadge } from "@/components/ui/chain-badge";
 
 const MONAD_LOGO = "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png";
+const BASE_LOGO = "https://raw.githubusercontent.com/base-org/brand-kit/main/logo/symbol/Base_Symbol_Blue.png";
 
 // Price display component for collection cards - fetches LP config or V3 phase prices
 function CollectionPriceDisplay({
