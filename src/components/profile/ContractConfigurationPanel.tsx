@@ -761,7 +761,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                     <Copy className="w-3 h-3" />
                   </Button>
                   <a
-                    href={`${contractChainId === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${contract.contract_address}`}
+                    href={`${contractChainId === 8453 ? 'https://basescan.org' : contractChainId === monadChain.id ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz'}/address/${contract.contract_address}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-primary hover:underline"
@@ -787,7 +787,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   <p className="text-sm text-muted-foreground">Max Supply</p>
                 </div>
                 <div className="p-4 text-center border-r border-border">
-                  <p className="text-2xl font-bold text-white">{contract.mint_price}G</p>
+                  <p className="text-2xl font-bold text-white">{contract.mint_price} {currencySymbol}</p>
                   <p className="text-sm text-muted-foreground">Mint Price</p>
                 </div>
                 <div className="p-4 text-center">
@@ -1691,7 +1691,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                       <p className="text-sm text-muted-foreground">Total Supply</p>
                     </div>
                     <div className="p-4 text-center border-r border-border">
-                      <p className="text-2xl font-bold text-white">{contract.mint_price}G</p>
+                      <p className="text-2xl font-bold text-white">{contract.mint_price} {currencySymbol}</p>
                       <p className="text-sm text-muted-foreground">Mint Price</p>
                     </div>
                     <div className="p-4 text-center">

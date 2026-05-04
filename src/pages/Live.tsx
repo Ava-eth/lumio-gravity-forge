@@ -236,11 +236,13 @@ function CountdownTimer({
 function MintPhasesCard({
   collectionAddress,
   mintPrice,
-  mintEndDate
+  mintEndDate,
+  currencyLabel = 'G'
 }: {
   collectionAddress: string;
   mintPrice: number;
   mintEndDate?: string | null;
+  currencyLabel?: string;
 }) {
   const {
     address
@@ -254,7 +256,7 @@ function MintPhasesCard({
     data: lpConfig
   } = useCollectionLPConfig(collectionAddress);
 
-  // LP minting check - if LP enabled and G price is 0, show LP price
+  // LP minting check - if LP enabled and native price is 0, show LP price
   const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
   const lpCost = lpConfig?.lpCost ?? 0;
   const isLPMint = lpMintingEnabled && mintPrice === 0;
@@ -269,7 +271,7 @@ function MintPhasesCard({
 
   // Price display helper
   const getPriceDisplay = () => {
-    if (mintPrice > 0) return `${mintPrice} G`;
+    if (mintPrice > 0) return `${mintPrice} ${currencyLabel}`;
     if (isLPMint) return `${lpCost} LP`;
     return 'FREE';
   };
@@ -348,13 +350,17 @@ function EligibilityHeader({
   totalMinted,
   maxSupply,
   mintPrice,
-  gTokenUsdPrice
+  gTokenUsdPrice,
+  currencyLabel = 'G',
+  isNativeNonG = false
 }: {
   collectionAddress: string;
   totalMinted: number;
   maxSupply: number;
   mintPrice: number;
   gTokenUsdPrice: number;
+  currencyLabel?: string;
+  isNativeNonG?: boolean;
 }) {
   const {
     address
@@ -434,10 +440,10 @@ function EligibilityHeader({
           </div>
           <div className="text-3xl font-bold">
             {mintPrice > 0 ? <>
-                {mintPrice} G
-                <span className="text-sm font-normal text-muted-foreground ml-2">
+                {mintPrice} {currencyLabel}
+                {!isNativeNonG && <span className="text-sm font-normal text-muted-foreground ml-2">
                   {formatGWithUSD(mintPrice, gTokenUsdPrice).usd}
-                </span>
+                </span>}
               </> : isLPMint ? <span className="bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
                 {lpCost} LP
               </span> : <span className="text-green-400">FREE MINT</span>}
@@ -588,19 +594,24 @@ const Live = () => {
               </div>
 
               {/* RIGHT SIDE - Mint Panel */}
-              <div className="space-y-4">
-                {/* Eligibility + Progress Bar Card - Only show for V2 (V3 shows eligibility per phase) */}
-                {selectedContract.factory_version !== 'V3' && (
-                  <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} />
-                )}
+              {(() => {
+                const _cid = (selectedContract as any).chain_id;
+                const _curr = _cid === 8453 ? 'ETH' : _cid === 143 ? 'MON' : 'G';
+                const _nonG = _cid === 8453 || _cid === 143;
+                return (
+                  <div className="space-y-4">
+                    {/* Eligibility + Progress Bar Card - Only show for V2 (V3 shows eligibility per phase) */}
+                    {selectedContract.factory_version !== 'V3' && (
+                      <EligibilityHeader collectionAddress={contractAddress} totalMinted={selectedContract.total_minted} maxSupply={selectedContract.max_supply} mintPrice={selectedContract.mint_price} gTokenUsdPrice={gTokenUsdPrice} currencyLabel={_curr} isNativeNonG={_nonG} />
+                    )}
 
-                {/* Mint Interface */}
-                <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={(selectedContract as any).chain_id} />
+                    {/* Mint Interface */}
+                    <PublicCollectionMintInterface collectionAddress={contractAddress} collectionName={selectedContract.contract_name} collectionSymbol={selectedContract.contract_symbol} mintStartDate={selectedContract.mint_start_date} mintEndDate={selectedContract.mint_end_date} chainId={_cid} />
 
-                {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
-                {selectedContract.factory_version !== 'V3' && (
-                  <MintPhasesCard collectionAddress={contractAddress} mintPrice={selectedContract.mint_price} mintEndDate={selectedContract.mint_end_date} />
-                )}
+                    {/* Mint Phases - Only show for V2 collections (V3 has phases in the mint interface) */}
+                    {selectedContract.factory_version !== 'V3' && (
+                      <MintPhasesCard collectionAddress={contractAddress} mintPrice={selectedContract.mint_price} mintEndDate={selectedContract.mint_end_date} currencyLabel={_curr} />
+                    )}
 
                 {/* Creator Info */}
                 <Card className="border-border bg-transparent">
@@ -621,7 +632,9 @@ const Live = () => {
                     </div>
                   </CardContent>
                 </Card>
-              </div>
+                  </div>
+                );
+              })()}
             </div>
           </div> : loading ? <div className="container mx-auto px-4 py-12">
             <ShimmerGrid count={1} variant="collection" columns={1} />
