@@ -28,6 +28,7 @@ import { gravityChain, monadChain } from "@/config/chains";
 import { ChainBadge } from "@/components/ui/chain-badge";
 
 const MONAD_LOGO = "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png";
+const BASE_LOGO = "https://raw.githubusercontent.com/base-org/brand-kit/main/logo/symbol/Base_Symbol_Blue.png";
 
 // Price display component for collection cards - fetches LP config or V3 phase prices
 function CollectionPriceDisplay({
@@ -112,12 +113,14 @@ function CollectionPriceDisplay({
   const displayPrice = factoryVersion === 'V3' && v3LowestPrice !== null ? v3LowestPrice : mintPrice;
   
   const isMonadCollection = chainId === monadChain.id;
-  const currencyLabel = isMonadCollection ? 'MON' : 'G';
+  const isBaseCollection = chainId === 8453;
+  const currencyLabel = isBaseCollection ? 'ETH' : isMonadCollection ? 'MON' : 'G';
+  const isNativeNonG = isMonadCollection || isBaseCollection;
   
   return <div className="font-bold text-sm">
       {displayPrice > 0 ? <>
-          <span className="text-primary">{isMonadCollection ? displayPrice.toFixed(2) : formatGAmount(displayPrice)} {currencyLabel}</span>
-          {!isMonadCollection && <div className="text-[10px] text-muted-foreground">
+          <span className="text-primary">{isNativeNonG ? displayPrice.toFixed(4) : formatGAmount(displayPrice)} {currencyLabel}</span>
+          {!isNativeNonG && <div className="text-[10px] text-muted-foreground">
             {formatGWithUSD(displayPrice, gTokenUsdPrice).usd}
           </div>}
         </> : isLPMint ? <>
@@ -486,10 +489,14 @@ const Live = () => {
             {/* Chain Badge + Collection Name Header */}
             <div className="flex items-center gap-3 mb-6">
               {(() => {
-                const isMonadColl = (selectedContract as any).chain_id === monadChain.id;
-                const cLogo = isMonadColl ? MONAD_LOGO : gravityLogo;
-                const cName = isMonadColl ? 'MONAD' : 'GRAVITY';
-                const explorerUrl = isMonadColl 
+                const collChainId = (selectedContract as any).chain_id;
+                const isMonadColl = collChainId === monadChain.id;
+                const isBaseColl = collChainId === 8453;
+                const cLogo = isBaseColl ? BASE_LOGO : isMonadColl ? MONAD_LOGO : gravityLogo;
+                const cName = isBaseColl ? 'BASE' : isMonadColl ? 'MONAD' : 'GRAVITY';
+                const explorerUrl = isBaseColl
+                  ? `https://basescan.org/address/${contractAddress}`
+                  : isMonadColl 
                   ? `https://explorer.monad.xyz/address/${contractAddress}`
                   : `https://explorer.gravity.xyz/address/${contractAddress}`;
                 return <>
@@ -687,8 +694,8 @@ const Live = () => {
                       <div className="absolute top-3 right-3">
                         <div className="w-8 h-8 rounded-full bg-black/50 backdrop-blur-sm flex items-center justify-center">
                           <img 
-                            src={(contract as any).chain_id === monadChain.id ? MONAD_LOGO : gravityLogo} 
-                            alt={(contract as any).chain_id === monadChain.id ? "Monad" : "Gravity"} 
+                            src={(contract as any).chain_id === 8453 ? BASE_LOGO : (contract as any).chain_id === monadChain.id ? MONAD_LOGO : gravityLogo} 
+                            alt={(contract as any).chain_id === 8453 ? "Base" : (contract as any).chain_id === monadChain.id ? "Monad" : "Gravity"} 
                             className="w-5 h-5 rounded-full" 
                           />
                         </div>
