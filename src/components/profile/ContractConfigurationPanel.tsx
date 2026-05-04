@@ -787,7 +787,7 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
                   <p className="text-sm text-muted-foreground">Max Supply</p>
                 </div>
                 <div className="p-4 text-center border-r border-border">
-                  <p className="text-2xl font-bold text-white">{contract.mint_price}G</p>
+                  <p className="text-2xl font-bold text-white">{contract.mint_price} {currencySymbol}</p>
                   <p className="text-sm text-muted-foreground">Mint Price</p>
                 </div>
                 <div className="p-4 text-center">
