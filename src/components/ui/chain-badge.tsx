@@ -1,6 +1,7 @@
-import { monadChain } from "@/config/chains";
+import { monadChain, baseChain } from "@/config/chains";
 
 const MONAD_LOGO = "https://static.debank.com/image/monad_token/logo_url/monad/9df1611d238781f78045fba9101359a3.png";
+const BASE_LOGO = "https://raw.githubusercontent.com/base-org/brand-kit/main/logo/symbol/Base_Symbol_Blue.svg";
 
 interface ChainBadgeProps {
   chainId?: number;
@@ -9,22 +10,28 @@ interface ChainBadgeProps {
 }
 
 /**
- * Small chain indicator badge - shows Monad icon for Monad NFTs/collections
- * Only renders for non-default chains (Monad). Gravity is implicit.
+ * Small chain indicator badge - shows icon for non-Gravity chains (Monad, Base).
+ * Gravity is the default and is implicit (no badge).
  */
 export function ChainBadge({ chainId, size = "sm", className = "" }: ChainBadgeProps) {
-  if (!chainId || chainId !== monadChain.id) return null;
+  if (!chainId) return null;
+
+  const isMonad = chainId === monadChain.id;
+  const isBase = chainId === baseChain.id;
+  if (!isMonad && !isBase) return null;
 
   const sizeClass = size === "sm" ? "w-4 h-4" : "w-5 h-5";
+  const logo = isMonad ? MONAD_LOGO : BASE_LOGO;
+  const label = isMonad ? "Monad" : "Base";
 
   return (
-    <div 
+    <div
       className={`inline-flex items-center justify-center rounded-full bg-background/80 backdrop-blur-sm border border-border/50 p-0.5 ${className}`}
-      title="Monad Network"
+      title={`${label} Network`}
     >
       <img
-        src={MONAD_LOGO}
-        alt="Monad"
+        src={logo}
+        alt={label}
         className={`${sizeClass} rounded-full`}
         loading="lazy"
       />
