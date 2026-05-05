@@ -320,7 +320,18 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
             </div>
             
             {/* Table Rows */}
-            {contracts.map((contract) => (
+            {contracts.map((contract) => {
+              // V3 factory deploys to Monad. Older rows may have stale chain_id (e.g. 1625)
+              // because they were saved using the wallet's connected chain at deploy time.
+              const effectiveChainId = contract.factory_version === 'V3'
+                ? monadChain.id
+                : (contract.chain_id ?? 1625);
+              const currencyLabel = effectiveChainId === monadChain.id
+                ? 'MON'
+                : effectiveChainId === 8453
+                  ? 'ETH'
+                  : 'G';
+              return (
               <div 
                 key={contract.contract_address} 
                 className="flex items-center p-3 gap-4 border-b border-border/50 hover:bg-muted/30 transition-all cursor-pointer group min-w-max"
@@ -340,7 +351,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                     </div>
                   )}
                   <span className="font-medium text-sm truncate">{contract.contract_name}</span>
-                  <ChainBadge chainId={contract.chain_id ?? undefined} size="sm" />
+                  <ChainBadge chainId={effectiveChainId} size="sm" />
                 </div>
                 
                 {/* Symbol */}
@@ -356,10 +367,10 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                 {/* Price */}
                 <div className="flex-1 min-w-[70px]">
                   <span className="text-sm font-medium text-foreground">
-                    {contract.mint_price} {contract.chain_id === monadChain.id ? 'MON' : contract.chain_id === 8453 ? 'ETH' : 'G'}
+                    {contract.mint_price} {currencyLabel}
                   </span>
                 </div>
-                
+
                 {/* Status */}
                 <div className="flex-[1.5] min-w-[120px] flex items-center gap-1">
                   {contract.is_verified && (
