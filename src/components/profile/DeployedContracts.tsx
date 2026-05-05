@@ -114,6 +114,8 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
           ]);
           
           // V3 collections use phase-based pricing, so mint_price is 0
+          // V3 factory deploys to Monad (143); V2 to Gravity (1625)
+          const detectedChainId = factoryVersion === 'V3' ? 143 : 1625;
           const { error: insertError } = await supabase
             .from('user_contracts')
             .insert({
@@ -124,7 +126,8 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
               max_supply: Number(maxSupply),
               mint_price: factoryVersion === 'V3' ? 0 : Number(ethers.formatEther(mintPrice)),
               royalty_fee: 500,
-              factory_version: factoryVersion
+              factory_version: factoryVersion,
+              chain_id: detectedChainId
             });
           if (!insertError) {
             syncedCount++;
