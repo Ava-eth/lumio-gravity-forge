@@ -318,7 +318,9 @@ export function RealContractDeployment() {
         royalty_fee: parseFloat(contractData.royaltyFee) * 100,
         is_public: true, // Required for marketplace_collections sync trigger
         factory_version: factoryVersion, // Track which factory was used
-        chain_id: chain?.id || 1625 // Save the chain the contract was deployed on
+        // V3 factory deploys to Monad (143); V2 to Gravity (1625). Force per factory
+        // so the wallet's currently-connected chain can't mislabel the contract.
+        chain_id: factoryVersion === 'V3' ? 143 : (chain?.id || 1625)
       } as any).
       select().
       single();
