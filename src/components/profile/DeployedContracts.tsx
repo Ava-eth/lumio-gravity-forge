@@ -321,11 +321,9 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
             
             {/* Table Rows */}
             {contracts.map((contract) => {
-              // V3 factory deploys to Monad. Older rows may have stale chain_id (e.g. 1625)
-              // because they were saved using the wallet's connected chain at deploy time.
-              const effectiveChainId = contract.factory_version === 'V3'
-                ? monadChain.id
-                : (contract.chain_id ?? 1625);
+              // Trust the chain_id stored at deploy time. V3 factory exists on both
+              // Gravity (1625) and Monad (143), so factory_version alone is not enough.
+              const effectiveChainId = contract.chain_id ?? 1625;
               const currencyLabel = effectiveChainId === monadChain.id
                 ? 'MON'
                 : effectiveChainId === 8453
