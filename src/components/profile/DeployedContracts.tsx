@@ -85,12 +85,34 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
             
           if (existing) continue; // Already synced
           
-          // Try Gravity first, fall back to Monad
-          const isMonadVersion = factoryVersion === 'V3';
-          const provider = isMonadVersion ? monadProvider : gravityProvider;
-          // Verify this user owns the collection on-chain
-          const contract = new ethers.Contract(contractAddress, OWNABLE_ABI, provider);
-          const owner = await contract.owner();
+          // Probe both Gravity and Monad to detect the actual chain.
+          // V3 factory is deployed on BOTH chains, so factory_version cannot determine chain.
+          let provider: any = null;
+          let detectedChainId = 1625;
+          let owner = '';
+          
+          for (const candidate of [
+            { id: 1625, p: gravityProvider },
+            { id: 143, p: monadProvider },
+          ]) {
+            try {
+              const c = new ethers.Contract(contractAddress, OWNABLE_ABI, candidate.p);
+              const o = await c.owner();
+              if (o && o !== ethers.ZeroAddress) {
+                provider = candidate.p;
+                detectedChainId = candidate.id;
+                owner = o;
+                break;
+              }
+            } catch {
+              // Contract doesn't exist on this chain, try next
+            }
+          }
+          
+          if (!provider) {
+            console.log(`Skipping ${contractAddress} - not found on any supported chain`);
+            continue;
+          }
           
           // Only sync if the collection owner matches the profile wallet
           if (owner.toLowerCase() !== walletAddress.toLowerCase()) {
@@ -114,8 +136,6 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
           ]);
           
           // V3 collections use phase-based pricing, so mint_price is 0
-          // V3 factory deploys to Monad (143); V2 to Gravity (1625)
-          const detectedChainId = factoryVersion === 'V3' ? 143 : 1625;
           const { error: insertError } = await supabase
             .from('user_contracts')
             .insert({
