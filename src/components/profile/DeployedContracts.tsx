@@ -391,7 +391,7 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
-                      const explorerUrl = getExplorerUrl(contract.chain_id || 1625, contract.contract_address);
+                      const explorerUrl = getExplorerUrl(effectiveChainId, contract.contract_address);
                       window.open(explorerUrl, '_blank');
                     }}
                   >
@@ -400,7 +400,8 @@ export function DeployedContracts({ walletAddress }: DeployedContractsProps) {
                   <ChevronRight className="w-5 h-5 text-muted-foreground group-hover:text-primary transition-colors" />
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
