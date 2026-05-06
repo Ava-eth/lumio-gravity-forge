@@ -188,8 +188,8 @@ export function useRewardCalculator(userAddress?: string) {
 
     calculateRewards();
 
-    // Refresh every 30 seconds for real-time updates
-    const interval = setInterval(calculateRewards, 30000);
+    // Refresh every 5 minutes (was 30s — caused excessive DB writes/egress)
+    const interval = setInterval(calculateRewards, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [userAddress]);
 

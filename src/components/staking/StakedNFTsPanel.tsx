@@ -84,8 +84,8 @@ export function StakedNFTsPanel({ userAddress }: StakedNFTsPanelProps) {
 
     fetchStakedNFTs();
 
-    // Refresh every 30 seconds to update rewards
-    const interval = setInterval(fetchStakedNFTs, 30000);
+    // Refresh every 5 minutes to update rewards (was 30s)
+    const interval = setInterval(fetchStakedNFTs, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [userAddress]);
 

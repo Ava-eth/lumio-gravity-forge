@@ -150,8 +150,8 @@ export function useNFTClaimEligibility(
     queryKey: ['nft-claim-eligibility', systemId, discordId, walletAddress],
     queryFn: () => checkEligibility(systemId!, discordId!, walletAddress!),
     enabled: !!systemId && !!discordId && !!walletAddress,
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // 1 minute
+    staleTime: 5 * 60 * 1000, // 5 minutes
+    refetchInterval: 5 * 60 * 1000, // 5 minutes (was 1 min)
   });
 }
 
@@ -264,8 +264,8 @@ export function useNFTClaimsForUser(
 
     fetchAllEligibilities();
 
-    // Refresh every minute
-    const interval = setInterval(fetchAllEligibilities, 60 * 1000);
+    // Refresh every 5 minutes (was 1 minute)
+    const interval = setInterval(fetchAllEligibilities, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [discordId, walletAddress, systems]);
 

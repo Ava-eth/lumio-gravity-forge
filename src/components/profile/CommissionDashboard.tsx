@@ -62,8 +62,8 @@ export function CommissionDashboard() {
 
     fetchClaimInfo();
     
-    // Refresh every 30 seconds
-    const interval = setInterval(fetchClaimInfo, 30000);
+    // Refresh every 5 minutes (was 30s)
+    const interval = setInterval(fetchClaimInfo, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [address]);
 
