@@ -46,8 +46,8 @@ export function AdminRewardClaims() {
   useEffect(() => {
     fetchClaims();
     
-    // Refresh every 30 seconds
-    const interval = setInterval(fetchClaims, 30000);
+    // Refresh every 2 minutes (was 30s)
+    const interval = setInterval(fetchClaims, 2 * 60 * 1000);
     return () => clearInterval(interval);
   }, []);
 

@@ -264,8 +264,8 @@ export function useNFTClaimsForUser(
 
     fetchAllEligibilities();
 
-    // Refresh every minute
-    const interval = setInterval(fetchAllEligibilities, 60 * 1000);
+    // Refresh every 5 minutes (was 1 minute)
+    const interval = setInterval(fetchAllEligibilities, 5 * 60 * 1000);
     return () => clearInterval(interval);
   }, [discordId, walletAddress, systems]);
 
