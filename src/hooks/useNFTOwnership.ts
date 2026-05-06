@@ -6,6 +6,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { getWalletNFTs, getTokenInfo, GravityNFTInstance } from '@/services/gravityExplorerApi';
+import { supabase } from '@/integrations/supabase/client';
 
 interface NFTOwnershipResult {
   /** Whether the user owns any NFTs from the collection */
