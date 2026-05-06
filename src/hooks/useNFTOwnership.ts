@@ -49,24 +49,47 @@ export function useNFTOwnershipCheck(
       const normalizedWallet = walletAddress.toLowerCase();
       const normalizedCollection = collectionAddress.toLowerCase();
 
-      // Fetch all NFTs owned by the wallet
-      const walletNFTs = await getWalletNFTs(normalizedWallet);
+      // Primary: count from nft_metadata table (same source as server-side reward check).
+      // This avoids relying on the Gravity Explorer API which can miss tokens or
+      // is unavailable for non-Gravity chains.
+      let ownedCount = 0;
+      try {
+        const { count, error } = await supabase
+          .from('nft_metadata')
+          .select('*', { count: 'exact', head: true })
+          .ilike('owner_address', normalizedWallet)
+          .ilike('collection_address', normalizedCollection);
+        if (!error && typeof count === 'number') ownedCount = count;
+      } catch (e) {
+        console.warn('[NFTOwnership] DB count failed, falling back to explorer:', e);
+      }
 
-      // Filter NFTs from the target collection
-      const ownedFromCollection = walletNFTs.filter(
-        (nft) => nft.token.address_hash.toLowerCase() === normalizedCollection
-      );
+      let ownedFromCollection: GravityNFTInstance[] = [];
 
-      const ownedCount = ownedFromCollection.length;
+      // Fallback to explorer API only if DB returned 0 (covers brand-new mints not yet indexed)
+      if (ownedCount === 0) {
+        try {
+          const walletNFTs = await getWalletNFTs(normalizedWallet);
+          ownedFromCollection = walletNFTs.filter(
+            (nft) => nft.token.address_hash.toLowerCase() === normalizedCollection
+          );
+          ownedCount = ownedFromCollection.length;
+        } catch (e) {
+          console.warn('[NFTOwnership] Explorer fallback failed:', e);
+        }
+      }
 
-      // Fetch collection info
-      const tokenInfo = await getTokenInfo(normalizedCollection);
-      const collectionInfo = tokenInfo ? {
-        name: tokenInfo.name,
-        symbol: tokenInfo.symbol,
-        totalSupply: parseInt(tokenInfo.total_supply) || 0,
-        holdersCount: parseInt(tokenInfo.holders_count) || 0,
-      } : undefined;
+      // Best-effort collection info (non-blocking)
+      let collectionInfo;
+      try {
+        const tokenInfo = await getTokenInfo(normalizedCollection);
+        collectionInfo = tokenInfo ? {
+          name: tokenInfo.name,
+          symbol: tokenInfo.symbol,
+          totalSupply: parseInt(tokenInfo.total_supply) || 0,
+          holdersCount: parseInt(tokenInfo.holders_count) || 0,
+        } : undefined;
+      } catch {}
 
       return {
         ownsNFT: ownedCount > 0,
