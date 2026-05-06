@@ -1,0 +1,1 @@
+UPDATE public.user_contracts SET chain_id = 143 WHERE LOWER(contract_address) IN ('0xdc5633d47374cf77d55648857cfb5bf054f2a2ff','0x5a3f69ef9fa62e38b89eb917d4ebb75031c62b19');
