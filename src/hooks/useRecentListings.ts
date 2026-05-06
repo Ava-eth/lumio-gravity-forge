@@ -167,7 +167,7 @@ export function useRecentListings(limit = 20) {
       DEBUG && console.log(`✅ Final combined listings: ${combined.length}`);
       return combined;
     },
-    staleTime: 30 * 1000, // 30 seconds
-    refetchInterval: 60 * 1000, // Refresh every minute
+    staleTime: 2 * 60 * 1000, // 2 minutes
+    refetchInterval: 5 * 60 * 1000, // 5 minutes (was 1 min)
   });
 }
