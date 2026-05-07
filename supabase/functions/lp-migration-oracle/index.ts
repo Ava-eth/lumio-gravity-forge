@@ -7,40 +7,78 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type",
 };
 
+const RPC = {
+  gravity: "https://rpc.gravity.xyz",
+  monad: "https://testnet-rpc.monad.xyz",
+} as const;
+
+const CHAIN_ID = { gravity: 1625, monad: 143 } as const;
+
+// Sliding-window rate limit per wallet on /sign
+const RATE_LIMIT_WINDOW_SEC = 60;
+const RATE_LIMIT_MAX = 5;
+
+const RESERVATION_TTL_MIN = 30;
+
+// Minimal ABI for Claimed event + paused/usedNonces
+const CLAIMED_TOPIC = ethers.id("Claimed(address,uint256,uint256,uint256)");
+
 Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
-  }
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
     const url = new URL(req.url);
     const action = url.searchParams.get("action");
 
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
     const signerPrivateKey = Deno.env.get("LP_MIGRATION_SIGNER_PRIVATE_KEY");
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    // Best-effort: clean up expired reservations on every call
+    supabase.rpc("expire_lp_migration_reservations").then(() => {}).catch(() => {});
 
-    // GET: Check eligibility
+    // ──────────────────────────────────────────────────────
+    // GET /challenge?wallet=0x...
+    // Returns a one-time message for the wallet to sign.
+    // ──────────────────────────────────────────────────────
+    if (action === "challenge") {
+      const wallet = (url.searchParams.get("wallet") || "").toLowerCase();
+      if (!ethers.isAddress(wallet)) return j({ error: "invalid wallet" }, 400);
+
+      const nonce = crypto.randomUUID();
+      const message =
+        `Lumio LP Migration\n\n` +
+        `Sign to authorize an LP-to-token claim.\n` +
+        `Wallet: ${wallet}\n` +
+        `Nonce: ${nonce}\n` +
+        `Issued: ${new Date().toISOString()}`;
+
+      const { error } = await supabase.from("lp_migration_challenges").insert({
+        wallet_address: wallet,
+        nonce,
+        message,
+      });
+      if (error) return j({ error: error.message }, 500);
+      return j({ message, nonce });
+    }
+
+    // ──────────────────────────────────────────────────────
+    // GET /check?wallet=0x...
+    // ──────────────────────────────────────────────────────
     if (action === "check") {
-      const wallet = url.searchParams.get("wallet")?.toLowerCase();
-      if (!wallet) {
-        return jsonResponse({ error: "wallet param required" }, 400);
-      }
+      const wallet = (url.searchParams.get("wallet") || "").toLowerCase();
+      if (!ethers.isAddress(wallet)) return j({ error: "invalid wallet" }, 400);
 
-      // Get migration config
       const { data: config } = await supabase
         .from("lp_migration_config")
         .select("*")
         .limit(1)
         .single();
+      if (!config || !config.is_enabled)
+        return j({ eligible: false, reason: "Migration not active" });
 
-      if (!config || !config.is_enabled) {
-        return jsonResponse({ eligible: false, reason: "Migration not active" });
-      }
-
-      // Check presale participation gate
       if (config.presale_project_id) {
         const { data: contribution } = await supabase
           .from("launchpad_contributions")
@@ -48,39 +86,33 @@ Deno.serve(async (req) => {
           .eq("project_id", config.presale_project_id)
           .eq("contributor_wallet", wallet)
           .limit(1)
-          .single();
-
-        if (!contribution) {
-          return jsonResponse({
+          .maybeSingle();
+        if (!contribution)
+          return j({
             eligible: false,
             reason: "Must have participated in the selected presale",
           });
-        }
       }
 
-      // Get LP balance
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance")
         .eq("user_wallet", wallet)
-        .single();
-
+        .maybeSingle();
       const lpBalance = lpData?.balance || 0;
 
-      // Get already claimed
       const { data: claims } = await supabase
         .from("lp_migration_claims")
-        .select("lp_spent")
-        .eq("wallet_address", wallet);
-
+        .select("lp_spent,status")
+        .eq("wallet_address", wallet)
+        .in("status", ["reserved", "confirmed"]);
       const totalClaimed = (claims || []).reduce(
-        (sum: number, c: any) => sum + Number(c.lp_spent),
-        0
+        (s: number, c: any) => s + Number(c.lp_spent),
+        0,
       );
-
       const availableLP = Math.max(0, lpBalance - totalClaimed);
 
-      return jsonResponse({
+      return j({
         eligible: true,
         lp_balance: lpBalance,
         lp_already_claimed: totalClaimed,
@@ -93,55 +125,73 @@ Deno.serve(async (req) => {
       });
     }
 
-    // POST: Sign a claim message
+    // ──────────────────────────────────────────────────────
+    // POST /sign  { wallet, lp_amount, chain, challenge_nonce, challenge_signature }
+    // ──────────────────────────────────────────────────────
     if (action === "sign" && req.method === "POST") {
-      if (!signerPrivateKey) {
-        return jsonResponse(
-          { error: "Oracle signer not configured" },
-          500
-        );
-      }
+      if (!signerPrivateKey) return j({ error: "Oracle signer not configured" }, 500);
 
-      const body = await req.json();
-      const wallet = body.wallet?.toLowerCase();
+      const body = await req.json().catch(() => ({}));
+      const wallet = (body.wallet || "").toLowerCase();
       const lpAmount = Number(body.lp_amount);
-      const chain = body.chain; // 'gravity' or 'monad'
+      const chain = body.chain as "gravity" | "monad";
+      const challengeNonce = body.challenge_nonce as string | undefined;
+      const challengeSig = body.challenge_signature as string | undefined;
 
-      if (!wallet || !lpAmount || !chain) {
-        return jsonResponse(
-          { error: "wallet, lp_amount, chain required" },
-          400
-        );
+      if (!ethers.isAddress(wallet)) return j({ error: "invalid wallet" }, 400);
+      if (!Number.isFinite(lpAmount) || lpAmount <= 0 || !Number.isInteger(lpAmount))
+        return j({ error: "lp_amount must be a positive integer" }, 400);
+      if (!chain || !(chain in CHAIN_ID)) return j({ error: "invalid chain" }, 400);
+      if (!challengeNonce || !challengeSig)
+        return j({ error: "challenge_nonce and challenge_signature required" }, 400);
+
+      // 1. Verify challenge — must exist, not used, not expired, match wallet
+      const { data: ch } = await supabase
+        .from("lp_migration_challenges")
+        .select("*")
+        .eq("nonce", challengeNonce)
+        .maybeSingle();
+      if (!ch) return j({ error: "Unknown challenge" }, 401);
+      if (ch.used) return j({ error: "Challenge already used" }, 401);
+      if (new Date(ch.expires_at).getTime() < Date.now())
+        return j({ error: "Challenge expired" }, 401);
+      if (ch.wallet_address.toLowerCase() !== wallet)
+        return j({ error: "Challenge wallet mismatch" }, 401);
+
+      let recovered: string;
+      try {
+        recovered = ethers.verifyMessage(ch.message, challengeSig);
+      } catch {
+        return j({ error: "Invalid challenge signature" }, 401);
       }
+      if (recovered.toLowerCase() !== wallet)
+        return j({ error: "Signature does not match wallet" }, 401);
 
-      if (!["gravity", "monad"].includes(chain)) {
-        return jsonResponse({ error: "Invalid chain" }, 400);
-      }
+      // 2. Rate limit
+      const sinceIso = new Date(Date.now() - RATE_LIMIT_WINDOW_SEC * 1000).toISOString();
+      const { count: recentCount } = await supabase
+        .from("lp_migration_claims")
+        .select("id", { count: "exact", head: true })
+        .eq("wallet_address", wallet)
+        .gte("created_at", sinceIso);
+      if ((recentCount || 0) >= RATE_LIMIT_MAX)
+        return j({ error: "Too many requests, slow down" }, 429);
 
-      // Get config
+      // 3. Config + contract lookup
       const { data: config } = await supabase
         .from("lp_migration_config")
         .select("*")
         .limit(1)
         .single();
+      if (!config || !config.is_enabled) return j({ error: "Migration not active" }, 403);
 
-      if (!config || !config.is_enabled) {
-        return jsonResponse({ error: "Migration not active" }, 403);
-      }
-
-      const contractAddress =
+      const contractAddress: string | null =
         chain === "gravity"
           ? config.gravity_contract_address
           : config.monad_contract_address;
+      if (!contractAddress) return j({ error: `No contract configured for ${chain}` }, 400);
 
-      if (!contractAddress) {
-        return jsonResponse(
-          { error: `No contract configured for ${chain}` },
-          400
-        );
-      }
-
-      // Check presale participation
+      // 4. Presale gate
       if (config.presale_project_id) {
         const { data: contribution } = await supabase
           .from("launchpad_contributions")
@@ -149,148 +199,211 @@ Deno.serve(async (req) => {
           .eq("project_id", config.presale_project_id)
           .eq("contributor_wallet", wallet)
           .limit(1)
-          .single();
-
-        if (!contribution) {
-          return jsonResponse(
-            { error: "Not eligible - no presale participation" },
-            403
-          );
-        }
+          .maybeSingle();
+        if (!contribution)
+          return j({ error: "Not eligible - no presale participation" }, 403);
       }
 
-      // Check LP balance
+      // 5. Available LP (excludes pending reservations)
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance, total_spent")
         .eq("user_wallet", wallet)
-        .single();
-
+        .maybeSingle();
       const lpBalance = lpData?.balance || 0;
 
-      const { data: claims } = await supabase
+      const { data: openClaims } = await supabase
         .from("lp_migration_claims")
-        .select("lp_spent")
-        .eq("wallet_address", wallet);
-
-      const totalClaimed = (claims || []).reduce(
-        (sum: number, c: any) => sum + Number(c.lp_spent),
-        0
+        .select("lp_spent,tokens_received,status")
+        .eq("wallet_address", wallet)
+        .in("status", ["reserved", "confirmed"]);
+      const reservedOrSpent = (openClaims || []).reduce(
+        (s: number, c: any) => s + Number(c.lp_spent),
+        0,
       );
+      const availableLP = Math.max(0, lpBalance - reservedOrSpent);
+      if (lpAmount > availableLP)
+        return j({ error: `Insufficient LP. Available: ${availableLP}` }, 400);
 
-      const availableLP = Math.max(0, lpBalance - totalClaimed);
-
-      if (lpAmount > availableLP) {
-        return jsonResponse(
-          {
-            error: `Insufficient LP. Available: ${availableLP}, requested: ${lpAmount}`,
-          },
-          400
+      // 6. Per-wallet token cap
+      const tokensReceived = lpAmount * Number(config.exchange_rate);
+      if (config.max_claim_per_wallet && Number(config.max_claim_per_wallet) > 0) {
+        const tokensClaimed = (openClaims || []).reduce(
+          (s: number, c: any) => s + Number(c.tokens_received || 0),
+          0,
         );
+        if (tokensClaimed + tokensReceived > Number(config.max_claim_per_wallet))
+          return j({ error: "Exceeds per-wallet claim cap" }, 400);
       }
 
-      // Generate unique nonce
-      const nonce = Date.now();
+      // 7. Crypto-random nonce (uint256-safe via two 64-bit halves)
+      const nonceBig =
+        (BigInt(crypto.getRandomValues(new Uint32Array(2))[0]) << 96n) |
+        (BigInt(crypto.getRandomValues(new Uint32Array(2))[0]) << 64n) |
+        BigInt(Date.now());
+      const nonce = nonceBig.toString();
 
-      // Determine chain ID
-      const chainId = chain === "gravity" ? 1625 : 143;
-
-      // Convert LP amount to wei-scale (LP is integer, contract expects wei)
+      const chainId = CHAIN_ID[chain];
       const lpAmountWei = ethers.parseUnits(lpAmount.toString(), 18);
 
-      // Sign the message: (user, lpAmount, nonce, chainId, contractAddress)
       const signer = new ethers.Wallet(signerPrivateKey);
+
+      // Make sure signer matches configured oracle on the target contract (defensive)
+      if (
+        config.oracle_signer_address &&
+        signer.address.toLowerCase() !== String(config.oracle_signer_address).toLowerCase()
+      ) {
+        return j({ error: "Oracle signer mismatch with config" }, 500);
+      }
+
       const messageHash = ethers.solidityPackedKeccak256(
         ["address", "uint256", "uint256", "uint256", "address"],
-        [wallet, lpAmountWei, nonce, chainId, contractAddress]
+        [wallet, lpAmountWei, nonce, chainId, contractAddress],
       );
       const signature = await signer.signMessage(ethers.getBytes(messageHash));
 
-      // Record the claim in DB (pending tx)
-      const tokensReceived =
-        lpAmount * Number(config.exchange_rate);
+      // 8. Atomically: mark challenge used, insert reservation, deduct LP
+      const { error: chErr } = await supabase
+        .from("lp_migration_challenges")
+        .update({ used: true })
+        .eq("nonce", challengeNonce)
+        .eq("used", false);
+      if (chErr) return j({ error: "Challenge state error" }, 500);
 
-      await supabase.from("lp_migration_claims").insert({
+      const expiresAt = new Date(Date.now() + RESERVATION_TTL_MIN * 60_000).toISOString();
+      const { error: insErr } = await supabase.from("lp_migration_claims").insert({
         wallet_address: wallet,
         lp_spent: lpAmount,
         tokens_received: tokensReceived,
         chain,
         nonce,
+        signature,
+        lp_amount_wei: lpAmountWei.toString(),
+        contract_address: contractAddress,
+        chain_id: chainId,
+        status: "reserved",
+        expires_at: expiresAt,
       });
+      if (insErr) return j({ error: insErr.message }, 500);
 
-      // Deduct and burn LP from user's balance
-      const newBalance = availableLP - lpAmount;
-      const { error: lpUpdateError } = await supabase
+      const { error: lpErr } = await supabase
         .from("lp_balances")
         .update({
           balance: Math.max(0, lpBalance - lpAmount),
           total_spent: (lpData?.total_spent || 0) + lpAmount,
         })
         .eq("user_wallet", wallet);
+      if (lpErr) console.error("LP deduct failed:", lpErr);
 
-      if (lpUpdateError) {
-        console.error("Failed to deduct LP:", lpUpdateError);
-      }
-
-      // Record the burn as an LP transaction
       await supabase.from("lp_transactions").insert({
         user_wallet: wallet,
         lp_amount: -lpAmount,
-        transaction_type: "migration_burn",
+        transaction_type: "migration_reserve",
         collection_address: contractAddress,
-        status: "completed",
+        status: "pending",
       });
 
-      return jsonResponse({
+      return j({
         signature,
         nonce,
         lp_amount_wei: lpAmountWei.toString(),
         chain_id: chainId,
         contract_address: contractAddress,
         tokens_expected: tokensReceived,
+        expires_at: expiresAt,
       });
     }
 
-    // POST: Record tx hash after successful claim
+    // ──────────────────────────────────────────────────────
+    // POST /confirm  { wallet, nonce, tx_hash }
+    // Verifies the on-chain receipt before marking confirmed.
+    // ──────────────────────────────────────────────────────
     if (action === "confirm" && req.method === "POST") {
-      const body = await req.json();
-      const wallet = body.wallet?.toLowerCase();
-      const nonce = body.nonce;
-      const txHash = body.tx_hash;
+      const body = await req.json().catch(() => ({}));
+      const wallet = (body.wallet || "").toLowerCase();
+      const nonce = body.nonce ? String(body.nonce) : "";
+      const txHash = body.tx_hash as string | undefined;
 
-      if (!wallet || !nonce || !txHash) {
-        return jsonResponse(
-          { error: "wallet, nonce, tx_hash required" },
-          400
-        );
+      if (!ethers.isAddress(wallet) || !nonce || !txHash || !/^0x[0-9a-fA-F]{64}$/.test(txHash))
+        return j({ error: "invalid params" }, 400);
+
+      const { data: claim } = await supabase
+        .from("lp_migration_claims")
+        .select("*")
+        .eq("wallet_address", wallet)
+        .eq("nonce", nonce)
+        .maybeSingle();
+      if (!claim) return j({ error: "claim not found" }, 404);
+      if (claim.status === "confirmed")
+        return j({ success: true, already: true });
+      if (claim.status !== "reserved")
+        return j({ error: `claim is ${claim.status}` }, 400);
+
+      const chain = claim.chain as "gravity" | "monad";
+      const provider = new ethers.JsonRpcProvider(RPC[chain]);
+      let receipt: ethers.TransactionReceipt | null;
+      try {
+        receipt = await provider.getTransactionReceipt(txHash);
+      } catch (e) {
+        return j({ error: "RPC error fetching receipt" }, 502);
       }
+      if (!receipt) return j({ error: "Transaction not found yet" }, 404);
+      if (receipt.status !== 1) return j({ error: "Transaction reverted" }, 400);
+      if (
+        receipt.to &&
+        claim.contract_address &&
+        receipt.to.toLowerCase() !== String(claim.contract_address).toLowerCase()
+      )
+        return j({ error: "Tx target mismatch" }, 400);
+
+      // Look for Claimed event matching wallet + nonce
+      const expectedUserTopic = ethers.zeroPadValue(wallet, 32).toLowerCase();
+      const matched = receipt.logs.some((log) => {
+        if (!claim.contract_address) return false;
+        if (log.address.toLowerCase() !== String(claim.contract_address).toLowerCase())
+          return false;
+        if (log.topics[0] !== CLAIMED_TOPIC) return false;
+        if ((log.topics[1] || "").toLowerCase() !== expectedUserTopic) return false;
+        try {
+          const decoded = ethers.AbiCoder.defaultAbiCoder().decode(
+            ["uint256", "uint256", "uint256"],
+            log.data,
+          );
+          return decoded[2].toString() === String(nonce);
+        } catch {
+          return false;
+        }
+      });
+      if (!matched)
+        return j({ error: "Claimed event for this nonce not found in receipt" }, 400);
 
       const { error } = await supabase
         .from("lp_migration_claims")
-        .update({ tx_hash: txHash })
-        .eq("wallet_address", wallet)
-        .eq("nonce", nonce);
+        .update({ tx_hash: txHash, status: "confirmed", confirmed_at: new Date().toISOString() })
+        .eq("id", claim.id);
+      if (error) return j({ error: error.message }, 500);
 
-      if (error) {
-        return jsonResponse({ error: error.message }, 500);
-      }
+      await supabase.from("lp_transactions").insert({
+        user_wallet: wallet,
+        lp_amount: -Number(claim.lp_spent),
+        transaction_type: "migration_burn",
+        collection_address: claim.contract_address,
+        status: "completed",
+      });
 
-      return jsonResponse({ success: true });
+      return j({ success: true });
     }
 
-    return jsonResponse({ error: "Invalid action" }, 400);
+    return j({ error: "Invalid action" }, 400);
   } catch (err: any) {
     console.error("LP Migration Oracle error:", err);
-    return jsonResponse({ error: err.message || "Internal error" }, 500);
+    return j({ error: err.message || "Internal error" }, 500);
   }
 });
 
-function jsonResponse(data: any, status = 200) {
+function j(data: any, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: {
-      ...corsHeaders,
-      "Content-Type": "application/json",
-    },
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
 }

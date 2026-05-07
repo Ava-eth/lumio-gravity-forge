@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useLPMigrationEligibility, requestMigrationSignature, confirmMigrationClaim } from "@/hooks/useLPMigration";
 import { LP_MIGRATION_ABI } from "@/config/lp-migration-abi";
-import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useWriteContract, useWaitForTransactionReceipt, useSignMessage } from "wagmi";
 import { parseUnits } from "viem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -31,6 +31,7 @@ export function LPMigrationWidget() {
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
 
   const { writeContractAsync } = useWriteContract();
+  const { signMessageAsync } = useSignMessage();
   const { isLoading: isTxPending } = useWaitForTransactionReceipt({ hash: txHash });
 
   const contractAddress = chain === "gravity"
@@ -48,9 +49,14 @@ export function LPMigrationWidget() {
     if (!address || !lpAmount || Number(lpAmount) <= 0 || !contractAddress) return;
 
     try {
-      // Step 1: Get signature from oracle
+      // Step 1: Prove wallet ownership + get oracle signature
       setStep("signing");
-      const sigData = await requestMigrationSignature(address, Number(lpAmount), chain);
+      const sigData = await requestMigrationSignature(
+        address,
+        Number(lpAmount),
+        chain,
+        async ({ message }) => (signMessageAsync as any)({ message }),
+      );
 
       // Step 2: Submit on-chain claim
       setStep("claiming");
