@@ -31,6 +31,7 @@ export function LPMigrationWidget() {
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>();
 
   const { writeContractAsync } = useWriteContract();
+  const { signMessageAsync } = useSignMessage();
   const { isLoading: isTxPending } = useWaitForTransactionReceipt({ hash: txHash });
 
   const contractAddress = chain === "gravity"
@@ -48,9 +49,9 @@ export function LPMigrationWidget() {
     if (!address || !lpAmount || Number(lpAmount) <= 0 || !contractAddress) return;
 
     try {
-      // Step 1: Get signature from oracle
+      // Step 1: Prove wallet ownership + get oracle signature
       setStep("signing");
-      const sigData = await requestMigrationSignature(address, Number(lpAmount), chain);
+      const sigData = await requestMigrationSignature(address, Number(lpAmount), chain, signMessageAsync);
 
       // Step 2: Submit on-chain claim
       setStep("claiming");
