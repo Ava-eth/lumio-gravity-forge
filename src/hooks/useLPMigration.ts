@@ -130,10 +130,8 @@ export async function requestMigrationSignature(
 ) {
   const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
 
-  // 1. Get one-time challenge from server
   const challenge = await getChallenge(wallet);
-  // 2. Have the wallet sign the challenge
-  const challengeSignature = await signMessageAsync({ message: challenge.message });
+  const challengeSignature = await signMessageAsync({ message: challenge.message } as any);
 
   // 3. Exchange challenge + signature for an oracle-signed claim
   const url = `https://${projectId}.supabase.co/functions/v1/lp-migration-oracle?action=sign`;
