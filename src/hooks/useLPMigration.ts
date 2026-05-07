@@ -108,18 +108,45 @@ export function useLPMigrationEligibility(wallet: string | undefined) {
   });
 }
 
+async function getChallenge(wallet: string) {
+  const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
+  const url = `https://${projectId}.supabase.co/functions/v1/lp-migration-oracle?action=challenge&wallet=${wallet}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Failed to get challenge");
+  return data as { message: string; nonce: string };
+}
+
+/**
+ * Requests an oracle signature for an LP migration claim.
+ * Requires `signMessageAsync` (from wagmi's `useSignMessage`) so the wallet
+ * can prove ownership before any LP is reserved or burned.
+ */
 export async function requestMigrationSignature(
   wallet: string,
   lpAmount: number,
-  chain: "gravity" | "monad"
+  chain: "gravity" | "monad",
+  signMessageAsync: (args: { message: string }) => Promise<string>
 ) {
   const projectId = import.meta.env.VITE_SUPABASE_PROJECT_ID;
-  const url = `https://${projectId}.supabase.co/functions/v1/lp-migration-oracle?action=sign`;
 
+  // 1. Get one-time challenge from server
+  const challenge = await getChallenge(wallet);
+  // 2. Have the wallet sign the challenge
+  const challengeSignature = await signMessageAsync({ message: challenge.message });
+
+  // 3. Exchange challenge + signature for an oracle-signed claim
+  const url = `https://${projectId}.supabase.co/functions/v1/lp-migration-oracle?action=sign`;
   const response = await fetch(url, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ wallet, lp_amount: lpAmount, chain }),
+    body: JSON.stringify({
+      wallet,
+      lp_amount: lpAmount,
+      chain,
+      challenge_nonce: challenge.nonce,
+      challenge_signature: challengeSignature,
+    }),
   });
 
   const data = await response.json();
