@@ -51,7 +51,12 @@ export function LPMigrationWidget() {
     try {
       // Step 1: Prove wallet ownership + get oracle signature
       setStep("signing");
-      const sigData = await requestMigrationSignature(address, Number(lpAmount), chain, signMessageAsync);
+      const sigData = await requestMigrationSignature(
+        address,
+        Number(lpAmount),
+        chain,
+        async ({ message }) => signMessageAsync({ message }),
+      );
 
       // Step 2: Submit on-chain claim
       setStep("claiming");
