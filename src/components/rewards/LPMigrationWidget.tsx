@@ -2,7 +2,7 @@ import { useState, useCallback } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useLPMigrationEligibility, requestMigrationSignature, confirmMigrationClaim } from "@/hooks/useLPMigration";
 import { LP_MIGRATION_ABI } from "@/config/lp-migration-abi";
-import { useWriteContract, useWaitForTransactionReceipt } from "wagmi";
+import { useWriteContract, useWaitForTransactionReceipt, useSignMessage } from "wagmi";
 import { parseUnits } from "viem";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
