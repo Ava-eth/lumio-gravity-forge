@@ -1543,36 +1543,87 @@ export type Database = {
         }
         Relationships: []
       }
+      lp_migration_challenges: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          message: string
+          nonce: string
+          used: boolean
+          wallet_address: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          message: string
+          nonce: string
+          used?: boolean
+          wallet_address: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          message?: string
+          nonce?: string
+          used?: boolean
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       lp_migration_claims: {
         Row: {
           chain: string
+          chain_id: number | null
           claimed_at: string
+          confirmed_at: string | null
+          contract_address: string | null
           created_at: string
+          expires_at: string | null
           id: string
+          lp_amount_wei: string | null
           lp_spent: number
           nonce: number
+          signature: string | null
+          status: string
           tokens_received: number
           tx_hash: string | null
           wallet_address: string
         }
         Insert: {
           chain: string
+          chain_id?: number | null
           claimed_at?: string
+          confirmed_at?: string | null
+          contract_address?: string | null
           created_at?: string
+          expires_at?: string | null
           id?: string
+          lp_amount_wei?: string | null
           lp_spent?: number
           nonce: number
+          signature?: string | null
+          status?: string
           tokens_received?: number
           tx_hash?: string | null
           wallet_address: string
         }
         Update: {
           chain?: string
+          chain_id?: number | null
           claimed_at?: string
+          confirmed_at?: string | null
+          contract_address?: string | null
           created_at?: string
+          expires_at?: string | null
           id?: string
+          lp_amount_wei?: string | null
           lp_spent?: number
           nonce?: number
+          signature?: string | null
+          status?: string
           tokens_received?: number
           tx_hash?: string | null
           wallet_address?: string
@@ -4126,6 +4177,7 @@ export type Database = {
         Args: { p_marketplace?: string; p_offer_id: number }
         Returns: number
       }
+      expire_lp_migration_reservations: { Args: never; Returns: number }
       fulfill_mystery_box_reward: {
         Args: {
           p_admin_wallet: string
