@@ -55,7 +55,7 @@ export function LPMigrationWidget() {
         address,
         Number(lpAmount),
         chain,
-        async ({ message }) => signMessageAsync({ message }),
+        async ({ message }) => (signMessageAsync as any)({ message }),
       );
 
       // Step 2: Submit on-chain claim
