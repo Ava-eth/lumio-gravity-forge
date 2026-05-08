@@ -3,7 +3,7 @@
 // Populates nft_metadata table automatically - no client-side event listener needed
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createPublicClient, http, parseAbiItem, decodeEventLog } from 'https://esm.sh/viem@2.x';
+import { createPublicClient, http, parseAbiItem, decodeEventLog } from 'npm:viem@2.21.55';
 
 const GRAVITY_RPC = 'https://rpc.gravity.xyz';
 const BLOCKS_PER_BATCH = 500; // Process 500 blocks at a time (Gravity has 5s block time)

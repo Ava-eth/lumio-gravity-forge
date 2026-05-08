@@ -3,7 +3,7 @@
 // Use this for initial setup or to catch up after downtime
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createPublicClient, http, parseAbiItem } from 'https://esm.sh/viem@2.x';
+import { createPublicClient, http, parseAbiItem } from 'npm:viem@2.21.55';
 
 const GRAVITY_RPC = 'https://rpc.gravity.xyz';
 

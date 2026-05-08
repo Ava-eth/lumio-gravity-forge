@@ -5,7 +5,7 @@
 // 3. Lumio Marketplace V2 (all factory collections + offers/auctions)
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createPublicClient, http, parseAbiItem, formatEther } from 'https://esm.sh/viem@2.x';
+import { createPublicClient, http, parseAbiItem, formatEther } from 'npm:viem@2.21.55';
 
 // Contract addresses
 const OPEN_MARKET_ADDRESS = '0x8Aa4264b11dDceb272DE50CE5792D3B299845184';
