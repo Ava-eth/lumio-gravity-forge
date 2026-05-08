@@ -7,7 +7,7 @@
 // 2. Periodically (every 10-30 mins) as a safety net for missed events
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { createPublicClient, http, parseAbi } from 'https://esm.sh/viem@2.x';
+import { createPublicClient, http, parseAbi } from 'npm:viem@2.21.55';
 
 // Contract addresses
 const MARKETPLACE_V1_ADDRESS = '0x15639Cf7ACbe8dc49B7B8d6595A10dfF2fd3F473';
