@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { getChainIdFromFactoryAddress } from "@/config/contracts";
-import { monadChain } from "@/config/chains";
+import { getChainMetaForFactory } from "@/lib/launchpadCurrency";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
