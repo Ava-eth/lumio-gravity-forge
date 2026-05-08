@@ -56,3 +56,6 @@ verify_jwt = false
 
 [functions.lp-migration-oracle]
 verify_jwt = false
+
+[functions.games-lp-api]
+verify_jwt = false

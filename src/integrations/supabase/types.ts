@@ -1244,6 +1244,99 @@ export type Database = {
         }
         Relationships: []
       }
+      game_api_keys: {
+        Row: {
+          allowed_origins: string[] | null
+          created_at: string
+          created_by: string | null
+          game_id: string
+          id: string
+          is_active: boolean
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          rate_limit_per_minute: number
+        }
+        Insert: {
+          allowed_origins?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          game_id: string
+          id?: string
+          is_active?: boolean
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name: string
+          rate_limit_per_minute?: number
+        }
+        Update: {
+          allowed_origins?: string[] | null
+          created_at?: string
+          created_by?: string | null
+          game_id?: string
+          id?: string
+          is_active?: boolean
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          rate_limit_per_minute?: number
+        }
+        Relationships: []
+      }
+      game_sessions: {
+        Row: {
+          api_key_id: string | null
+          created_at: string
+          game_id: string
+          id: string
+          idempotency_key: string
+          metadata: Json | null
+          multiplier: number | null
+          opened_at: string
+          payout_lp: number
+          session_type: string
+          settled_at: string | null
+          status: string
+          user_wallet: string
+          wager_lp: number
+        }
+        Insert: {
+          api_key_id?: string | null
+          created_at?: string
+          game_id: string
+          id?: string
+          idempotency_key: string
+          metadata?: Json | null
+          multiplier?: number | null
+          opened_at?: string
+          payout_lp?: number
+          session_type: string
+          settled_at?: string | null
+          status?: string
+          user_wallet: string
+          wager_lp?: number
+        }
+        Update: {
+          api_key_id?: string | null
+          created_at?: string
+          game_id?: string
+          id?: string
+          idempotency_key?: string
+          metadata?: Json | null
+          multiplier?: number | null
+          opened_at?: string
+          payout_lp?: number
+          session_type?: string
+          settled_at?: string | null
+          status?: string
+          user_wallet?: string
+          wager_lp?: number
+        }
+        Relationships: []
+      }
       indexer_state: {
         Row: {
           created_at: string | null
@@ -4186,6 +4279,114 @@ export type Database = {
           p_transaction_hash?: string
         }
         Returns: Json
+      }
+      game_lp_credit: {
+        Args: {
+          p_amount: number
+          p_game_id: string
+          p_reference: string
+          p_type: string
+          p_wallet: string
+        }
+        Returns: number
+      }
+      game_lp_debit: {
+        Args: {
+          p_amount: number
+          p_game_id: string
+          p_reference: string
+          p_type: string
+          p_wallet: string
+        }
+        Returns: number
+      }
+      game_open_wager: {
+        Args: {
+          p_api_key_id?: string
+          p_game_id: string
+          p_idempotency_key: string
+          p_metadata?: Json
+          p_session_type?: string
+          p_wager: number
+          p_wallet: string
+        }
+        Returns: {
+          api_key_id: string | null
+          created_at: string
+          game_id: string
+          id: string
+          idempotency_key: string
+          metadata: Json | null
+          multiplier: number | null
+          opened_at: string
+          payout_lp: number
+          session_type: string
+          settled_at: string | null
+          status: string
+          user_wallet: string
+          wager_lp: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "game_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      game_refund_wager: {
+        Args: { p_session_id: string }
+        Returns: {
+          api_key_id: string | null
+          created_at: string
+          game_id: string
+          id: string
+          idempotency_key: string
+          metadata: Json | null
+          multiplier: number | null
+          opened_at: string
+          payout_lp: number
+          session_type: string
+          settled_at: string | null
+          status: string
+          user_wallet: string
+          wager_lp: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "game_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      game_settle_wager: {
+        Args: {
+          p_multiplier?: number
+          p_outcome: string
+          p_payout?: number
+          p_session_id: string
+        }
+        Returns: {
+          api_key_id: string | null
+          created_at: string
+          game_id: string
+          id: string
+          idempotency_key: string
+          metadata: Json | null
+          multiplier: number | null
+          opened_at: string
+          payout_lp: number
+          session_type: string
+          settled_at: string | null
+          status: string
+          user_wallet: string
+          wager_lp: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "game_sessions"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       get_active_marketplace_items: {
         Args: never
