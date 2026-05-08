@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { getChainIdFromFactoryAddress } from "@/config/contracts";
-import { monadChain } from "@/config/chains";
+import { getChainMetaForFactory } from "@/lib/launchpadCurrency";
 import { Link } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -273,6 +272,15 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                     </div>
                   </div>
                   <div className="flex flex-col items-end gap-1">
+                    {(() => {
+                      const meta = getChainMetaForFactory((project as any).factory_address);
+                      return (
+                        <Badge variant="outline" className="text-[10px] px-1.5 py-0.5 gap-1 border-border/50">
+                          <img src={meta.logo} alt={meta.name} className="w-3 h-3 rounded-full" />
+                          {meta.name}
+                        </Badge>
+                      );
+                    })()}
                     {getStatusBadge(project)}
                   </div>
                 </div>
@@ -303,14 +311,14 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                       })()}
                     </span>
                     <span className="font-medium">
-                      {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} {getChainIdFromFactoryAddress((project as any).factory_address) === monadChain.id ? 'MON' : 'G'}
+                      {project.raised_amount.toLocaleString()} / {project.hard_cap.toLocaleString()} {getChainMetaForFactory((project as any).factory_address).currency}
                     </span>
                   </div>
                   <div className="relative">
                     <Progress value={project.progress_percent || 0} className="h-2" />
                   </div>
                   <div className="flex justify-between text-xs text-muted-foreground">
-                    <span>Soft Cap: {project.soft_cap.toLocaleString()} {getChainIdFromFactoryAddress((project as any).factory_address) === monadChain.id ? 'MON' : 'G'}</span>
+                    <span>Soft Cap: {project.soft_cap.toLocaleString()} {getChainMetaForFactory((project as any).factory_address).currency}</span>
                     <span className="font-medium text-foreground">
                       {(project.progress_percent || 0).toFixed(1)}%
                     </span>
@@ -321,7 +329,7 @@ const LaunchpadProjects = ({ searchQuery: externalSearchQuery }: LaunchpadProjec
                 <div className="grid grid-cols-2 gap-3 text-sm">
                   <div className="bg-muted/50 rounded-lg p-2.5 backdrop-blur-sm">
                     <p className="text-muted-foreground text-xs">Price</p>
-                    <p className="font-medium">{project.token_price} G</p>
+                    <p className="font-medium">{project.token_price} {getChainMetaForFactory((project as any).factory_address).currency}</p>
                   </div>
                   <div className="bg-muted/50 rounded-lg p-2.5 backdrop-blur-sm">
                     <p className="text-muted-foreground text-xs">Participants</p>

@@ -60,7 +60,7 @@ import { toast } from "sonner";
 import { parseEther } from "viem";
 import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
-import BaseCrossChainContribute from "@/components/launchpad/BaseCrossChainContribute";
+import CrossChainContribute from "@/components/launchpad/CrossChainContribute";
 import ContributorsTable from "@/components/launchpad/ContributorsTable";
 import { getChainIdFromFactoryAddress, getLaunchpadConfigForChain } from "@/config/contracts";
 import { monadChain, getExplorerUrl } from "@/config/chains";
@@ -1390,10 +1390,11 @@ const LaunchpadProjectDetail = () => {
                           </div>
                     }
 
-                        {/* Cross-chain contribution from Base — only for Gravity projects */}
-                        {hasChainId && !isMonadProject && (
-                          <BaseCrossChainContribute
+                        {/* Cross-chain contribution — works for any project chain */}
+                        {hasChainId && (
+                          <CrossChainContribute
                             chainProjectId={Number(chainProjectId)}
+                            destChainId={projectChainId}
                             minContribution={project.min_contribution}
                             maxContribution={project.max_contribution}
                             disabled={!isConnected}
