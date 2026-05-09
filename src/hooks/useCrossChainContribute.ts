@@ -21,6 +21,7 @@ import {
   useWriteContract,
   useSendTransaction,
   useSwitchChain,
+  usePublicClient,
 } from 'wagmi';
 import { parseUnits, formatUnits, type Hex, erc20Abi } from 'viem';
 import { getBridgeQuote, getBridgeStatus, type BridgeQuoteResponse } from '@/services/bridgeApi';
@@ -89,6 +90,7 @@ export function useCrossChainContribute(destChainId: number) {
   const { writeContractAsync } = useWriteContract();
   const { sendTransactionAsync } = useSendTransaction();
   const { switchChainAsync } = useSwitchChain();
+  const destPublicClient = usePublicClient({ chainId: destChainId });
 
   const [step, setStep] = useState<CCStep>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -238,16 +240,37 @@ export function useCrossChainContribute(destChainId: number) {
 
         if (abortRef.current) return null;
 
-        // Finalize: contribute on destination chain
+        // Finalize: contribute the actual native received on destination, not
+        // just `toAmountMin` — otherwise any positive slippage gets stranded.
         setStep('finalizing');
-        const destAmount = BigInt(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount);
+        const minDest = BigInt(q.raw.estimate.toAmountMin || q.raw.estimate.toAmount);
+        let contributeValue = minDest;
+
+        if (destPublicClient && address) {
+          try {
+            // Poll briefly for native balance to reflect bridge receipt
+            let bal = 0n;
+            for (let i = 0; i < 6; i++) {
+              bal = await destPublicClient.getBalance({ address: address as `0x${string}` });
+              if (bal >= minDest) break;
+              await new Promise((r) => setTimeout(r, 2500));
+            }
+            // Reserve a small gas buffer (0.005 native) so the contribute tx can pay gas
+            const GAS_BUFFER = parseUnits('0.005', 18);
+            const usable = bal > GAS_BUFFER ? bal - GAS_BUFFER : 0n;
+            // Contribute the larger of (usable balance) and (minDest), but never above usable
+            if (usable > minDest) contributeValue = usable;
+          } catch {
+            // Fall back silently to minDest if balance read fails
+          }
+        }
 
         const contributeHash = await (writeContractAsync as any)({
           address: launchpadConfig.address,
           abi: LAUNCHPAD_FACTORY_ABI,
           functionName: 'contribute',
           args: [BigInt(projectId)],
-          value: destAmount,
+          value: contributeValue,
           chainId: destChainId,
         });
         setTxHash(contributeHash);
