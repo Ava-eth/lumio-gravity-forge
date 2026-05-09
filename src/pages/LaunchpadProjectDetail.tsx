@@ -281,6 +281,12 @@ const LaunchpadProjectDetail = () => {
   // Handle start presale (activate on-chain)
   const handleStartPresale = async () => {
     if (!hasChainId) return;
+    if (!tokensFullyDeposited) {
+      toast.error(
+        `Escrow needs ${Number(requiredTokens).toLocaleString()} ${project?.token_symbol || 'tokens'} before the presale can start. Currently deposited: ${Number(depositedTokens).toLocaleString()}.`
+      );
+      return;
+    }
     try {
       setActiveAction('startPresale');
       await startPresale(Number(chainProjectId));

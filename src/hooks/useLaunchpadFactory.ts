@@ -15,8 +15,11 @@ const GRAVITY_CHAIN_ID = gravityChain.id;
  * Used by hooks that need to dynamically route to the correct contract.
  */
 function getLaunchpadForChain(chainId: number | undefined) {
-  const config = getLaunchpadConfigForChain(chainId);
+  // Launchpad is only deployed on Gravity and Monad. Anything else (including
+  // Base or an unsupported wallet chain) routes to Gravity by default to keep
+  // reads safe — never silently use a non-supported chain id for tx routing.
   const resolvedChainId = chainId === monadChain.id ? monadChain.id : GRAVITY_CHAIN_ID;
+  const config = getLaunchpadConfigForChain(resolvedChainId);
   return { address: config.address as `0x${string}`, chainId: resolvedChainId, currency: config.nativeCurrency };
 }
 
