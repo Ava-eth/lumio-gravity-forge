@@ -291,6 +291,7 @@ export function useCrossChainContribute(destChainId: number) {
       switchChainAsync,
       pollBridge,
       destChainId,
+      destPublicClient,
       launchpadConfig.address,
     ],
   );
