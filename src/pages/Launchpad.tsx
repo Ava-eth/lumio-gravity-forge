@@ -12,10 +12,10 @@ import { cn } from "@/lib/utils";
 import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle, CheckCircle2, Droplets } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
-import LaunchpadSwap from "@/components/launchpad/LaunchpadSwap";
+
 import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
-import { DegenTokenExplorer } from "@/components/launchpad/DegenTokenExplorer";
-import DegenLiquidity from "@/components/launchpad/DegenLiquidity";
+
+
 import { Navbar } from "@/components/layout/navbar";
 import { Footer } from "@/components/layout/footer";
 import { useLaunchpadStats, useLaunchpadProjects, useUserLaunchpadLaunches, useUserContributionsWithProjects, formatTimeRemaining } from "@/hooks/useLaunchpadProjects";
@@ -23,7 +23,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
-type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'swap' | 'liquidity' | 'tokens' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
+type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
 
 // Sidebar section type
 type SidebarSection = {
@@ -92,15 +92,6 @@ const Launchpad = () => {
     items: [{
       id: 'deploy',
       label: 'Create Token'
-    }, {
-      id: 'swap',
-      label: 'Swap'
-    }, {
-      id: 'liquidity',
-      label: 'Liquidity'
-    }, {
-      id: 'tokens',
-      label: 'Token Explorer'
     }]
   }, {
     id: 'lock',
@@ -265,36 +256,6 @@ const Launchpad = () => {
                 <WalletSwitcher variant="default" size="lg" />
               </Card>}
           </div>;
-      case 'swap':
-        return <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">Swap</h2>
-              <p className="text-muted-foreground mt-1">
-                Trade tokens with slippage protection
-              </p>
-            </div>
-            {isConnected ? <LaunchpadSwap /> : <Card className="py-20 text-center">
-                <ArrowLeftRight className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to swap tokens
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>}
-          </div>;
-      case 'tokens':
-        return <DegenTokenExplorer onNavigateToSwap={(addr) => {
-            setActiveView('swap');
-          }} />;
-      case 'liquidity':
-        return isConnected ? <DegenLiquidity /> : <Card className="py-20 text-center">
-                <Droplets className="h-12 w-12 text-primary mx-auto mb-4" />
-                <h3 className="text-2xl font-bold mb-3">Connect Wallet</h3>
-                <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-                  Connect your wallet to manage liquidity
-                </p>
-                <WalletSwitcher variant="default" size="lg" />
-              </Card>;
       case 'lock':
         return <div className="space-y-6">
             <div>
