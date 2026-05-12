@@ -61,7 +61,7 @@ export function CollectionVerificationStatus({
     verificationRequest,
     isLoadingRequest,
     requestVerification,
-  } = useCollectionVerification(collectionAddress);
+  } = useCollectionVerification(collectionAddress, chainId);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
