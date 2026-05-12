@@ -50,7 +50,7 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
 
   const tx = async (functionName: string, args: any[], successMsg: string) => {
     try {
-      const h = await writeContractAsync({ ...contract, functionName: functionName as any, args: args as any });
+      const h = await writeContractAsync({ ...contract, functionName, args } as any);
       setHash(h);
       toast({ title: successMsg, description: `Tx: ${h.slice(0, 10)}...` });
       setTimeout(() => {
