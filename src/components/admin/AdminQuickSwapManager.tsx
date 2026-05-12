@@ -1,16 +1,18 @@
-import { useState } from 'react';
-import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
-import { parseUnits, formatEther, isAddress, type Address } from 'viem';
+import { useEffect, useState } from 'react';
+import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt, useChainId, useSwitchChain } from 'wagmi';
+import { parseUnits, formatEther, isAddress, type Address, formatUnits } from 'viem';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Loader2, Power, PauseCircle, PlayCircle, Trash2 } from 'lucide-react';
+import { Loader2, Power, PauseCircle, PlayCircle, Trash2, TrendingUp, AlertTriangle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { gravityChain, monadChain } from '@/config/chains';
 import { getQuickSwapConfigForChain, QUICKSWAP_ABI } from '@/config/quickswap';
+import { getQuickSwapTokenLogo } from '@/utils/quickswapTokenLogos';
+import { getMultipleTokenPrices } from '@/services/tokenPriceApi';
 
 interface PairData {
   token: Address;
@@ -26,8 +28,11 @@ interface PairData {
 function ChainPanel({ chainId, currency }: { chainId: number; currency: string }) {
   const { address: account } = useAccount();
   const { toast } = useToast();
+  const activeChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const cfg = getQuickSwapConfigForChain(chainId);
   const contract = { address: cfg.address as `0x${string}`, abi: QUICKSWAP_ABI, chainId } as const;
+  const wrongChain = activeChainId !== chainId;
 
   // Reads
   const { data: owner } = useReadContract({ ...contract, functionName: 'owner' });
@@ -48,8 +53,12 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
   const { isLoading: isConfirming } = useWaitForTransactionReceipt({ hash });
   const busy = isPending || isConfirming;
 
-  const tx = async (functionName: string, args: any[], successMsg: string) => {
+  const tx = async (functionName: string, args: any[], successMsg: string, opts?: { confirm?: string }) => {
     try {
+      if (opts?.confirm && !window.confirm(opts.confirm)) return;
+      if (wrongChain) {
+        await switchChainAsync({ chainId });
+      }
       const h = await writeContractAsync({ ...contract, functionName, args } as unknown as Parameters<typeof writeContractAsync>[0]);
       setHash(h);
       toast({ title: successMsg, description: `Tx: ${h.slice(0, 10)}...` });
