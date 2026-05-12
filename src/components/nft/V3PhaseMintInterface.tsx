@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 import { useSwitchChain, useAccount } from "wagmi";
 import { gravityChain, monadChain } from "@/config/chains";
+import { usePlatformFee } from "@/hooks/usePlatformFee";
 import {
   Tooltip,
   TooltipContent,
@@ -124,6 +125,9 @@ export function V3PhaseMintInterface({
     getEligiblePhases,
     isOnAllowlist,
   } = useNFTCollectionV3(collectionAddress, collectionChainId);
+
+  // Real per-NFT platform fee from the collection's factory (chain-aware).
+  const { platformFee: PLATFORM_FEE } = usePlatformFee(collectionAddress, collectionChainId);
 
   // Fetch all phases
   const { data: phases, isLoading: phasesLoading, refetch: refetchPhases } = useQuery({

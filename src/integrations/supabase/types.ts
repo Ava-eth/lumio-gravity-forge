@@ -4686,6 +4686,7 @@ export type Database = {
         Args: never
         Returns: {
           base_uri: string
+          chain_id: number
           contract_address: string
           contract_id: string
           contract_name: string

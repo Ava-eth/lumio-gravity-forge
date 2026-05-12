@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { nftCache } from '@/lib/indexeddb-cache';
+import { usePlatformFee } from '@/hooks/usePlatformFee';
 
 const DEBUG = false; // Set to true for debugging
 
@@ -649,8 +650,10 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
 
   // ============ MINTING FUNCTIONS ============
 
-  // Platform fee per NFT (same as V2)
-  const PLATFORM_FEE = parseEther("50"); // 50G per NFT
+  // Platform fee per NFT — read dynamically from the collection's factory.
+  // Different chains (Gravity / Monad / Base) have different per-NFT fees.
+  const { platformFee: PLATFORM_FEE } = usePlatformFee(collectionAddress, chainId);
+
 
   /**
    * Mint from a specific phase
@@ -693,7 +696,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
 
       toast({
         title: "Minting NFT",
-        description: `Minting ${amount} NFT(s) for ${formatEther(totalValue)}G (includes 50G platform fee). Approve in wallet.`,
+        description: `Minting ${amount} NFT(s) for ${formatEther(totalValue)} ${currency} (includes ${formatEther(PLATFORM_FEE)} ${currency} platform fee). Approve in wallet.`,
       });
     } catch (error: any) {
       DEBUG && console.error('[V3 Mint] Mint error:', error);
@@ -765,7 +768,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
 
       toast({
         title: "Minting NFT",
-        description: `Minting ${amount} NFT(s) for ${formatEther(totalValue)}G (includes 50G platform fee). Approve in wallet.`,
+        description: `Minting ${amount} NFT(s) for ${formatEther(totalValue)} ${currency} (includes ${formatEther(PLATFORM_FEE)} ${currency} platform fee). Approve in wallet.`,
       });
     } catch (error: any) {
       DEBUG && console.error('[V3 Mint] Auto-mint error:', error);
