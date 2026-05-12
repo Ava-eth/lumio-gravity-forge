@@ -99,14 +99,14 @@ function ChainPairs({ chainId, chainName }: { chainId: number; chainName: string
     contracts: [
       {
         address: (cfg?.address ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
-        abi: QUICKSWAP_ABI,
+        abi: QUICKSWAP_ABI as any,
         chainId,
         functionName: 'getPairsPaginated',
         args: [0n, 50n],
       },
-    ] as any,
+    ],
     query: { enabled, refetchInterval: 30_000 },
-  });
+  } as any);
 
   const rows: PairRow[] = useMemo(() => {
     const res = data?.[0]?.result as any;
