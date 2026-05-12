@@ -29,6 +29,7 @@ interface VerificationRequest {
   reviewed_at: string | null;
   reviewed_by_wallet: string | null;
   is_hidden?: boolean; // From marketplace_collections join
+  chain_id?: number; // From user_contracts join
 }
 
 export default function CollectionVerificationManager() {
