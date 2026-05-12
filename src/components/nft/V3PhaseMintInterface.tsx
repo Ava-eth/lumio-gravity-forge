@@ -571,7 +571,7 @@ export function V3PhaseMintInterface({
               ) : !selectedPhase?.isEligible ? (
                 "Not Eligible"
               ) : (
-                `Mint for ${totalCost} ${currencySymbol}`
+                mintPrice === 0 ? "Mint Free" : `Mint for ${totalCost} ${currencySymbol}`
               )}
             </Button>
           )}
