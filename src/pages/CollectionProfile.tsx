@@ -78,7 +78,7 @@ const CollectionProfile = () => {
   const { address, isConnected } = useWallet();
   
   // Detect collection chain (Monad vs Gravity)
-  const { isMonad, currencySymbol, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
+  const { isMonad, currencySymbol, chainName, getAddressUrl, chainId: collectionChainId } = useCollectionChain(collectionAddress);
   const chainLogo = isMonad ? monadLogo : gravityLogo;
   
   // G token USD price for conversions
@@ -1362,6 +1362,7 @@ const CollectionProfile = () => {
                 <PhaseManager 
                   collectionAddress={collectionAddress as `0x${string}`}
                   currencySymbol={currencySymbol}
+                  chainId={collectionChainId}
                 />
               </TabsContent>
             )}

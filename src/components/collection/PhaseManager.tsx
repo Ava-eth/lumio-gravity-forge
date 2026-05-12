@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 interface PhaseManagerProps {
   collectionAddress: string;
   currencySymbol?: string;
+  chainId?: number;
   className?: string;
 }
 
@@ -55,7 +56,7 @@ const DEFAULT_PHASE: NewPhaseForm = {
  * - Pause/unpause all minting
  * - Manage allowlists
  */
-export function PhaseManager({ collectionAddress, currencySymbol = 'G', className }: PhaseManagerProps) {
+export function PhaseManager({ collectionAddress, currencySymbol = 'G', chainId, className }: PhaseManagerProps) {
   const { toast } = useToast();
   const [phases, setPhases] = useState<PhaseData[]>([]);
   const [isLoadingPhases, setIsLoadingPhases] = useState(false);
@@ -86,7 +87,7 @@ export function PhaseManager({ collectionAddress, currencySymbol = 'G', classNam
     setGlobalMaxPerWallet,
     getAllPhases,
     refetchAll,
-  } = useNFTCollectionV3(collectionAddress);
+  } = useNFTCollectionV3(collectionAddress, chainId);
 
   // Database hooks for allowlist management
   const {
