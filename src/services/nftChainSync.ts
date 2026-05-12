@@ -30,6 +30,15 @@ type SyncedNFT = {
   chain_id: number;
 };
 
+type SyncContract = {
+  contract_address: string;
+  contract_name: string | null;
+  total_minted: number | null;
+  chain_id: number | null;
+  base_uri: string | null;
+  display_image?: string | null;
+};
+
 function getClient(chainId: number) {
   return CLIENTS[chainId as keyof typeof CLIENTS] || CLIENTS[gravityChain.id];
 }
@@ -73,7 +82,7 @@ async function readMetadata(client: ReturnType<typeof getClient>, collection: `0
   }
 }
 
-async function syncToken(collectionAddress: string, tokenId: number, owner: string, chainId: number, collectionName?: string | null, baseUri?: string | null): Promise<SyncedNFT> {
+async function syncToken(collectionAddress: string, tokenId: number, owner: string, chainId: number, collectionName?: string | null, baseUri?: string | null, fallbackImage?: string | null): Promise<SyncedNFT> {
   const collection = collectionAddress.toLowerCase();
   const client = getClient(chainId);
   const metadata = await readMetadata(client, collection as `0x${string}`, tokenId, baseUri);
@@ -83,7 +92,7 @@ async function syncToken(collectionAddress: string, tokenId: number, owner: stri
     owner_address: owner.toLowerCase(),
     name: metadata.name || `${collectionName || 'NFT'} #${tokenId}`,
     description: metadata.description,
-    image_url: metadata.image,
+    image_url: metadata.image || fallbackImage || null,
     metadata_uri: metadata.metadataUri,
     attributes: metadata.attributes,
     chain_id: chainId,
