@@ -7,7 +7,7 @@ import { gravityChain, monadChain } from '@/config/chains';
 import { getLaunchpadConfigForChain } from '@/config/contracts';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
-export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
+export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686';
 const GRAVITY_CHAIN_ID = gravityChain.id;
 
 /**
