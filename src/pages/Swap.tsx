@@ -48,6 +48,8 @@ import {
 import { TokenSelectorModal } from '@/components/swap/TokenSelectorModal';
 import { useTokenList, useTokenBalance } from '@/hooks/useTokenList';
 import type { DiscoveredToken } from '@/services/tokenDiscovery';
+import { getTokenPrice } from '@/services/bridgeApi';
+import { rewardSwapBridge } from '@/lib/swapBridgeRewards';
 import { BridgePanel } from '@/components/swap/BridgePanel';
 import { EarnPanel } from '@/components/swap/EarnPanel';
 
