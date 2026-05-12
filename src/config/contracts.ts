@@ -4943,10 +4943,11 @@ export function getOpenMarketConfig(marketplaceContract?: string | null) {
 
 // ============================================================
 // MONAD CHAIN CONTRACT ADDRESSES (Chain ID: 143)
-// Same ABI as Gravity V2 contracts, different addresses
+// Monad uses V3 factory flow for multi-phase minting.
 // ============================================================
 export const MONAD_CONTRACTS = {
   NFT_COLLECTION_FACTORY: '0xbCB77542c7112bBa84d72b9feb51F547c00DE946' as const,
+  NFT_COLLECTION_FACTORY_V3: '0xbCB77542c7112bBa84d72b9feb51F547c00DE946' as const,
   MARKETPLACE: '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc' as const,
   LAUNCHPAD: '0x2Bf7EB0228f894785289E621cb777B3252Ea359B' as const,
   OPEN_MARKET: '0x8411e3218a175A75C0Ad1E142fF691d306f10821' as const,
@@ -4983,7 +4984,7 @@ export function getFactoryV3ConfigForChain(chainId: number | undefined) {
   switch (chainId) {
     case monadChain.id:
       return {
-        address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY as `0x${string}`,
+        address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY_V3 as `0x${string}`,
         abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
         nativeCurrency: 'MON',
       };

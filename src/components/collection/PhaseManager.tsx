@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 
 interface PhaseManagerProps {
   collectionAddress: string;
+  currencySymbol?: string;
   className?: string;
 }
 
@@ -54,7 +55,7 @@ const DEFAULT_PHASE: NewPhaseForm = {
  * - Pause/unpause all minting
  * - Manage allowlists
  */
-export function PhaseManager({ collectionAddress, className }: PhaseManagerProps) {
+export function PhaseManager({ collectionAddress, currencySymbol = 'G', className }: PhaseManagerProps) {
   const { toast } = useToast();
   const [phases, setPhases] = useState<PhaseData[]>([]);
   const [isLoadingPhases, setIsLoadingPhases] = useState(false);
@@ -377,7 +378,7 @@ export function PhaseManager({ collectionAddress, className }: PhaseManagerProps
                   
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Price (G)</Label>
+                      <Label>Price ({currencySymbol})</Label>
                       <Input
                         type="number"
                         min="0"
@@ -565,7 +566,7 @@ export function PhaseManager({ collectionAddress, className }: PhaseManagerProps
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                     <div className="flex items-center gap-2">
                       <Coins className="w-4 h-4 text-muted-foreground" />
-                      <span>{formatEther(phase.price)}G per mint</span>
+                      <span>{formatEther(phase.price)}{currencySymbol} per mint</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Users className="w-4 h-4 text-muted-foreground" />
@@ -780,7 +781,7 @@ export function PhaseManager({ collectionAddress, className }: PhaseManagerProps
 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Price (G)</Label>
+                    <Label>Price ({currencySymbol})</Label>
                     <Input
                       type="number"
                       step="0.01"

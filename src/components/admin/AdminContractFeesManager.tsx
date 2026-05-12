@@ -51,9 +51,9 @@ const NFT_FACTORY_CONTRACTS: ContractFeeConfig[] = [
     type: 'nft-factory',
   },
   {
-    label: 'NFT Factory (Monad)',
-    address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY as `0x${string}`,
-    abi: NFT_COLLECTION_FACTORY_V2_CONFIG.abi,
+    label: 'NFT Factory V3 (Monad)',
+    address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY_V3 as `0x${string}`,
+    abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi,
     chainId: monadChain.id,
     chainName: 'Monad',
     currency: 'MON',

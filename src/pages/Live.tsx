@@ -595,7 +595,8 @@ const Live = () => {
 
               {/* RIGHT SIDE - Mint Panel */}
               {(() => {
-                const _cid = (selectedContract as any).chain_id;
+                const _cidRaw = (selectedContract as any).chain_id;
+                const _cid = Number(_cidRaw) || undefined;
                 const _curr = _cid === 8453 ? 'ETH' : _cid === 143 ? 'MON' : 'G';
                 const _nonG = _cid === 8453 || _cid === 143;
                 return (

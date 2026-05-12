@@ -41,6 +41,13 @@ interface PublicCollectionMintInterfaceProps {
  */
 export function PublicCollectionMintInterface(props: PublicCollectionMintInterfaceProps) {
   const { collectionAddress } = props;
+  const { chainId: detectedChainId } = useCollectionChain(collectionAddress);
+
+  // Normalize possibly string/undefined chain ids and fallback to detected chain.
+  const normalizedChainId = Number(props.chainId);
+  const resolvedChainId = Number.isFinite(normalizedChainId) && normalizedChainId > 0
+    ? normalizedChainId
+    : detectedChainId;
 
   // Detect if this is a V3 collection (multi-phase minting)
   const { data: factoryVersion, isLoading: isLoadingVersion } = useQuery({
@@ -77,13 +84,13 @@ export function PublicCollectionMintInterface(props: PublicCollectionMintInterfa
         collectionAddress={props.collectionAddress}
         collectionName={props.collectionName}
         collectionSymbol={props.collectionSymbol}
-        chainId={props.chainId}
+        chainId={resolvedChainId}
       />
     );
   }
 
   // Render V2 interface
-  return <V2MintInterface {...props} />;
+  return <V2MintInterface {...props} chainId={resolvedChainId} />;
 }
 
 /**

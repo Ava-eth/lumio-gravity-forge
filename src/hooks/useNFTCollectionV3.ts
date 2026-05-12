@@ -2,6 +2,7 @@ import { useState, useMemo, useEffect } from 'react';
 import { useAccount, useWriteContract, useReadContract, useWaitForTransactionReceipt, usePublicClient } from 'wagmi';
 import { parseEther, formatEther, decodeEventLog } from 'viem';
 import { NFT_COLLECTION_V3_ABI } from '@/config/contracts';
+import { monadChain } from '@/config/chains';
 import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -67,6 +68,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
   const publicClient = usePublicClient();
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
+  const currency = chainId === monadChain.id ? 'MON' : 'G';
 
   // Get address as proper type
   const contractAddress = collectionAddress as `0x${string}` | undefined;
@@ -192,7 +194,7 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
                 collection_address: contractAddress.toLowerCase(),
                 token_id: tokenId,
                 transaction_hash: hash,
-                currency: 'G'
+                currency
               });
             
             if (activityError) {
