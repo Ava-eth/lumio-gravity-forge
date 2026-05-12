@@ -279,12 +279,12 @@ export function V3PhaseMintInterface({
 
     try {
       // Step 1: Reserve LP (no deduction yet)
-      const initRes = await startLPPurchase({
+      const initRes = await startLPPurchase(
         collectionAddress,
-        walletAddress: address,
-        lpCost: lpTotalCost,
+        address,
+        lpTotalCost,
         collectionName,
-      });
+      );
       if (!initRes) return;
 
       // Step 2: Trigger on-chain mint
