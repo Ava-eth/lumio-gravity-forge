@@ -189,20 +189,29 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
         return;
       }
 
-      // Step 1: Approve NFT using ERC721 approve function
+      // Ensure wallet is on the NFT's native chain (Monad NFTs need Monad, etc.)
+      if (walletChainId !== collectionChainId) {
+        toast({
+          title: `Switching to ${chainName}`,
+          description: `This NFT lives on ${chainName}. Switching networks...`,
+        });
+        await switchChainAsync({ chainId: collectionChainId });
+      }
+
+      // Step 1: Approve NFT using ERC721 approve function (on the correct chain marketplace)
       setApprovalStep('approving');
       toast({
         title: "Step 1/2: Approve NFT",
-        description: "Approving marketplace to transfer your NFT...",
+        description: `Approving ${chainName} marketplace to transfer your NFT...`,
       });
 
       const approvalTx = await writeContractAsync({
         address: collectionAddress as `0x${string}`,
         abi: ERC721_APPROVE_ABI,
         functionName: "approve",
-        args: [MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`, tokenId],
+        args: [marketplaceAddress, tokenId],
         account: address as `0x${string}`,
-        chain: gravityChain,
+        chain: collectionChain as any,
       });
 
       setTxHash(approvalTx);
