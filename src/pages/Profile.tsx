@@ -494,6 +494,7 @@ export default function Profile() {
         seenKeys.add(key);
         merged.push({
           ...nft,
+          chain_id: (nft as any).chain_id ?? 1625,
           source: 'lumio',
         });
       }
