@@ -74,11 +74,12 @@ export const useUserNFTsEnrichedFast = (
 
       let { data: chainData } = await supabase
         .from('nft_metadata')
-        .select('collection_address, token_id, chain_id')
+        .select('collection_address, token_id, chain_id, image_url')
         .eq('owner_address', walletAddress.toLowerCase());
 
       const hasMonadRows = (chainData || []).some((item) => item.chain_id === 143);
-      if (!hasMonadRows) {
+      const hasIncompleteMonadRows = (chainData || []).some((item) => item.chain_id === 143 && !item.image_url);
+      if (!hasMonadRows || hasIncompleteMonadRows) {
         await syncWalletFactoryNFTsFromChain(walletAddress);
         const refreshed = await supabase
           .from('nft_enriched_view')
@@ -88,7 +89,7 @@ export const useUserNFTsEnrichedFast = (
         if (!refreshed.error) data = refreshed.data;
         const refreshedChain = await supabase
           .from('nft_metadata')
-          .select('collection_address, token_id, chain_id')
+          .select('collection_address, token_id, chain_id, image_url')
           .eq('owner_address', walletAddress.toLowerCase());
         chainData = refreshedChain.data;
       }
