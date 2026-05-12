@@ -32,8 +32,9 @@ interface VerificationRequest {
 
 export function VerificationRequestsAdmin() {
   const { toast } = useToast();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { writeContractAsync } = useWriteContract();
+  const { switchChainAsync } = useSwitchChain();
   const publicClient = usePublicClient();
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -43,15 +44,28 @@ export function VerificationRequestsAdmin() {
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Check the contract owner
-  const { data: contractOwner } = useReadContract({
+  // Check Open Market owner per chain (Gravity + Monad)
+  const { data: gravityOwner } = useReadContract({
     address: OPEN_MARKET_CONFIG.address as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
     functionName: 'owner',
     chainId: gravityChain.id,
   });
+  const monadOpenMarketCfg = getOpenMarketConfigForChain(monadChain.id);
+  const { data: monadOwner } = useReadContract({
+    address: monadOpenMarketCfg.address,
+    abi: monadOpenMarketCfg.abi,
+    functionName: 'owner',
+    chainId: monadChain.id,
+  });
 
-  const isContractOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
+  const isOwnerForChain = (chainId: number): boolean => {
+    if (!address) return false;
+    const owner = chainId === monadChain.id ? monadOwner : gravityOwner;
+    return !!owner && address.toLowerCase() === (owner as string).toLowerCase();
+  };
+  // Backwards-compat: any-chain owner
+  const isContractOwner = isOwnerForChain(gravityChain.id) || isOwnerForChain(monadChain.id);
 
   // Fetch all verification requests
   useEffect(() => {
