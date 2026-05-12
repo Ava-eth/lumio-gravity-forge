@@ -162,8 +162,11 @@ export function usePublicLiveContracts() {
       const contractsWithData = await Promise.all(
         verifiedContracts.map(async (contract) => {
           // Read total minted from blockchain - use correct chain client
-          let totalMinted = contract.total_minted;
-          const contractChainId = (contract as any).chain_id;
+          // Resolve chain_id from RPC field, batch lookup, then default to Gravity
+          const contractChainId =
+            (contract as any).chain_id
+            || chainIdByAddress.get(contract.contract_address.toLowerCase())
+            || gravityChain.id;
           const client = contractChainId === monadChain.id ? monadClient : gravityClient;
           try {
             const tokenCounter = await client.readContract({
