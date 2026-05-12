@@ -335,6 +335,47 @@ export function V3PhaseMintInterface({
     }
   }, [isSuccess]);
 
+  // LP-mint: confirm reserved LP after on-chain success, then award LP to owner.
+  // Mirrors the V2 flow so Monad/Base V3 collections earn LP just like Gravity.
+  useEffect(() => {
+    if (!isSuccess || !hash || !address) return;
+    if (lpPurchaseStatus.state !== 'awaiting-tx' || !lpPurchaseStatus.transactionId) return;
+    if (lastLPHandledHashRef.current === hash) return;
+    lastLPHandledHashRef.current = hash;
+
+    (async () => {
+      try {
+        await confirmLPPurchase(hash);
+        refetchLPBalance();
+        toast({
+          title: "LP Mint Complete!",
+          description: `Spent ${lpTotalCost} LP to mint ${quantity} ${collectionSymbol}`,
+        });
+
+        // Award LP to collection owner (skip if owner is the minter)
+        if (
+          collectionOwnerWallet &&
+          collectionOwnerWallet.toLowerCase() !== address.toLowerCase()
+        ) {
+          try {
+            await awardLP({
+              wallet_address: collectionOwnerWallet,
+              amount: lpTotalCost,
+              reward_type: 'lp_mint_revenue',
+              reward_card_id: `lp-mint-${collectionAddress}`,
+              reward_card_title: `LP Mint Revenue: ${collectionName}`,
+              claim_id: `lp-mint-${hash}-${uuidv4()}`,
+            });
+          } catch (err) {
+            console.error('[V3 LP-Mint] award to owner failed:', err);
+          }
+        }
+      } catch (err) {
+        console.error('[V3 LP-Mint] confirm failed:', err);
+      }
+    })();
+  }, [isSuccess, hash, address, lpPurchaseStatus.state, lpPurchaseStatus.transactionId]);
+
   // Loading state
   if (phasesLoading) {
     return (
