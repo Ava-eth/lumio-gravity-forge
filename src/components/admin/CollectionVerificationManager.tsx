@@ -36,7 +36,7 @@ export default function CollectionVerificationManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { address, chain } = useAccount();
-  const { switchChain } = useSwitchChain();
+  const { switchChain, switchChainAsync } = useSwitchChain();
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
   const [rejectRequest, setRejectRequest] = useState<VerificationRequest | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
