@@ -132,6 +132,40 @@ export function V3PhaseMintInterface({
   // Real per-NFT platform fee from the collection's factory (chain-aware).
   const { platformFee: PLATFORM_FEE } = usePlatformFee(collectionAddress, collectionChainId);
 
+  // ============ LP MINTING (chain-agnostic, works on Gravity + Monad + Base) ============
+  const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
+  const { data: lpBalanceResp, refetch: refetchLPBalance } = useLPBalance(address);
+  const {
+    status: lpPurchaseStatus,
+    startPurchase: startLPPurchase,
+    confirmPurchase: confirmLPPurchase,
+    cancelPurchase: cancelLPPurchase,
+    isLoading: isLPLoading,
+  } = useLPPurchaseFlow();
+
+  const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
+  const lpCost = lpConfig?.lpCost ?? 0;
+  const userLPBalance = lpBalanceResp?.balance ?? 0;
+  const lpTotalCost = lpCost * quantity;
+  const hasEnoughLP = userLPBalance >= lpTotalCost;
+
+  // Collection owner wallet (for LP-revenue award)
+  const { data: collectionOwnerWallet } = useQuery({
+    queryKey: ['v3-collection-owner', collectionAddress],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('user_contracts')
+        .select('user_id, users!inner(wallet_address)')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .maybeSingle();
+      return (data as any)?.users?.wallet_address || null;
+    },
+    enabled: !!collectionAddress,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const lastLPHandledHashRef = useRef<string | null>(null);
+
   // Fetch all phases
   const { data: phases, isLoading: phasesLoading, refetch: refetchPhases } = useQuery({
     queryKey: ['v3-phases', collectionAddress],
