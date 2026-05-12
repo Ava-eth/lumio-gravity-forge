@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle, CheckCircle2, Droplets } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
+import LaunchpadQuickSwap from "@/components/launchpad/LaunchpadQuickSwap";
 
 import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
 
@@ -23,7 +24,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
-type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
+type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'quickswap' | 'my-launches' | 'my-contributions';
 
 // Sidebar section type
 type SidebarSection = {
@@ -94,26 +95,11 @@ const Launchpad = () => {
       label: 'Create Token'
     }]
   }, {
-    id: 'lock',
-    label: 'Lock',
-    icon: Lock,
-    items: [{
-      id: 'lock',
-      label: 'Create Lock',
-      comingSoon: true
-    }]
-  }, {
-    id: 'airdrops',
-    label: 'Airdrops',
-    icon: Send,
-    action: 'airdrops',
-    comingSoon: true
-  }, {
-    id: 'leaderboard',
-    label: 'Leaderboard',
-    icon: Trophy,
-    action: 'leaderboard',
-    comingSoon: true
+    id: 'quickswap',
+    label: 'QuickSwap',
+    icon: ArrowLeftRight,
+    action: 'quickswap',
+    hot: true
   }];
 
   // Bottom menu items
@@ -256,53 +242,15 @@ const Launchpad = () => {
                 <WalletSwitcher variant="default" size="lg" />
               </Card>}
           </div>;
-      case 'lock':
+      case 'quickswap':
         return <div className="space-y-6">
             <div>
-              <h2 className="text-3xl font-bold">Create Lock</h2>
+              <h2 className="text-3xl font-bold">QuickSwap</h2>
               <p className="text-muted-foreground mt-1">
-                Lock liquidity or tokens for your project
+                Curated AMM pairs for launchpad and verified tokens
               </p>
             </div>
-            <Card className="py-20 text-center">
-              <Lock className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
-              <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                Token and LP locking features will be available in the next update
-              </p>
-            </Card>
-          </div>;
-      case 'airdrops':
-        return <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">Airdrops</h2>
-              <p className="text-muted-foreground mt-1">
-                Create and manage token airdrops
-              </p>
-            </div>
-            <Card className="py-20 text-center">
-              <Send className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
-              <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                Airdrop creation and distribution tools will be available soon
-              </p>
-            </Card>
-          </div>;
-      case 'leaderboard':
-        return <div className="space-y-6">
-            <div>
-              <h2 className="text-3xl font-bold">Leaderboard</h2>
-              <p className="text-muted-foreground mt-1">
-                Top contributors and projects
-              </p>
-            </div>
-            <Card className="py-20 text-center">
-              <Trophy className="h-12 w-12 text-primary mx-auto mb-4 animate-pulse" />
-              <h3 className="text-2xl font-bold mb-3">Coming Soon</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                Leaderboard rankings will be available when we have more data
-              </p>
-            </Card>
+            <LaunchpadQuickSwap />
           </div>;
       case 'my-launches':
         return <div className="space-y-6">
