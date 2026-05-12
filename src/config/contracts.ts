@@ -5053,16 +5053,29 @@ export function getLaunchpadConfigForChain(chainId: number | undefined) {
     case gravityChain.id:
     default:
       return {
-        address: '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225' as `0x${string}`,
+        address: GRAVITY_LAUNCHPAD_V3 as `0x${string}`,
         nativeCurrency: 'G',
       };
+  }
+}
+
+/** Get QuickSwap config for a given chain */
+export function getQuickSwapConfigForChain(chainId: number | undefined) {
+  switch (chainId) {
+    case monadChain.id:
+      return { address: MONAD_CONTRACTS.QUICKSWAP as `0x${string}`, nativeCurrency: 'MON' };
+    case gravityChain.id:
+    default:
+      return { address: GRAVITY_QUICKSWAP as `0x${string}`, nativeCurrency: 'G' };
   }
 }
 
 /** Detect chain ID from a launchpad factory address */
 export function getChainIdFromFactoryAddress(factoryAddress: string | null | undefined): number {
   if (!factoryAddress) return gravityChain.id;
-  if (factoryAddress.toLowerCase() === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
+  const lower = factoryAddress.toLowerCase();
+  if (lower === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
   return gravityChain.id;
 }
+
 
