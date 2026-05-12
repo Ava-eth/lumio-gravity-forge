@@ -1118,9 +1118,9 @@ export default function Profile() {
                 <div className="text-left">
                   <p className="text-white/50 uppercase tracking-wide text-[10px]">Value</p>
                   <p className="font-semibold text-white text-sm">
-                    {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
+                    {isLoadingPortfolio ? "..." : (gTokenUsdPrice ? `$${(portfolioValue * gTokenUsdPrice).toFixed(2)}` : formatGAmount(portfolioValue))}
                     {gTokenUsdPrice && portfolioValue > 0 && (
-                      <span className="text-[10px] text-muted-foreground ml-1">(${(portfolioValue * gTokenUsdPrice).toFixed(2)})</span>
+                      <span className="text-[10px] text-muted-foreground ml-1">({formatGAmount(portfolioValue)})</span>
                     )}
                   </p>
                 </div>
@@ -1150,9 +1150,9 @@ export default function Profile() {
               <div className="shrink-0">
                 <p className="text-xs text-white/50 uppercase">Value</p>
                 <p className="text-xl font-bold text-white">
-                  {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
+                  {isLoadingPortfolio ? "..." : (gTokenUsdPrice ? `$${(portfolioValue * gTokenUsdPrice).toFixed(2)}` : formatGAmount(portfolioValue))}
                   {gTokenUsdPrice && portfolioValue > 0 && (
-                    <span className="text-sm font-normal text-muted-foreground ml-1">(${(portfolioValue * gTokenUsdPrice).toFixed(2)})</span>
+                    <span className="text-sm font-normal text-muted-foreground ml-1">({formatGAmount(portfolioValue)})</span>
                   )}
                 </p>
               </div>
