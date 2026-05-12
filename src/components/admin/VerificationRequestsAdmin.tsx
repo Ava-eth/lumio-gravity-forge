@@ -284,19 +284,28 @@ export function VerificationRequestsAdmin() {
 
     setIsProcessing(true);
     try {
+      const targetChainId = request.chain_id ?? gravityChain.id;
+      const targetChain = targetChainId === monadChain.id ? monadChain : gravityChain;
+      const omCfg = getOpenMarketConfigForChain(targetChainId);
+
       toast({
         title: 'Verifying Collection',
-        description: 'Please confirm the transaction in your wallet...',
+        description: `Please confirm the transaction on ${targetChain.name}...`,
       });
 
+      if (chain?.id !== targetChainId) {
+        await switchChainAsync({ chainId: targetChainId });
+      }
+
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: omCfg.address,
+        abi: omCfg.abi,
         functionName: 'setCollectionVerified',
         args: [request.contract_address as `0x${string}`, true],
         account: address as `0x${string}`,
-        chain: gravityChain,
-      });
+        chain: targetChain,
+        chainId: targetChainId,
+      } as any);
 
       toast({
         title: 'Transaction Submitted',
