@@ -5075,6 +5075,7 @@ export function getChainIdFromFactoryAddress(factoryAddress: string | null | und
   if (!factoryAddress) return gravityChain.id;
   const lower = factoryAddress.toLowerCase();
   if (lower === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
+  if (lower === MONAD_CONTRACTS.QUICKSWAP.toLowerCase()) return monadChain.id;
   return gravityChain.id;
 }
 
