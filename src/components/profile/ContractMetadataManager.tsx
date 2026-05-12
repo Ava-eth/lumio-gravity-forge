@@ -20,7 +20,9 @@ interface ContractMetadataManagerProps {
 export function ContractMetadataManager({ contractAddress, contractName }: ContractMetadataManagerProps) {
   const { toast } = useToast();
   const { address } = useWallet();
-  const { getTxUrl } = useCollectionChain(contractAddress);
+  const { getTxUrl, chainId: targetChainId, chainName } = useCollectionChain(contractAddress);
+  const currentChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const queryClient = useQueryClient();
   const [metadataURI, setMetadataURI] = useState<string>('');
   const [settingBaseURI, setSettingBaseURI] = useState(false);
