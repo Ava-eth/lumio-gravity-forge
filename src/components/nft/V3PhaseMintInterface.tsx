@@ -124,6 +124,7 @@ export function V3PhaseMintInterface({
     isConfirming,
     isSuccess,
     error,
+    hash,
     getAllPhases,
     getEligiblePhases,
     isOnAllowlist,
