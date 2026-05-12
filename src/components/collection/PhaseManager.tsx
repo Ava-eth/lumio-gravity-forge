@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 interface PhaseManagerProps {
   collectionAddress: string;
   currencySymbol?: string;
+  chainId?: number;
   className?: string;
 }
 
