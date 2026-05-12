@@ -256,10 +256,48 @@ export function V3PhaseMintInterface({
     }
   }, [enrichedPhases, selectedPhaseId]);
 
-  // Handle mint
+  // Handle mint (native currency)
   const handleMint = async () => {
     if (!selectedPhase || !isConnected) return;
     await mintPhase(selectedPhase.id, quantity, selectedPhase.price);
+  };
+
+  // Handle LP-mint: reserve LP off-chain, then run the on-chain mint.
+  // The actual on-chain payment is whatever the phase price + platform fee is
+  // (typically configured to 0 + platform fee for LP-only collections).
+  const handleLPMint = async () => {
+    if (!selectedPhase || !isConnected || !address) return;
+    if (!lpMintingEnabled || lpCost <= 0) return;
+    if (!hasEnoughLP) {
+      toast({
+        title: "Insufficient LP",
+        description: `You need ${lpTotalCost} LP but only have ${userLPBalance} LP`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Step 1: Reserve LP (no deduction yet)
+      const initRes = await startLPPurchase({
+        collectionAddress,
+        walletAddress: address,
+        lpCost: lpTotalCost,
+        collectionName,
+      });
+      if (!initRes) return;
+
+      // Step 2: Trigger on-chain mint
+      await mintPhase(selectedPhase.id, quantity, selectedPhase.price);
+    } catch (err: any) {
+      console.error('[V3 LP-Mint] error', err);
+      try { await cancelLPPurchase('Mint flow failed'); } catch {}
+      toast({
+        title: "LP Mint Failed",
+        description: err?.message || "Could not start LP mint",
+        variant: "destructive",
+      });
+    }
   };
 
   // Handle phase selection
