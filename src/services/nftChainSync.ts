@@ -36,10 +36,10 @@ function getClient(chainId: number) {
 
 async function readMintedCount(client: ReturnType<typeof getClient>, collection: `0x${string}`, fallback?: number | null) {
   try {
-    return Number(await client.readContract({ address: collection, abi: ERC721_SYNC_ABI, functionName: 'tokenCounter' }));
+    return Number(await (client as any).readContract({ address: collection, abi: ERC721_SYNC_ABI, functionName: 'tokenCounter' }));
   } catch {
     try {
-      return Number(await client.readContract({ address: collection, abi: ERC721_SYNC_ABI, functionName: 'totalSupply' }));
+      return Number(await (client as any).readContract({ address: collection, abi: ERC721_SYNC_ABI, functionName: 'totalSupply' }));
     } catch {
       return Number(fallback || 0);
     }
@@ -49,7 +49,7 @@ async function readMintedCount(client: ReturnType<typeof getClient>, collection:
 async function readMetadata(client: ReturnType<typeof getClient>, collection: `0x${string}`, tokenId: number, baseUri?: string | null) {
   let metadataUri: string | null = null;
   try {
-    metadataUri = await client.readContract({ address: collection, abi: ERC721_SYNC_ABI, functionName: 'tokenURI', args: [BigInt(tokenId)] }) as string;
+    metadataUri = await (client as any).readContract({ address: collection, abi: ERC721_SYNC_ABI, functionName: 'tokenURI', args: [BigInt(tokenId)] }) as string;
   } catch {
     metadataUri = baseUri ? `${baseUri.replace(/\/?$/, '/')}${tokenId}.json` : null;
   }
@@ -92,7 +92,7 @@ async function syncToken(collectionAddress: string, tokenId: number, owner: stri
   await supabase.from('nft_metadata').upsert({
     ...row,
     last_synced_at: new Date().toISOString(),
-  }, { onConflict: 'collection_address,token_id' });
+  } as any, { onConflict: 'collection_address,token_id' });
 
   return row;
 }
@@ -117,7 +117,7 @@ export async function syncCollectionNFTsFromChain(collectionAddress: string, max
 
   for (let tokenId = 0; tokenId < scanCount; tokenId++) {
     try {
-      const owner = await client.readContract({ address: collection as `0x${string}`, abi: ERC721_SYNC_ABI, functionName: 'ownerOf', args: [BigInt(tokenId)] }) as string;
+      const owner = await (client as any).readContract({ address: collection as `0x${string}`, abi: ERC721_SYNC_ABI, functionName: 'ownerOf', args: [BigInt(tokenId)] }) as string;
       synced.push(await syncToken(collection, tokenId, owner, chainId, contract?.contract_name, contract?.base_uri));
     } catch {
       // Token IDs can be sparse; keep scanning until minted count is reached.
@@ -141,7 +141,7 @@ export async function syncWalletFactoryNFTsFromChain(walletAddress: string, maxT
     const client = getClient(chainId);
 
     try {
-      const balance = await client.readContract({ address: collection as `0x${string}`, abi: ERC721_SYNC_ABI, functionName: 'balanceOf', args: [wallet as `0x${string}`] }) as bigint;
+      const balance = await (client as any).readContract({ address: collection as `0x${string}`, abi: ERC721_SYNC_ABI, functionName: 'balanceOf', args: [wallet as `0x${string}`] }) as bigint;
       if (balance === 0n) continue;
 
       const mintedCount = await readMintedCount(client, collection as `0x${string}`, contract.total_minted);
@@ -154,7 +154,7 @@ export async function syncWalletFactoryNFTsFromChain(walletAddress: string, maxT
 
       for (let tokenId = 0; tokenId < scanCount && found < Number(balance); tokenId++) {
         try {
-          const owner = await client.readContract({ address: collection as `0x${string}`, abi: ERC721_SYNC_ABI, functionName: 'ownerOf', args: [BigInt(tokenId)] }) as string;
+          const owner = await (client as any).readContract({ address: collection as `0x${string}`, abi: ERC721_SYNC_ABI, functionName: 'ownerOf', args: [BigInt(tokenId)] }) as string;
           if (owner.toLowerCase() !== wallet) continue;
           found++;
           await syncToken(collection, tokenId, owner, chainId, contract.contract_name, contract.base_uri);
