@@ -413,7 +413,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                 <span className="font-mono font-semibold text-sm text-foreground">
                   {formatGAmount(listingPrice, { showG: false })}
                 </span>
-                <span className="text-xs text-muted-foreground px-1.5 py-0.5 bg-muted/50 rounded">G</span>
+                <span className="text-xs text-muted-foreground px-1.5 py-0.5 bg-muted/50 rounded">{currencySymbol}</span>
               </div>
             ) : (
               <span className="text-sm text-muted-foreground">\u2014</span>
