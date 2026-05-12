@@ -271,6 +271,7 @@ export default function Profile() {
   const [filterSidebarOpen, setFilterSidebarOpen] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [collectionFilter, setCollectionFilter] = useState<string>("all");
+  const [chainFilter, setChainFilter] = useState<"all" | "gravity" | "monad">("all");
   const [isScrolled, setIsScrolled] = useState(false); // Track scroll for compact header
   
   // Update activeView when URL changes
