@@ -168,6 +168,7 @@ export function usePublicLiveContracts() {
             || chainIdByAddress.get(contract.contract_address.toLowerCase())
             || gravityChain.id;
           const client = contractChainId === monadChain.id ? monadClient : gravityClient;
+          let totalMinted = contract.total_minted;
           try {
             const tokenCounter = await client.readContract({
               address: contract.contract_address as `0x${string}`,
