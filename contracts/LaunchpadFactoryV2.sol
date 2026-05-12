@@ -562,6 +562,9 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         Project storage project = projects[projectId];
         IERC20(project.token).safeTransferFrom(msg.sender, address(this), tokenAmount);
 
+        // H2: track creator-supplied LP G so withdrawTreasury cannot sweep it.
+        lockedLPBalance += msg.value;
+
         liquidityPositions[projectId] = LiquidityPosition({
             token: project.token,
             tokenAmount: tokenAmount,
