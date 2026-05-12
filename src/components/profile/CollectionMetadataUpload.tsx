@@ -5,7 +5,7 @@ import { Progress } from '@/components/ui/progress';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2, Upload, ExternalLink, FolderOpen, CheckCircle2 } from 'lucide-react';
 import { useWallet } from '@/hooks/useWallet';
-import { useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useWriteContract, useWaitForTransactionReceipt, useSwitchChain, useChainId } from 'wagmi';
 import { NFT_COLLECTION_ABI } from '@/config/contracts';
 import { supabase } from '@/integrations/supabase/client';
 import { useCollectionChain } from '@/hooks/useCollectionChain';
@@ -18,7 +18,9 @@ interface CollectionMetadataUploadProps {
 export function CollectionMetadataUpload({ contractAddress, contractName }: CollectionMetadataUploadProps) {
   const { toast } = useToast();
   const { address } = useWallet();
-  const { getTxUrl } = useCollectionChain(contractAddress);
+  const { getTxUrl, chainId: targetChainId, chainName } = useCollectionChain(contractAddress);
+  const currentChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
@@ -117,13 +119,24 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
       // Example: https://r2url/folder/ + 0.json = https://r2url/folder/0.json
       const baseURI = folderUrl.endsWith('/') ? folderUrl : `${folderUrl}/`;
       
-      console.log(`📝 Setting base URI on contract: ${baseURI}`);
-      
+      console.log(`📝 Setting base URI on contract: ${baseURI} (chain ${targetChainId} ${chainName})`);
+
+      // Auto-switch wallet to collection's native chain
+      if (currentChainId !== targetChainId) {
+        try {
+          toast({ title: `Switching to ${chainName}`, description: `Collection lives on ${chainName} (chainId ${targetChainId}).` });
+          await switchChainAsync({ chainId: targetChainId });
+        } catch (e: any) {
+          throw new Error(`Please switch your wallet to ${chainName} (chainId ${targetChainId}) and retry.`);
+        }
+      }
+
       writeContract({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'setBaseURI',
         args: [baseURI],
+        chainId: targetChainId,
       } as any);
 
       setUploadProgress(100);
