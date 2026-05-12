@@ -388,6 +388,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         uint256 fee = pendingLaunchFee[projectId];
         if (fee > 0) {
             pendingLaunchFee[projectId] = 0;
+            totalPendingLaunchFees -= fee;
             (bool ok, ) = payable(p.creator).call{value: fee}("");
             require(ok, "Refund failed");
         }
