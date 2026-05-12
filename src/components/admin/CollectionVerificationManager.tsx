@@ -42,7 +42,7 @@ export default function CollectionVerificationManager() {
   const [adminNotes, setAdminNotes] = useState('');
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'verified'>('pending');
   
-  const isOnGravityChain = chain?.id === gravityChain.id;
+  
 
   // Fetch verification requests
   const { data: requests = [], isLoading, refetch } = useQuery({
