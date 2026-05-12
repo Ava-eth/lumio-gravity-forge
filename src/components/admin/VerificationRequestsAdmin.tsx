@@ -233,7 +233,7 @@ export function VerificationRequestsAdmin() {
           });
           // Don't throw - allow dialog to close, request is approved in DB
         }
-      } else if (actionType === 'approve' && !isContractOwner) {
+      } else if (actionType === 'approve' && !isOwnerForChain(targetChainId)) {
         // Approved in database but not contract owner
         toast({
           title: 'Approved in Database',
