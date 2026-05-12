@@ -102,8 +102,9 @@ export function CollectionVerificationStatus({
         <CheckCircle className="h-4 w-4 text-green-500" />
         <AlertDescription className="text-sm">
           <span className="font-semibold text-green-600 dark:text-green-400">Verified Collection</span>
+          {chainName && <Badge variant="outline" className="ml-2">{chainName}</Badge>}
           <span className="text-muted-foreground ml-2">
-            This collection is verified and can be listed on the Open Marketplace
+            This collection is verified and can be listed on the Open Marketplace{chainName ? ` (${chainName} chain)` : ''}
           </span>
         </AlertDescription>
       </Alert>
