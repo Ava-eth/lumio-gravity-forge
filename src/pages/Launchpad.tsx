@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { Rocket, Coins, ArrowLeftRight, Users, Clock, ChevronRight, ChevronUp, ChevronDown, Search, TrendingUp, ExternalLink, Menu, X, Home, LayoutDashboard, Plus, History, Gift, Flame, Lock, Zap, Trophy, Send, Eye, Settings, AlertTriangle, CheckCircle2, Droplets } from "lucide-react";
 import LaunchpadTokenDeploy from "@/components/launchpad/LaunchpadTokenDeploy";
 import LaunchpadFullLaunch from "@/components/launchpad/LaunchpadFullLaunch";
+import LaunchpadQuickSwap from "@/components/launchpad/LaunchpadQuickSwap";
 
 import LaunchpadProjects from "@/components/launchpad/LaunchpadProjects";
 
