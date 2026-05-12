@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
+import { useReadContract, usePublicClient, useWriteContract, useSwitchChain, useChainId } from "wagmi";
 import { debug } from "@/lib/debug";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
