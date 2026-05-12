@@ -96,17 +96,15 @@ function ChainPairs({ chainId, chainName }: { chainId: number; chainName: string
   const enabled = !!cfg?.address;
 
   const { data, isLoading } = useReadContracts({
-    contracts: enabled
-      ? [
-          {
-            address: cfg!.address as `0x${string}`,
-            abi: QUICKSWAP_ABI,
-            chainId,
-            functionName: 'getPairsPaginated',
-            args: [0n, 50n],
-          },
-        ]
-      : [],
+    contracts: [
+      {
+        address: (cfg?.address ?? '0x0000000000000000000000000000000000000000') as `0x${string}`,
+        abi: QUICKSWAP_ABI,
+        chainId,
+        functionName: 'getPairsPaginated',
+        args: [0n, 50n],
+      },
+    ] as any,
     query: { enabled, refetchInterval: 30_000 },
   });
 
