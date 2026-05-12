@@ -319,10 +319,13 @@ export const LAUNCHPAD_FACTORY_ABI = [
     type: 'function',
   },
   {
-    inputs: [],
-    name: 'getAllEscrows',
+    inputs: [
+      { name: 'offset', type: 'uint256' },
+      { name: 'limit', type: 'uint256' },
+    ],
+    name: 'getEscrowsPaginated',
     outputs: [
-      { name: 'projectIds', type: 'uint256[]' },
+      { name: 'ids', type: 'uint256[]' },
       { name: 'escrows', type: 'address[]' },
       { name: 'tokenBalances', type: 'uint256[]' },
       { name: 'gBalances', type: 'uint256[]' },
@@ -330,6 +333,17 @@ export const LAUNCHPAD_FACTORY_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
+  { inputs: [], name: 'projectCount', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'quickSwap', outputs: [{ name: '', type: 'address' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'minPresaleDuration', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'maxPresaleDuration', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'paused', outputs: [{ name: '', type: 'bool' }], stateMutability: 'view', type: 'function' },
+  // ── V3 Admin write functions ───────────────────────────────
+  { inputs: [{ name: '_quickSwap', type: 'address' }], name: 'setQuickSwap', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: '_min', type: 'uint256' }, { name: '_max', type: 'uint256' }], name: 'setDurationLimits', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: 'projectId', type: 'uint256' }], name: 'verifyExternalToken', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: 'projectId', type: 'uint256' }, { name: 'reason', type: 'string' }], name: 'rejectExternalToken', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: 'projectId', type: 'uint256' }], name: 'cancelProject', outputs: [], stateMutability: 'nonpayable', type: 'function' },
   // ── Write functions ─────────────────────────────────────────
   {
     inputs: [
