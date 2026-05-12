@@ -139,6 +139,8 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     uint256 public lockedLPBalance;
     /// @notice launchFee paid for an external-token project, held until verified or rejected.
     mapping(uint256 => uint256) public pendingLaunchFee;
+    /// @notice Sum of all pendingLaunchFee[*] — reserved from withdrawTreasury.
+    uint256 public totalPendingLaunchFees;
 
     // ============================================================
     // EVENTS
