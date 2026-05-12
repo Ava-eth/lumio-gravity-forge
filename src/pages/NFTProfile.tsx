@@ -565,11 +565,20 @@ export default function NFTProfile() {
       const price = parseEther(listingForm.price);
       const tokenIdBigInt = BigInt(tokenId);
 
+      // Ensure wallet is on the collection's native chain
+      if (walletChainId !== collectionChainId) {
+        toast({
+          title: `Switching to ${chainName}`,
+          description: `This collection lives on ${chainName}. Switching networks...`,
+        });
+        await switchChainAsync({ chainId: collectionChainId });
+      }
+
       // Step 1: Approve NFT
       setApprovalStep('approving');
       toast({
         title: "Step 1/2: Approve NFT",
-        description: "Approving marketplace to transfer your NFT...",
+        description: `Approving ${chainName} marketplace to transfer your NFT...`,
       });
 
       await writeContractAsync({
