@@ -332,6 +332,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
 
         // M2: hold launchFee in contract until admin verifies. Refund on reject.
         pendingLaunchFee[projectId] = launchFee;
+        totalPendingLaunchFees += launchFee;
         if (msg.value > launchFee) {
             (bool ok, ) = payable(msg.sender).call{value: msg.value - launchFee}("");
             require(ok, "Refund failed");
