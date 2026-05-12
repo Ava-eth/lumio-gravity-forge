@@ -1,6 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
-import { useReadContract, usePublicClient, useWriteContract } from "wagmi";
+import { useReadContract, usePublicClient, useWriteContract, useSwitchChain, useChainId } from "wagmi";
 import { debug } from "@/lib/debug";
 import { useQuery } from "@tanstack/react-query";
 import { Helmet } from "react-helmet-async";
@@ -99,6 +99,8 @@ export default function NFTProfile() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { isConnected, address } = useWallet();
+  const { switchChainAsync } = useSwitchChain();
+  const walletChainId = useChainId();
   
   // Detect collection chain (Monad vs Gravity)
   const { chainId: collectionChainId, isMonad, currencySymbol, chain: collectionChain, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
@@ -563,11 +565,20 @@ export default function NFTProfile() {
       const price = parseEther(listingForm.price);
       const tokenIdBigInt = BigInt(tokenId);
 
+      // Ensure wallet is on the collection's native chain
+      if (walletChainId !== collectionChainId) {
+        toast({
+          title: `Switching to ${chainName}`,
+          description: `This collection lives on ${chainName}. Switching networks...`,
+        });
+        await switchChainAsync({ chainId: collectionChainId });
+      }
+
       // Step 1: Approve NFT
       setApprovalStep('approving');
       toast({
         title: "Step 1/2: Approve NFT",
-        description: "Approving marketplace to transfer your NFT...",
+        description: `Approving ${chainName} marketplace to transfer your NFT...`,
       });
 
       await writeContractAsync({
@@ -1067,6 +1078,8 @@ export default function NFTProfile() {
                 collectionName={metadata?.name}
                 collectionSymbol=""
                 isOwner={isOwner}
+                chainId={collectionChainId}
+                chainName={chainName}
               />
             )}
 
@@ -1131,7 +1144,15 @@ export default function NFTProfile() {
       <Dialog open={isListingOpen} onOpenChange={setIsListingOpen}>
         <DialogContent onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
-            <DialogTitle>List NFT for Sale</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              List NFT for Sale
+              <Badge variant="outline" className={isMonad ? "border-purple-500/40 text-purple-400" : "border-orange-500/40 text-orange-400"}>
+                {chainName}
+              </Badge>
+            </DialogTitle>
+            <DialogDescription>
+              Listing on {chainName} Open Marketplace · Price in {currencySymbol} · Fee 2 {currencySymbol}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
@@ -1152,7 +1173,7 @@ export default function NFTProfile() {
 
             <div>
               <label className="text-sm font-medium mb-2 block">
-                {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
+                {listingForm.listing_type === "auction" ? `Starting Price (${currencySymbol})` : `Price (${currencySymbol})`}
               </label>
               <Input
                 type="number"

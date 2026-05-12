@@ -26,6 +26,8 @@ interface CollectionVerificationStatusProps {
   collectionName?: string;
   collectionSymbol?: string;
   isOwner: boolean; // NFT owner (for backward compatibility)
+  chainId?: number; // Native chain of the collection (Gravity/Monad/Base)
+  chainName?: string;
 }
 
 export function CollectionVerificationStatus({
@@ -33,14 +35,17 @@ export function CollectionVerificationStatus({
   collectionName,
   collectionSymbol,
   isOwner: isNFTOwner,
+  chainId,
+  chainName,
 }: CollectionVerificationStatusProps) {
   const { address, isConnected } = useAccount();
   
-  // Check if user is the collection contract owner
+  // Check if user is the collection contract owner (on the collection's native chain)
   const { data: collectionOwner } = useReadContract({
     address: collectionAddress as `0x${string}`,
     abi: OWNABLE_ABI,
     functionName: 'owner',
+    chainId,
     query: { enabled: !!collectionAddress },
   });
   
@@ -56,7 +61,7 @@ export function CollectionVerificationStatus({
     verificationRequest,
     isLoadingRequest,
     requestVerification,
-  } = useCollectionVerification(collectionAddress);
+  } = useCollectionVerification(collectionAddress, chainId);
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -97,8 +102,9 @@ export function CollectionVerificationStatus({
         <CheckCircle className="h-4 w-4 text-green-500" />
         <AlertDescription className="text-sm">
           <span className="font-semibold text-green-600 dark:text-green-400">Verified Collection</span>
+          {chainName && <Badge variant="outline" className="ml-2">{chainName}</Badge>}
           <span className="text-muted-foreground ml-2">
-            This collection is verified and can be listed on the Open Marketplace
+            This collection is verified and can be listed on the Open Marketplace{chainName ? ` (${chainName} chain)` : ''}
           </span>
         </AlertDescription>
       </Alert>
