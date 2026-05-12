@@ -355,15 +355,23 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         p.externalVerified = true;
         p.status = ProjectStatus.PENDING;
 
+        // Forward held launchFee to treasury upon verification.
+        uint256 fee = pendingLaunchFee[projectId];
+        if (fee > 0) {
+            pendingLaunchFee[projectId] = 0;
+            _transferFee(fee);
+        }
+
         emit ExternalTokenVerified(projectId, p.token, msg.sender);
     }
 
     /**
-     * @notice Admin rejects an external-token project (refunds creator's launchFee
-     *         from treasury balance held by this contract — only if available).
+     * @notice Admin rejects an external-token project and refunds the held launchFee
+     *         to the project creator.
      */
     function rejectExternalToken(uint256 projectId, string calldata reason)
         external
+        nonReentrant
         onlyOwner
         projectExists(projectId)
     {
@@ -372,6 +380,14 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (p.status != ProjectStatus.AWAITING_VERIFICATION) revert NotAwaitingVerification();
 
         p.status = ProjectStatus.CANCELLED;
+
+        uint256 fee = pendingLaunchFee[projectId];
+        if (fee > 0) {
+            pendingLaunchFee[projectId] = 0;
+            (bool ok, ) = payable(p.creator).call{value: fee}("");
+            require(ok, "Refund failed");
+        }
+
         emit ExternalTokenRejected(projectId, p.token, reason);
         emit ProjectCancelled(projectId);
     }
@@ -388,7 +404,13 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         Project storage project = projects[projectId];
         if (project.status != ProjectStatus.PENDING) revert NotPending();
         if (project.escrow == address(0)) revert NoBalance();
+
+        // M4: detect fee-on-transfer / rebasing tokens — escrow must receive exactly `amount`.
+        uint256 before = IERC20(project.token).balanceOf(project.escrow);
         IERC20(project.token).safeTransferFrom(msg.sender, project.escrow, amount);
+        uint256 received = IERC20(project.token).balanceOf(project.escrow) - before;
+        if (received != amount) revert InvalidExternalToken();
+
         emit TokensDeposited(projectId, msg.sender, amount);
     }
 
