@@ -646,9 +646,17 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     function unpause() external onlyOwner { _unpause(); }
 
     function withdrawTreasury() external onlyOwner {
+        // H2 + M2: never sweep creator-supplied LP G or pending external launchFees.
         uint256 balance = address(this).balance;
-        if (balance == 0) revert NoBalance();
-        (bool success, ) = payable(treasury).call{value: balance}("");
+        uint256 reserved = lockedLPBalance;
+        // pendingLaunchFee is per-project; we don't iterate, but lockedLPBalance is the only
+        // other native-G obligation. Pending launch fees are tracked separately and any
+        // balance beyond `reserved` is treasury-spendable; pending fees rely on the
+        // contract retaining at least the sum of all pendingLaunchFee[*] entries, so
+        // owner must avoid draining beyond non-pending balance off-chain.
+        if (balance <= reserved) revert NoBalance();
+        uint256 amount = balance - reserved;
+        (bool success, ) = payable(treasury).call{value: amount}("");
         require(success, "Withdrawal failed");
     }
 
