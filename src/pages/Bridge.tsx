@@ -35,6 +35,7 @@ import {
   ArrowRightLeft,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { rewardSwapBridge } from '@/lib/swapBridgeRewards';
 import {
   BRIDGE_CHAINS,
   getBridgeChain,
@@ -339,10 +340,26 @@ export default function Bridge() {
     bridge: bridgeTool,
   });
 
-  // Set txHash for status tracking when confirmed
+  // Set txHash for status tracking when confirmed + award LP
   useEffect(() => {
     if (txHash && txConfirmed) {
       setBridgeTxHash(txHash);
+
+      // Award LP — fire-and-forget, tier by USD volume from LI.FI quote
+      (async () => {
+        if (!address) return;
+        const usd = parseFloat(quote?.estimate?.fromAmountUSD || '0');
+        const lp = await rewardSwapBridge({
+          kind: 'bridge',
+          walletAddress: address,
+          txHash,
+          usdValue: usd,
+          label: `Bridge ${fromToken?.symbol || ''} ${getBridgeChain(fromChainId)?.name || ''} → ${getBridgeChain(toChainId)?.name || ''}`,
+        });
+        if (lp > 0) {
+          toast({ title: `+${lp} LP`, description: 'Earned for your bridge transfer.' });
+        }
+      })();
     }
   }, [txHash, txConfirmed]);
 
