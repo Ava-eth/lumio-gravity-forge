@@ -258,6 +258,7 @@ export const LAUNCHPAD_FACTORY_ABI = [
           { name: 'lpTokens', type: 'uint256' },
           { name: 'lockUntil', type: 'uint256' },
           { name: 'burned', type: 'bool' },
+          { name: 'locker', type: 'address' },
         ],
         name: '',
         type: 'tuple',
