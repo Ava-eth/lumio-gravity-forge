@@ -82,6 +82,21 @@ export default function OFTBridge() {
       toast.success('Cross-chain transfer initiated!', {
         description: `Track on LayerZero Scan: https://layerzeroscan.com/tx/${sendHash}`,
       });
+
+      // Award LP — flat Tier 1 (no reliable USD price for LUMIO yet)
+      if (address) {
+        rewardSwapBridge({
+          kind: 'oft_bridge',
+          walletAddress: address,
+          txHash: sendHash,
+          label: 'LUMIO OFT bridge',
+        }).then((lp) => {
+          if (lp > 0) {
+            toast.success(`+${lp} LP earned`, { description: 'Reward for bridging LUMIO.' });
+          }
+        });
+      }
+
       setAmount('');
       setQuotedFee(null);
     }
