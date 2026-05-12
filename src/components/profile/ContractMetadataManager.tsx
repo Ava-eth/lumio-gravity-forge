@@ -61,14 +61,25 @@ export function ContractMetadataManager({ contractAddress, contractName }: Contr
         console.log(`✅ Normalized URI: ${normalizedURI}`);
       }
       
-      console.log('Setting base URI:', normalizedURI);
-      
+      console.log('Setting base URI:', normalizedURI, 'on chain', targetChainId, chainName);
+
+      // Auto-switch wallet to the collection's native chain
+      if (currentChainId !== targetChainId) {
+        try {
+          toast({ title: `Switching to ${chainName}`, description: `Collection lives on ${chainName} (chainId ${targetChainId}).` });
+          await switchChainAsync({ chainId: targetChainId });
+        } catch (e: any) {
+          throw new Error(`Please switch your wallet to ${chainName} (chainId ${targetChainId}) and try again.`);
+        }
+      }
+
       // Call setBaseURI on the contract FIRST (verify ownership on-chain)
       writeContract({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'setBaseURI',
         args: [normalizedURI],
+        chainId: targetChainId,
       } as any);
 
     } catch (error: any) {
