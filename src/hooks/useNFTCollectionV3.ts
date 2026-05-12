@@ -7,6 +7,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { nftCache } from '@/lib/indexeddb-cache';
+import { usePlatformFee } from '@/hooks/usePlatformFee';
 
 const DEBUG = false; // Set to true for debugging
 
