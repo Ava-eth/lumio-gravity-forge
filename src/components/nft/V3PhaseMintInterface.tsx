@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Lock, Minus, Plus, CheckCircle2, Clock, AlertCircle, Crown, Users, Zap, Star, Sparkles, HelpCircle, Globe } from "lucide-react";
+import { Loader2, Lock, Minus, Plus, CheckCircle2, Clock, AlertCircle, Crown, Users, Zap, Star, Sparkles, HelpCircle, Globe, Coins } from "lucide-react";
 import { useNFTCollectionV3 } from "@/hooks/useNFTCollectionV3";
 import { useWallet } from "@/hooks/useWallet";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,9 @@ import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 import { useSwitchChain, useAccount } from "wagmi";
 import { gravityChain, monadChain } from "@/config/chains";
 import { usePlatformFee } from "@/hooks/usePlatformFee";
+import { useLPBalance, useLPPurchaseFlow, useCollectionLPConfig } from "@/hooks/useLPPurchase";
+import { awardLP } from "@/services/lpPurchaseApi";
+const uuidv4 = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 import {
   Tooltip,
   TooltipContent,
