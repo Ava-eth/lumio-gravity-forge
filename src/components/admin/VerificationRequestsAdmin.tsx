@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CheckCircle, XCircle, Clock, ExternalLink, Shield, AlertTriangle, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useWriteContract, useAccount, useReadContract, usePublicClient } from 'wagmi';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { useWriteContract, useAccount, useReadContract, usePublicClient, useSwitchChain } from 'wagmi';
+import { OPEN_MARKET_CONFIG, getOpenMarketConfigForChain } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface VerificationRequest {
@@ -26,12 +27,14 @@ interface VerificationRequest {
   requested_at: string | null;
   reviewed_at: string | null;
   reviewed_by_wallet: string | null;
+  chain_id?: number;
 }
 
 export function VerificationRequestsAdmin() {
   const { toast } = useToast();
-  const { address } = useAccount();
+  const { address, chain } = useAccount();
   const { writeContractAsync } = useWriteContract();
+  const { switchChainAsync } = useSwitchChain();
   const publicClient = usePublicClient();
   const [requests, setRequests] = useState<VerificationRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -41,15 +44,28 @@ export function VerificationRequestsAdmin() {
   const [actionType, setActionType] = useState<'approve' | 'reject' | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  // Check the contract owner
-  const { data: contractOwner } = useReadContract({
+  // Check Open Market owner per chain (Gravity + Monad)
+  const { data: gravityOwner } = useReadContract({
     address: OPEN_MARKET_CONFIG.address as `0x${string}`,
     abi: OPEN_MARKET_CONFIG.abi,
     functionName: 'owner',
     chainId: gravityChain.id,
   });
+  const monadOpenMarketCfg = getOpenMarketConfigForChain(monadChain.id);
+  const { data: monadOwner } = useReadContract({
+    address: monadOpenMarketCfg.address,
+    abi: monadOpenMarketCfg.abi,
+    functionName: 'owner',
+    chainId: monadChain.id,
+  });
 
-  const isContractOwner = address && contractOwner && address.toLowerCase() === contractOwner.toLowerCase();
+  const isOwnerForChain = (chainId: number): boolean => {
+    if (!address) return false;
+    const owner = chainId === monadChain.id ? monadOwner : gravityOwner;
+    return !!owner && address.toLowerCase() === (owner as string).toLowerCase();
+  };
+  // Backwards-compat: any-chain owner
+  const isContractOwner = isOwnerForChain(gravityChain.id) || isOwnerForChain(monadChain.id);
 
   // Fetch all verification requests
   useEffect(() => {
@@ -85,7 +101,21 @@ export function VerificationRequestsAdmin() {
         .order('requested_at', { ascending: false });
 
       if (error) throw error;
-      setRequests(data || []);
+
+      // Enrich with chain_id from user_contracts
+      const addresses = (data || []).map(r => r.contract_address.toLowerCase());
+      let chainMap = new Map<string, number>();
+      if (addresses.length > 0) {
+        const { data: ucData } = await supabase
+          .from('user_contracts')
+          .select('contract_address, chain_id')
+          .in('contract_address', addresses);
+        chainMap = new Map((ucData || []).map(u => [u.contract_address, u.chain_id as number]));
+      }
+      setRequests(((data || []) as any[]).map(r => ({
+        ...r,
+        chain_id: chainMap.get(r.contract_address.toLowerCase()) ?? gravityChain.id,
+      })));
     } catch (error) {
       console.error('Error fetching verification requests:', error);
       toast({
@@ -128,22 +158,32 @@ export function VerificationRequestsAdmin() {
         description: `Request ${actionType === 'approve' ? 'approved' : 'rejected'} in database`,
       });
 
-      // If approving AND user is contract owner, also verify on-chain
-      if (actionType === 'approve' && isContractOwner && publicClient) {
+      // Resolve target chain from request
+      const targetChainId = selectedRequest.chain_id ?? gravityChain.id;
+      const targetChain = targetChainId === monadChain.id ? monadChain : gravityChain;
+      const omCfg = getOpenMarketConfigForChain(targetChainId);
+
+      // If approving AND user is contract owner on that chain, also verify on-chain
+      if (actionType === 'approve' && isOwnerForChain(targetChainId) && publicClient) {
         toast({
           title: 'Verifying On-Chain',
-          description: 'Please confirm the transaction to verify the collection on the blockchain...',
+          description: `Please confirm the transaction on ${targetChain.name}...`,
         });
 
         try {
+          if (chain?.id !== targetChainId) {
+            await switchChainAsync({ chainId: targetChainId });
+          }
+
           const hash = await writeContractAsync({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-            abi: OPEN_MARKET_CONFIG.abi,
+            address: omCfg.address,
+            abi: omCfg.abi,
             functionName: 'setCollectionVerified',
             args: [selectedRequest.contract_address as `0x${string}`, true],
             account: address as `0x${string}`,
-            chain: gravityChain,
-          });
+            chain: targetChain,
+            chainId: targetChainId,
+          } as any);
 
           toast({
             title: 'Transaction Submitted',
@@ -193,7 +233,7 @@ export function VerificationRequestsAdmin() {
           });
           // Don't throw - allow dialog to close, request is approved in DB
         }
-      } else if (actionType === 'approve' && !isContractOwner) {
+      } else if (actionType === 'approve' && !isOwnerForChain(targetChainId)) {
         // Approved in database but not contract owner
         toast({
           title: 'Approved in Database',
@@ -244,19 +284,28 @@ export function VerificationRequestsAdmin() {
 
     setIsProcessing(true);
     try {
+      const targetChainId = request.chain_id ?? gravityChain.id;
+      const targetChain = targetChainId === monadChain.id ? monadChain : gravityChain;
+      const omCfg = getOpenMarketConfigForChain(targetChainId);
+
       toast({
         title: 'Verifying Collection',
-        description: 'Please confirm the transaction in your wallet...',
+        description: `Please confirm the transaction on ${targetChain.name}...`,
       });
 
+      if (chain?.id !== targetChainId) {
+        await switchChainAsync({ chainId: targetChainId });
+      }
+
       const hash = await writeContractAsync({
-        address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-        abi: OPEN_MARKET_CONFIG.abi,
+        address: omCfg.address,
+        abi: omCfg.abi,
         functionName: 'setCollectionVerified',
         args: [request.contract_address as `0x${string}`, true],
         account: address as `0x${string}`,
-        chain: gravityChain,
-      });
+        chain: targetChain,
+        chainId: targetChainId,
+      } as any);
 
       toast({
         title: 'Transaction Submitted',
@@ -575,7 +624,7 @@ export function VerificationRequestsAdmin() {
                 <strong>Your wallet:</strong> {address.slice(0, 10)}...{address.slice(-8)}
               </p>
               <p className="font-mono text-xs">
-                <strong>Contract owner:</strong> {contractOwner ? `${(contractOwner as string).slice(0, 10)}...${(contractOwner as string).slice(-8)}` : 'Loading...'}
+                <strong>Owners:</strong> {gravityOwner ? `Gravity ${(gravityOwner as string).slice(0,6)}...${(gravityOwner as string).slice(-4)}` : 'Gravity loading'} · {monadOwner ? `Monad ${(monadOwner as string).slice(0,6)}...${(monadOwner as string).slice(-4)}` : 'Monad loading'}
               </p>
               <p className="mt-2 text-xs">
                 ℹ️ You can still approve/reject requests in the database, but on-chain verification requires the contract owner wallet.
