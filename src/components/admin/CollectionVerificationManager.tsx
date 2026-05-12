@@ -56,22 +56,30 @@ export default function CollectionVerificationManager() {
 
       if (error) throw error;
       
-      // Fetch is_hidden status from marketplace_collections
+      // Fetch is_hidden status from marketplace_collections + chain_id from user_contracts
       const addresses = data?.map(r => r.contract_address.toLowerCase()) || [];
       if (addresses.length > 0) {
-        const { data: mcData } = await supabase
-          .from('marketplace_collections')
-          .select('collection_address, is_hidden')
-          .in('collection_address', addresses);
-        
+        const [{ data: mcData }, { data: ucData }] = await Promise.all([
+          supabase
+            .from('marketplace_collections')
+            .select('collection_address, is_hidden')
+            .in('collection_address', addresses),
+          supabase
+            .from('user_contracts')
+            .select('contract_address, chain_id')
+            .in('contract_address', addresses),
+        ]);
+
         const hiddenMap = new Map(mcData?.map(m => [m.collection_address, m.is_hidden]) || []);
-        
+        const chainMap = new Map(ucData?.map(u => [u.contract_address, u.chain_id]) || []);
+
         return data.map(r => ({
           ...r,
-          is_hidden: hiddenMap.get(r.contract_address.toLowerCase()) || false
+          is_hidden: hiddenMap.get(r.contract_address.toLowerCase()) || false,
+          chain_id: chainMap.get(r.contract_address.toLowerCase()) ?? gravityChain.id,
         })) as VerificationRequest[];
       }
-      
+
       return data as VerificationRequest[];
     }
   });
