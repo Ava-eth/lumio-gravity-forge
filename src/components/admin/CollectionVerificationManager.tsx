@@ -10,9 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, XCircle, Clock, Loader2, Network, EyeOff, Eye } from 'lucide-react';
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, getMarketplaceConfigForChain } from '@/config/contracts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 
 interface VerificationRequest {
   id: string;
@@ -28,19 +29,20 @@ interface VerificationRequest {
   reviewed_at: string | null;
   reviewed_by_wallet: string | null;
   is_hidden?: boolean; // From marketplace_collections join
+  chain_id?: number; // From user_contracts join
 }
 
 export default function CollectionVerificationManager() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { address, chain } = useAccount();
-  const { switchChain } = useSwitchChain();
+  const { switchChain, switchChainAsync } = useSwitchChain();
   const [selectedRequest, setSelectedRequest] = useState<VerificationRequest | null>(null);
   const [rejectRequest, setRejectRequest] = useState<VerificationRequest | null>(null);
   const [adminNotes, setAdminNotes] = useState('');
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'verified'>('pending');
   
-  const isOnGravityChain = chain?.id === gravityChain.id;
+  
 
   // Fetch verification requests
   const { data: requests = [], isLoading, refetch } = useQuery({
@@ -54,22 +56,30 @@ export default function CollectionVerificationManager() {
 
       if (error) throw error;
       
-      // Fetch is_hidden status from marketplace_collections
+      // Fetch is_hidden status from marketplace_collections + chain_id from user_contracts
       const addresses = data?.map(r => r.contract_address.toLowerCase()) || [];
       if (addresses.length > 0) {
-        const { data: mcData } = await supabase
-          .from('marketplace_collections')
-          .select('collection_address, is_hidden')
-          .in('collection_address', addresses);
-        
+        const [{ data: mcData }, { data: ucData }] = await Promise.all([
+          supabase
+            .from('marketplace_collections')
+            .select('collection_address, is_hidden')
+            .in('collection_address', addresses),
+          supabase
+            .from('user_contracts')
+            .select('contract_address, chain_id')
+            .in('contract_address', addresses),
+        ]);
+
         const hiddenMap = new Map(mcData?.map(m => [m.collection_address, m.is_hidden]) || []);
-        
+        const chainMap = new Map(ucData?.map(u => [u.contract_address, u.chain_id]) || []);
+
         return data.map(r => ({
           ...r,
-          is_hidden: hiddenMap.get(r.contract_address.toLowerCase()) || false
+          is_hidden: hiddenMap.get(r.contract_address.toLowerCase()) || false,
+          chain_id: chainMap.get(r.contract_address.toLowerCase()) ?? gravityChain.id,
         })) as VerificationRequest[];
       }
-      
+
       return data as VerificationRequest[];
     }
   });
@@ -277,45 +287,53 @@ export default function CollectionVerificationManager() {
         return;
       }
 
-      // Check if on Gravity chain
-      if (!isOnGravityChain) {
-        toast({
-          title: "Wrong Network",
-          description: "Please switch to Gravity Alpha Mainnet to approve collections",
-          variant: "destructive",
-          action: switchChain ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => switchChain({ chainId: gravityChain.id })}
-            >
-              <Network className="w-4 h-4 mr-2" />
-              Switch Network
-            </Button>
-          ) : undefined,
-        });
-        return;
+      const targetChainId = request.chain_id ?? gravityChain.id;
+      const targetChain = targetChainId === monadChain.id ? monadChain : gravityChain;
+      const marketplaceCfg = getMarketplaceConfigForChain(targetChainId);
+
+      // Switch chain if needed (Gravity vs Monad)
+      if (chain?.id !== targetChainId) {
+        try {
+          await switchChainAsync({ chainId: targetChainId });
+        } catch (e) {
+          toast({
+            title: "Wrong Network",
+            description: `Please switch to ${targetChain.name} to approve this collection`,
+            variant: "destructive",
+            action: switchChain ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => switchChain({ chainId: targetChainId })}
+              >
+                <Network className="w-4 h-4 mr-2" />
+                Switch Network
+              </Button>
+            ) : undefined,
+          });
+          return;
+        }
       }
 
-      console.log('Approving collection:', request.contract_address);
-      
+      console.log('Approving collection on chain', targetChainId, ':', request.contract_address);
+
       // Set selected request before blockchain call so we know which request is being processed
       setSelectedRequest(request);
 
-      // First, call the blockchain function to allow the collection
+      // Call setCollectionAllowed on the appropriate marketplace contract
       writeContract({
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        abi: MARKETPLACE_ABI,
+        address: marketplaceCfg.address,
+        abi: marketplaceCfg.abi,
         functionName: 'setCollectionAllowed',
         args: [request.contract_address as `0x${string}`, true],
         account: address,
-        chain: gravityChain,
-      });
+        chain: targetChain,
+        chainId: targetChainId,
+      } as any);
 
-      // The success will be handled by the transaction receipt
       toast({
         title: "Transaction Pending",
-        description: "Please confirm the transaction in your wallet...",
+        description: `Please confirm the transaction on ${targetChain.name}...`,
       });
     } catch (error: any) {
       console.error('Approval error:', error);
