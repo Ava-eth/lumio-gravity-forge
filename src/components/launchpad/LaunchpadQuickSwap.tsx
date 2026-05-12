@@ -28,8 +28,8 @@ const CHAINS = [
 
 function PairCard({ row }: { row: PairRow }) {
   const [oracle, setOracle] = useState<number | null>(null);
-  const tokenLogo = getQuickSwapTokenLogo(row.token, row.chainId);
-  const stableLogo = getQuickSwapTokenLogo(row.stable, row.chainId);
+  const tokenLogo = getQuickSwapTokenLogo(row.chainId, row.token);
+  const stableLogo = getQuickSwapTokenLogo(row.chainId, row.stable, 'USDT');
 
   // Spot price from reserves: stable per token (assuming 18/6 dec normalised loosely)
   const spot = useMemo(() => {
