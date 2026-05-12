@@ -87,7 +87,7 @@ export function PhaseManager({ collectionAddress, currencySymbol = 'G', chainId,
     setGlobalMaxPerWallet,
     getAllPhases,
     refetchAll,
-  } = useNFTCollectionV3(collectionAddress);
+  } = useNFTCollectionV3(collectionAddress, chainId);
 
   // Database hooks for allowlist management
   const {
