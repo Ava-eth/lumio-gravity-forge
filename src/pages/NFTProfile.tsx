@@ -1067,6 +1067,8 @@ export default function NFTProfile() {
                 collectionName={metadata?.name}
                 collectionSymbol=""
                 isOwner={isOwner}
+                chainId={collectionChainId}
+                chainName={chainName}
               />
             )}
 
