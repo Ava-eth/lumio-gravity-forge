@@ -341,11 +341,12 @@ async function discoverMonadNFTs(
   const discovered: NFT[] = [];
 
   // Get factory-deployed contracts from DB
-  // Filter by V3 factory (Monad uses V3) and chain_id if column exists
+  // Monad uses V3 factory — match case-insensitively and filter by chain_id
   const { data: contracts } = await supabase
     .from('user_contracts')
-    .select('contract_address, contract_name, factory_version')
-    .eq('factory_version', 'v3')
+    .select('contract_address, contract_name, factory_version, chain_id')
+    .eq('chain_id', MONAD_CHAIN_ID)
+    .ilike('factory_version', 'v3')
     .order('deployed_at', { ascending: false });
 
   // Also get any nft_metadata entries on Monad chain for this wallet (previously synced)
