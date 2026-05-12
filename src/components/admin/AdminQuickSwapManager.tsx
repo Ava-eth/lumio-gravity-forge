@@ -275,7 +275,7 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
         <CardHeader><CardTitle>Manual: Deactivate Pair by ID</CardTitle></CardHeader>
         <CardContent className="space-y-2">
           <Input placeholder="0x… pairId (bytes32)" value={deactivatePairId} onChange={(e) => setDeactivatePairId(e.target.value)} />
-          <Button variant="destructive" disabled={busy || !deactivatePairId.startsWith('0x')} onClick={() => tx('deactivatePair', [deactivatePairId as `0x${string}`], 'Pair deactivated')}>
+          <Button variant="destructive" disabled={busy || !deactivatePairId.startsWith('0x')} onClick={() => tx('deactivatePair', [deactivatePairId as `0x${string}`], 'Pair deactivated', { confirm: 'Deactivate this pair? Trading will stop immediately.' })}>
             <Power className="w-4 h-4 mr-2"/>Deactivate
           </Button>
         </CardContent>
