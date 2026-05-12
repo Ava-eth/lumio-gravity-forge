@@ -217,20 +217,56 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Pairs ({pairs?.[1]?.length ?? 0})</CardTitle></CardHeader>
-        <CardContent className="space-y-2">
-          {pairs?.[0]?.map((p, i) => (
-            <div key={pairs[1][i]} className="border rounded p-3 text-xs flex items-center justify-between">
-              <div className="font-mono">
-                <div>id: {pairs[1][i].slice(0, 10)}…</div>
-                <div>token: {p.token} · stable: {p.stable}</div>
-                <div>reserves: {formatEther(p.reserveToken)} / {p.reserveStable.toString()} · {p.active ? <Badge>active</Badge> : <Badge variant="destructive">inactive</Badge>}</div>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <TrendingUp className="w-4 h-4" /> Pairs & Live Prices ({pairs?.[1]?.length ?? 0})
+          </CardTitle>
+          <CardDescription>Live token prices via Lumio API (LI.FI fallback). Refreshes every 60s.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {pairs?.[0]?.map((p, i) => {
+            const tokenLogo = getQuickSwapTokenLogo(chainId, p.token);
+            const stableSymbol = prices[p.stable.toLowerCase()] !== undefined ? 'USDC' : 'USDT';
+            const stableLogo = getQuickSwapTokenLogo(chainId, p.stable, stableSymbol);
+            const tokenPrice = prices[p.token.toLowerCase()] ?? 0;
+            const stablePrice = prices[p.stable.toLowerCase()] ?? 1;
+            const reserveT = Number(formatEther(p.reserveToken));
+            const reserveS = Number(formatUnits(p.reserveStable, 6));
+            // Derived spot price from reserves (token in stable units)
+            const spot = reserveT > 0 ? reserveS / reserveT : 0;
+            const tvlUsd = reserveT * tokenPrice + reserveS * stablePrice;
+            return (
+              <div key={pairs[1][i]} className="border rounded-lg p-3 flex items-center justify-between gap-3 hover:bg-muted/30 transition-colors">
+                <div className="flex items-center gap-3 flex-1 min-w-0">
+                  <div className="flex -space-x-2">
+                    <img src={tokenLogo} alt="token" className="w-8 h-8 rounded-full ring-2 ring-background bg-muted" onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
+                    <img src={stableLogo} alt="stable" className="w-8 h-8 rounded-full ring-2 ring-background bg-muted" onError={(e) => ((e.target as HTMLImageElement).style.visibility = 'hidden')} />
+                  </div>
+                  <div className="font-mono text-xs flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="truncate">id: {pairs[1][i].slice(0, 10)}…</span>
+                      {p.active ? <Badge>active</Badge> : <Badge variant="destructive">inactive</Badge>}
+                    </div>
+                    <div className="truncate text-muted-foreground">token: {p.token}</div>
+                    <div className="truncate text-muted-foreground">stable: {p.stable}</div>
+                  </div>
+                  <div className="text-xs text-right whitespace-nowrap">
+                    <div className="font-semibold text-sm">${spot.toFixed(6)}</div>
+                    <div className="text-muted-foreground">spot · TVL ${tvlUsd.toLocaleString(undefined, { maximumFractionDigits: 0 })}</div>
+                    <div className="text-muted-foreground">oracle ${tokenPrice.toFixed(6)}</div>
+                  </div>
+                </div>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  disabled={busy || !p.active}
+                  onClick={() => tx('deactivatePair', [pairs[1][i]], 'Pair deactivated', { confirm: 'Deactivate this pair? Trading will stop immediately.' })}
+                >
+                  <Trash2 className="w-3 h-3 mr-1"/>Deactivate
+                </Button>
               </div>
-              <Button size="sm" variant="destructive" disabled={busy || !p.active} onClick={() => tx('deactivatePair', [pairs[1][i]], 'Pair deactivated')}>
-                <Trash2 className="w-3 h-3 mr-1"/>Deactivate
-              </Button>
-            </div>
-          ))}
+            );
+          })}
           {!pairs?.[0]?.length && <p className="text-sm text-muted-foreground">No pairs yet.</p>}
         </CardContent>
       </Card>
