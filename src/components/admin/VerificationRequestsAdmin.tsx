@@ -8,9 +8,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CheckCircle, XCircle, Clock, ExternalLink, Shield, AlertTriangle, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useWriteContract, useAccount, useReadContract, usePublicClient } from 'wagmi';
-import { OPEN_MARKET_CONFIG } from '@/config/contracts';
+import { useWriteContract, useAccount, useReadContract, usePublicClient, useSwitchChain } from 'wagmi';
+import { OPEN_MARKET_CONFIG, getOpenMarketConfigForChain } from '@/config/contracts';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 interface VerificationRequest {
