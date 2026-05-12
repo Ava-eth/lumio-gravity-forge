@@ -119,13 +119,24 @@ export function CollectionMetadataUpload({ contractAddress, contractName }: Coll
       // Example: https://r2url/folder/ + 0.json = https://r2url/folder/0.json
       const baseURI = folderUrl.endsWith('/') ? folderUrl : `${folderUrl}/`;
       
-      console.log(`📝 Setting base URI on contract: ${baseURI}`);
-      
+      console.log(`📝 Setting base URI on contract: ${baseURI} (chain ${targetChainId} ${chainName})`);
+
+      // Auto-switch wallet to collection's native chain
+      if (currentChainId !== targetChainId) {
+        try {
+          toast({ title: `Switching to ${chainName}`, description: `Collection lives on ${chainName} (chainId ${targetChainId}).` });
+          await switchChainAsync({ chainId: targetChainId });
+        } catch (e: any) {
+          throw new Error(`Please switch your wallet to ${chainName} (chainId ${targetChainId}) and retry.`);
+        }
+      }
+
       writeContract({
         address: contractAddress as `0x${string}`,
         abi: NFT_COLLECTION_ABI,
         functionName: 'setBaseURI',
         args: [baseURI],
+        chainId: targetChainId,
       } as any);
 
       setUploadProgress(100);
