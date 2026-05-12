@@ -1362,6 +1362,7 @@ const CollectionProfile = () => {
                 <PhaseManager 
                   collectionAddress={collectionAddress as `0x${string}`}
                   currencySymbol={currencySymbol}
+                  chainId={collectionChainId}
                 />
               </TabsContent>
             )}
