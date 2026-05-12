@@ -4949,9 +4949,15 @@ export const MONAD_CONTRACTS = {
   NFT_COLLECTION_FACTORY: '0xbCB77542c7112bBa84d72b9feb51F547c00DE946' as const,
   NFT_COLLECTION_FACTORY_V3: '0xbCB77542c7112bBa84d72b9feb51F547c00DE946' as const,
   MARKETPLACE: '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc' as const,
-  LAUNCHPAD: '0x2Bf7EB0228f894785289E621cb777B3252Ea359B' as const,
+  // LaunchpadFactoryV3 (audit-final)
+  LAUNCHPAD: '0xA149a3181022C4b5dDB432Ab2B6c36fDed6b0654' as const,
+  QUICKSWAP: '0x79Fd013D73a75b71334b6Fe810b2b54aA08F9F01' as const,
   OPEN_MARKET: '0x8411e3218a175A75C0Ad1E142fF691d306f10821' as const,
 } as const;
+
+// Gravity launchpad + quickswap (V3)
+export const GRAVITY_LAUNCHPAD_V3 = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686' as const;
+export const GRAVITY_QUICKSWAP = '0x670915018bc6714B646009c33aB5c438d765024f' as const;
 
 // ============================================================
 // MULTI-CHAIN CONTRACT GETTERS
@@ -5047,16 +5053,30 @@ export function getLaunchpadConfigForChain(chainId: number | undefined) {
     case gravityChain.id:
     default:
       return {
-        address: '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225' as `0x${string}`,
+        address: GRAVITY_LAUNCHPAD_V3 as `0x${string}`,
         nativeCurrency: 'G',
       };
+  }
+}
+
+/** Get QuickSwap config for a given chain */
+export function getQuickSwapConfigForChain(chainId: number | undefined) {
+  switch (chainId) {
+    case monadChain.id:
+      return { address: MONAD_CONTRACTS.QUICKSWAP as `0x${string}`, nativeCurrency: 'MON' };
+    case gravityChain.id:
+    default:
+      return { address: GRAVITY_QUICKSWAP as `0x${string}`, nativeCurrency: 'G' };
   }
 }
 
 /** Detect chain ID from a launchpad factory address */
 export function getChainIdFromFactoryAddress(factoryAddress: string | null | undefined): number {
   if (!factoryAddress) return gravityChain.id;
-  if (factoryAddress.toLowerCase() === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
+  const lower = factoryAddress.toLowerCase();
+  if (lower === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
+  if (lower === MONAD_CONTRACTS.QUICKSWAP.toLowerCase()) return monadChain.id;
   return gravityChain.id;
 }
+
 

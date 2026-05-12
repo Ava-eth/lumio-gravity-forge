@@ -7,7 +7,7 @@ import { gravityChain, monadChain } from '@/config/chains';
 import { getLaunchpadConfigForChain } from '@/config/contracts';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
-export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
+export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686';
 const GRAVITY_CHAIN_ID = gravityChain.id;
 
 /**
@@ -98,6 +98,9 @@ export const LAUNCHPAD_FACTORY_ABI = [
       { name: 'createdAt', type: 'uint256' },
       { name: 'launchedAt', type: 'uint256' },
       { name: 'reputationScore', type: 'uint256' },
+      { name: 'isExternalToken', type: 'bool' },
+      { name: 'externalVerified', type: 'bool' },
+      { name: 'externalMetaHash', type: 'bytes32' },
     ],
     stateMutability: 'view',
     type: 'function',
@@ -143,6 +146,7 @@ export const LAUNCHPAD_FACTORY_ABI = [
       { name: 'lpTokens', type: 'uint256' },
       { name: 'lockUntil', type: 'uint256' },
       { name: 'burned', type: 'bool' },
+      { name: 'locker', type: 'address' },
     ],
     stateMutability: 'view',
     type: 'function',
@@ -192,6 +196,9 @@ export const LAUNCHPAD_FACTORY_ABI = [
           { name: 'createdAt', type: 'uint256' },
           { name: 'launchedAt', type: 'uint256' },
           { name: 'reputationScore', type: 'uint256' },
+          { name: 'isExternalToken', type: 'bool' },
+          { name: 'externalVerified', type: 'bool' },
+          { name: 'externalMetaHash', type: 'bytes32' },
           {
             components: [
               { name: 'softCap', type: 'uint256' },
@@ -251,6 +258,7 @@ export const LAUNCHPAD_FACTORY_ABI = [
           { name: 'lpTokens', type: 'uint256' },
           { name: 'lockUntil', type: 'uint256' },
           { name: 'burned', type: 'bool' },
+          { name: 'locker', type: 'address' },
         ],
         name: '',
         type: 'tuple',
@@ -311,10 +319,13 @@ export const LAUNCHPAD_FACTORY_ABI = [
     type: 'function',
   },
   {
-    inputs: [],
-    name: 'getAllEscrows',
+    inputs: [
+      { name: 'offset', type: 'uint256' },
+      { name: 'limit', type: 'uint256' },
+    ],
+    name: 'getEscrowsPaginated',
     outputs: [
-      { name: 'projectIds', type: 'uint256[]' },
+      { name: 'ids', type: 'uint256[]' },
       { name: 'escrows', type: 'address[]' },
       { name: 'tokenBalances', type: 'uint256[]' },
       { name: 'gBalances', type: 'uint256[]' },
@@ -322,6 +333,17 @@ export const LAUNCHPAD_FACTORY_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
+  
+  { inputs: [], name: 'quickSwap', outputs: [{ name: '', type: 'address' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'minPresaleDuration', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'maxPresaleDuration', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
+  { inputs: [], name: 'paused', outputs: [{ name: '', type: 'bool' }], stateMutability: 'view', type: 'function' },
+  // ── V3 Admin write functions ───────────────────────────────
+  { inputs: [{ name: '_quickSwap', type: 'address' }], name: 'setQuickSwap', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: '_min', type: 'uint256' }, { name: '_max', type: 'uint256' }], name: 'setDurationLimits', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: 'projectId', type: 'uint256' }], name: 'verifyExternalToken', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: 'projectId', type: 'uint256' }, { name: 'reason', type: 'string' }], name: 'rejectExternalToken', outputs: [], stateMutability: 'nonpayable', type: 'function' },
+  { inputs: [{ name: 'projectId', type: 'uint256' }], name: 'cancelProject', outputs: [], stateMutability: 'nonpayable', type: 'function' },
   // ── Write functions ─────────────────────────────────────────
   {
     inputs: [
@@ -1607,7 +1629,8 @@ export function useLaunchpadEscrows(chainId?: number) {
     address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
     chainId: launchpad.chainId,
-    functionName: 'getAllEscrows',
+    functionName: 'getEscrowsPaginated',
+    args: [BigInt(0), BigInt(1000)],
     query: {
       enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
@@ -1615,12 +1638,14 @@ export function useLaunchpadEscrows(chainId?: number) {
   });
 
   const escrows = data
-    ? (data as [bigint[], `0x${string}`[], bigint[], bigint[]])[0].map((_, index) => ({
-        projectId: Number((data as any)[0][index]),
-        escrowAddress: (data as any)[1][index] as `0x${string}`,
-        tokenBalance: formatEther((data as any)[2][index]),
-        gBalance: formatEther((data as any)[3][index]),
-      }))
+    ? ((data as unknown) as [bigint[], `0x${string}`[], bigint[], bigint[]])[0]
+        .map((_, index) => ({
+          projectId: Number((data as any)[0][index]),
+          escrowAddress: (data as any)[1][index] as `0x${string}`,
+          tokenBalance: formatEther((data as any)[2][index]),
+          gBalance: formatEther((data as any)[3][index]),
+        }))
+        .filter((e) => e.escrowAddress && e.escrowAddress !== '0x0000000000000000000000000000000000000000')
     : [];
 
   return { escrows, isLoading, refetch };
