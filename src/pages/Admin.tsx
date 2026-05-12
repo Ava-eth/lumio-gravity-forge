@@ -64,6 +64,8 @@ import { AIUsersAdmin } from '@/components/admin/AIUsersAdmin';
 import { Rocket, Bot, Wrench, ArrowRightLeft } from 'lucide-react';
 import { AdminContractFeesManager } from '@/components/admin/AdminContractFeesManager';
 import { AdminLPMigrationManager } from '@/components/admin/AdminLPMigrationManager';
+import { AdminLaunchpadV3Manager } from '@/components/admin/AdminLaunchpadV3Manager';
+import { AdminQuickSwapManager } from '@/components/admin/AdminQuickSwapManager';
 
 type AdminView = 
   | 'dashboard'
@@ -81,6 +83,8 @@ type AdminView =
   | 'contract-fees'
   | 'treasury'
   | 'launchpad-escrows'
+  | 'launchpad-v3-admin'
+  | 'quickswap-admin'
   | 'launchpad-verification'
   | 'users'
   | 'analytics'
@@ -171,6 +175,8 @@ export default function Admin() {
     { id: 'contract-fees' as AdminView, label: 'Contract Fees', icon: Wrench },
     { id: 'treasury' as AdminView, label: 'Treasury', icon: Wallet },
     { id: 'launchpad-escrows' as AdminView, label: 'Launchpad Escrows', icon: Rocket },
+    { id: 'launchpad-v3-admin' as AdminView, label: 'Launchpad V3 Admin', icon: Wrench },
+    { id: 'quickswap-admin' as AdminView, label: 'QuickSwap Admin', icon: ArrowRightLeft },
     { id: 'launchpad-verification' as AdminView, label: 'Launchpad Verify', icon: Shield },
     { id: 'users' as AdminView, label: 'Users & Admins', icon: Users },
     { id: 'tracking' as AdminView, label: 'User Tracking', icon: BarChart3 },
@@ -391,6 +397,35 @@ export default function Admin() {
               </p>
             </div>
             <LaunchpadVerificationManager />
+          </div>
+        );
+      case 'launchpad-v3-admin':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Launchpad V3 Admin</h2>
+              <p className="text-muted-foreground mt-1">
+                Manage LaunchpadFactoryV3: fees, treasury, duration, QuickSwap router, escrow withdrawals, and external token verification on Gravity & Monad.
+              </p>
+            </div>
+            <AdminLaunchpadV3Manager />
+          </div>
+        );
+      case 'quickswap-admin':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">QuickSwap Admin</h2>
+              <p className="text-muted-foreground mt-1">
+                Curate QuickSwap AMM: allowed stablecoins, listing admins, swap fees, treasury, and live token-price tracker per pair.
+              </p>
+              <div className="mt-3 p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md text-sm">
+                <p className="text-yellow-600 dark:text-yellow-400">
+                  <strong>Security:</strong> Only whitelisted listing admins can create pairs. Pause halts all trading instantly. Confirm destructive actions before submitting.
+                </p>
+              </div>
+            </div>
+            <AdminQuickSwapManager />
           </div>
         );
       case 'users':
