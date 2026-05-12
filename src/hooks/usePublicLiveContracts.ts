@@ -130,6 +130,23 @@ export function usePublicLiveContracts() {
       // ✨ Filter to only verified collections (frontend safety check)
       // The database function also filters, but this ensures unverified don't slip through
       const verifiedContracts = allContracts.filter(c => c.is_verified === true);
+
+      // Batch-fetch chain_id for each contract (the RPC may not include it).
+      // Without this, Monad/Base collections fall back to Gravity RPC and show
+      // "no mint phases" / "no price" on the Live page.
+      const addressesLower = verifiedContracts.map(c => c.contract_address.toLowerCase());
+      const chainIdByAddress = new Map<string, number>();
+      if (addressesLower.length > 0) {
+        const { data: chainRows } = await supabase
+          .from('user_contracts')
+          .select('contract_address, chain_id')
+          .in('contract_address', addressesLower);
+        for (const row of chainRows || []) {
+          if (row?.contract_address && row?.chain_id) {
+            chainIdByAddress.set(row.contract_address.toLowerCase(), row.chain_id);
+          }
+        }
+      }
       
       // Create public clients for both chains
       const gravityClient = createPublicClient({
