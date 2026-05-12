@@ -1,10 +1,10 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Loader2, Lock, Minus, Plus, CheckCircle2, Clock, AlertCircle, Crown, Users, Zap, Star, Sparkles, HelpCircle, Globe } from "lucide-react";
+import { Loader2, Lock, Minus, Plus, CheckCircle2, Clock, AlertCircle, Crown, Users, Zap, Star, Sparkles, HelpCircle, Globe, Coins } from "lucide-react";
 import { useNFTCollectionV3 } from "@/hooks/useNFTCollectionV3";
 import { useWallet } from "@/hooks/useWallet";
 import { useToast } from "@/hooks/use-toast";
@@ -17,6 +17,9 @@ import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 import { useSwitchChain, useAccount } from "wagmi";
 import { gravityChain, monadChain } from "@/config/chains";
 import { usePlatformFee } from "@/hooks/usePlatformFee";
+import { useLPBalance, useLPPurchaseFlow, useCollectionLPConfig } from "@/hooks/useLPPurchase";
+import { awardLP } from "@/services/lpPurchaseApi";
+const uuidv4 = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
 import {
   Tooltip,
   TooltipContent,
@@ -121,6 +124,7 @@ export function V3PhaseMintInterface({
     isConfirming,
     isSuccess,
     error,
+    hash,
     getAllPhases,
     getEligiblePhases,
     isOnAllowlist,
@@ -128,6 +132,40 @@ export function V3PhaseMintInterface({
 
   // Real per-NFT platform fee from the collection's factory (chain-aware).
   const { platformFee: PLATFORM_FEE } = usePlatformFee(collectionAddress, collectionChainId);
+
+  // ============ LP MINTING (chain-agnostic, works on Gravity + Monad + Base) ============
+  const { data: lpConfig } = useCollectionLPConfig(collectionAddress);
+  const { data: lpBalanceResp, refetch: refetchLPBalance } = useLPBalance(address);
+  const {
+    status: lpPurchaseStatus,
+    startPurchase: startLPPurchase,
+    confirmPurchase: confirmLPPurchase,
+    cancelPurchase: cancelLPPurchase,
+    isLoading: isLPLoading,
+  } = useLPPurchaseFlow();
+
+  const lpMintingEnabled = lpConfig?.lpMintingEnabled ?? false;
+  const lpCost = lpConfig?.lpCost ?? 0;
+  const userLPBalance = lpBalanceResp?.balance ?? 0;
+  const lpTotalCost = lpCost * quantity;
+  const hasEnoughLP = userLPBalance >= lpTotalCost;
+
+  // Collection owner wallet (for LP-revenue award)
+  const { data: collectionOwnerWallet } = useQuery({
+    queryKey: ['v3-collection-owner', collectionAddress],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from('user_contracts')
+        .select('user_id, users!inner(wallet_address)')
+        .eq('contract_address', collectionAddress.toLowerCase())
+        .maybeSingle();
+      return (data as any)?.users?.wallet_address || null;
+    },
+    enabled: !!collectionAddress,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  const lastLPHandledHashRef = useRef<string | null>(null);
 
   // Fetch all phases
   const { data: phases, isLoading: phasesLoading, refetch: refetchPhases } = useQuery({
@@ -218,10 +256,48 @@ export function V3PhaseMintInterface({
     }
   }, [enrichedPhases, selectedPhaseId]);
 
-  // Handle mint
+  // Handle mint (native currency)
   const handleMint = async () => {
     if (!selectedPhase || !isConnected) return;
     await mintPhase(selectedPhase.id, quantity, selectedPhase.price);
+  };
+
+  // Handle LP-mint: reserve LP off-chain, then run the on-chain mint.
+  // The actual on-chain payment is whatever the phase price + platform fee is
+  // (typically configured to 0 + platform fee for LP-only collections).
+  const handleLPMint = async () => {
+    if (!selectedPhase || !isConnected || !address) return;
+    if (!lpMintingEnabled || lpCost <= 0) return;
+    if (!hasEnoughLP) {
+      toast({
+        title: "Insufficient LP",
+        description: `You need ${lpTotalCost} LP but only have ${userLPBalance} LP`,
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      // Step 1: Reserve LP (no deduction yet)
+      const initRes = await startLPPurchase(
+        collectionAddress,
+        address,
+        lpTotalCost,
+        collectionName,
+      );
+      if (!initRes) return;
+
+      // Step 2: Trigger on-chain mint
+      await mintPhase(selectedPhase.id, quantity, selectedPhase.price);
+    } catch (err: any) {
+      console.error('[V3 LP-Mint] error', err);
+      try { await cancelLPPurchase('Mint flow failed'); } catch {}
+      toast({
+        title: "LP Mint Failed",
+        description: err?.message || "Could not start LP mint",
+        variant: "destructive",
+      });
+    }
   };
 
   // Handle phase selection
@@ -258,6 +334,47 @@ export function V3PhaseMintInterface({
       queryClient.invalidateQueries({ queryKey: ['v3-phases'] });
     }
   }, [isSuccess]);
+
+  // LP-mint: confirm reserved LP after on-chain success, then award LP to owner.
+  // Mirrors the V2 flow so Monad/Base V3 collections earn LP just like Gravity.
+  useEffect(() => {
+    if (!isSuccess || !hash || !address) return;
+    if (lpPurchaseStatus.state !== 'awaiting-tx' || !lpPurchaseStatus.transactionId) return;
+    if (lastLPHandledHashRef.current === hash) return;
+    lastLPHandledHashRef.current = hash;
+
+    (async () => {
+      try {
+        await confirmLPPurchase(hash);
+        refetchLPBalance();
+        toast({
+          title: "LP Mint Complete!",
+          description: `Spent ${lpTotalCost} LP to mint ${quantity} ${collectionSymbol}`,
+        });
+
+        // Award LP to collection owner (skip if owner is the minter)
+        if (
+          collectionOwnerWallet &&
+          collectionOwnerWallet.toLowerCase() !== address.toLowerCase()
+        ) {
+          try {
+            await awardLP({
+              wallet_address: collectionOwnerWallet,
+              amount: lpTotalCost,
+              reward_type: 'lp_mint_revenue',
+              reward_card_id: `lp-mint-${collectionAddress}`,
+              reward_card_title: `LP Mint Revenue: ${collectionName}`,
+              claim_id: `lp-mint-${hash}-${uuidv4()}`,
+            });
+          } catch (err) {
+            console.error('[V3 LP-Mint] award to owner failed:', err);
+          }
+        }
+      } catch (err) {
+        console.error('[V3 LP-Mint] confirm failed:', err);
+      }
+    })();
+  }, [isSuccess, hash, address, lpPurchaseStatus.state, lpPurchaseStatus.transactionId]);
 
   // Loading state
   if (phasesLoading) {
@@ -457,6 +574,48 @@ export function V3PhaseMintInterface({
                 `Mint for ${totalCost} ${currencySymbol}`
               )}
             </Button>
+          )}
+
+          {/* LP Mint Section (chain-agnostic — works on Gravity, Monad, Base) */}
+          {lpMintingEnabled && lpCost > 0 && !isWrongNetwork && (
+            <div className="space-y-2 pt-2 border-t border-border/30">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Coins className="w-3.5 h-3.5 text-yellow-400" />
+                  <span>Your LP</span>
+                </div>
+                <span className={cn("font-semibold", hasEnoughLP ? "text-green-400" : "text-red-400")}>
+                  {userLPBalance} LP
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">LP Cost ({quantity}x)</span>
+                <span className="font-semibold text-yellow-400">{lpTotalCost} LP</span>
+              </div>
+              <Button
+                onClick={handleLPMint}
+                disabled={
+                  !isConnected ||
+                  !selectedPhase ||
+                  !agreedToTerms ||
+                  isLoading || isPending || isConfirming || isLPLoading ||
+                  !hasEnoughLP
+                }
+                variant="outline"
+                className="w-full h-11 text-sm font-semibold border-yellow-500/40 bg-yellow-500/5 hover:bg-yellow-500/10 text-yellow-200"
+              >
+                {isLPLoading ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing LP...</>
+                ) : !hasEnoughLP ? (
+                  <><AlertCircle className="w-4 h-4 mr-2" /> Insufficient LP</>
+                ) : (
+                  <><Coins className="w-4 h-4 mr-2" /> Mint with {lpTotalCost} LP</>
+                )}
+              </Button>
+              <p className="text-[10px] text-muted-foreground text-center">
+                LP mint still pays the on-chain platform fee in {currencySymbol}.
+              </p>
+            </div>
           )}
 
           {/* Success/Error Messages */}
