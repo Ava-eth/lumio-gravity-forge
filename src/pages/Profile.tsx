@@ -271,6 +271,7 @@ export default function Profile() {
   const [filterSidebarOpen, setFilterSidebarOpen] = useState(true);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [collectionFilter, setCollectionFilter] = useState<string>("all");
+  const [chainFilter, setChainFilter] = useState<"all" | "gravity" | "monad">("all");
   const [isScrolled, setIsScrolled] = useState(false); // Track scroll for compact header
   
   // Update activeView when URL changes
@@ -493,6 +494,7 @@ export default function Profile() {
         seenKeys.add(key);
         merged.push({
           ...nft,
+          chain_id: (nft as any).chain_id ?? 1625,
           source: 'lumio',
         });
       }
@@ -525,6 +527,7 @@ export default function Profile() {
             collection_name: nft.collection_name,
             attributes: nft.attributes,
             source: 'indexer',
+            chain_id: 1625,
             // Include timestamp for proper sorting
             last_transfer: nft.last_transfer,
             acquired_at: nft.last_transfer?.timestamp || null,
@@ -566,6 +569,7 @@ export default function Profile() {
             collection_name: (nft as any).collectionName || (nft as any).collection_name,
             attributes: (nft as any).attributes,
             source: 'gravity',
+            chain_id: 1625,
           });
         }
       }
@@ -577,6 +581,12 @@ export default function Profile() {
   // Filter and sort NFTs based on search and sort options
   const filteredAndSortedNFTs = useMemo(() => {
     let filtered = walletNFTs;
+
+    // Chain filter
+    if (chainFilter !== 'all') {
+      const wantId = chainFilter === 'monad' ? 143 : 1625;
+      filtered = filtered.filter((n: any) => (n.chain_id ?? 1625) === wantId);
+    }
     
     // Apply search filter - match the entire search query as a substring
     if (searchQuery.trim()) {
@@ -637,7 +647,7 @@ export default function Profile() {
           return (b.token_id || 0) - (a.token_id || 0);
       }
     });
-  }, [walletNFTs, searchQuery, sortOption]);
+  }, [walletNFTs, searchQuery, sortOption, chainFilter]);
 
   // Client-side pagination for NFTs - only render 20 initially, load more on scroll
   const {
@@ -652,6 +662,12 @@ export default function Profile() {
   // Filter and sort collections
   const filteredAndSortedCollections = useMemo(() => {
     let filtered = profileContracts;
+
+    // Chain filter
+    if (chainFilter !== 'all') {
+      const wantId = chainFilter === 'monad' ? 143 : 1625;
+      filtered = filtered.filter((c: any) => (c.chain_id ?? 1625) === wantId);
+    }
     
     // Apply search filter - match the entire search query as a substring
     if (searchQuery.trim()) {
@@ -678,7 +694,7 @@ export default function Profile() {
           return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
       }
     });
-  }, [profileContracts, searchQuery, sortOption]);
+  }, [profileContracts, searchQuery, sortOption, chainFilter]);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
@@ -1102,9 +1118,9 @@ export default function Profile() {
                 <div className="text-left">
                   <p className="text-white/50 uppercase tracking-wide text-[10px]">Value</p>
                   <p className="font-semibold text-white text-sm">
-                    {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
+                    {isLoadingPortfolio ? "..." : (gTokenUsdPrice ? `$${(portfolioValue * gTokenUsdPrice).toFixed(2)}` : formatGAmount(portfolioValue))}
                     {gTokenUsdPrice && portfolioValue > 0 && (
-                      <span className="text-[10px] text-muted-foreground ml-1">(${(portfolioValue * gTokenUsdPrice).toFixed(2)})</span>
+                      <span className="text-[10px] text-muted-foreground ml-1">({formatGAmount(portfolioValue)})</span>
                     )}
                   </p>
                 </div>
@@ -1134,9 +1150,9 @@ export default function Profile() {
               <div className="shrink-0">
                 <p className="text-xs text-white/50 uppercase">Value</p>
                 <p className="text-xl font-bold text-white">
-                  {isLoadingPortfolio ? "..." : formatGAmount(portfolioValue)}
+                  {isLoadingPortfolio ? "..." : (gTokenUsdPrice ? `$${(portfolioValue * gTokenUsdPrice).toFixed(2)}` : formatGAmount(portfolioValue))}
                   {gTokenUsdPrice && portfolioValue > 0 && (
-                    <span className="text-sm font-normal text-muted-foreground ml-1">(${(portfolioValue * gTokenUsdPrice).toFixed(2)})</span>
+                    <span className="text-sm font-normal text-muted-foreground ml-1">({formatGAmount(portfolioValue)})</span>
                   )}
                 </p>
               </div>
@@ -1210,6 +1226,29 @@ export default function Profile() {
                   )}>
                     {filterSidebarOpen && (
                       <div className="sticky top-20 space-y-1 pt-4">
+                        {/* Chain Filter */}
+                        <Collapsible defaultOpen>
+                          <CollapsibleTrigger className="flex items-center justify-between w-full py-2.5 px-1 text-sm font-medium text-white hover:bg-muted/50 rounded-md">
+                            Chain
+                            <ChevronDown className="h-4 w-4" />
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="pl-1 space-y-1">
+                            {([
+                              { id: 'all', label: 'All Chains' },
+                              { id: 'gravity', label: 'Gravity' },
+                              { id: 'monad', label: 'Monad' },
+                            ] as const).map((c) => (
+                              <button
+                                key={c.id}
+                                onClick={() => setChainFilter(c.id)}
+                                className={cn("w-full text-left text-sm py-1.5 px-2 rounded hover:bg-muted/50", chainFilter === c.id ? "text-white font-bold" : "text-white/60")}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                          </CollapsibleContent>
+                        </Collapsible>
+
                         {/* Status Filter */}
                         <Collapsible defaultOpen>
                           <CollapsibleTrigger className="flex items-center justify-between w-full py-2.5 px-1 text-sm font-medium text-white hover:bg-muted/50 rounded-md">
