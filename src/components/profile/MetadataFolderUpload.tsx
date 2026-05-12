@@ -20,8 +20,9 @@ import {
   FolderOpen
 } from "lucide-react";
 import { useWallet } from "@/hooks/useWallet";
-import { useWriteContract, usePublicClient } from "wagmi";
+import { useWriteContract, usePublicClient, useSwitchChain, useChainId } from "wagmi";
 import { NFT_COLLECTION_ABI } from "@/config/contracts";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 import { Badge } from "@/components/ui/badge";
 
 /**
