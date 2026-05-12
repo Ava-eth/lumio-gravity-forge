@@ -287,45 +287,53 @@ export default function CollectionVerificationManager() {
         return;
       }
 
-      // Check if on Gravity chain
-      if (!isOnGravityChain) {
-        toast({
-          title: "Wrong Network",
-          description: "Please switch to Gravity Alpha Mainnet to approve collections",
-          variant: "destructive",
-          action: switchChain ? (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => switchChain({ chainId: gravityChain.id })}
-            >
-              <Network className="w-4 h-4 mr-2" />
-              Switch Network
-            </Button>
-          ) : undefined,
-        });
-        return;
+      const targetChainId = request.chain_id ?? gravityChain.id;
+      const targetChain = targetChainId === monadChain.id ? monadChain : gravityChain;
+      const marketplaceCfg = getMarketplaceConfigForChain(targetChainId);
+
+      // Switch chain if needed (Gravity vs Monad)
+      if (chain?.id !== targetChainId) {
+        try {
+          await switchChainAsync({ chainId: targetChainId });
+        } catch (e) {
+          toast({
+            title: "Wrong Network",
+            description: `Please switch to ${targetChain.name} to approve this collection`,
+            variant: "destructive",
+            action: switchChain ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => switchChain({ chainId: targetChainId })}
+              >
+                <Network className="w-4 h-4 mr-2" />
+                Switch Network
+              </Button>
+            ) : undefined,
+          });
+          return;
+        }
       }
 
-      console.log('Approving collection:', request.contract_address);
-      
+      console.log('Approving collection on chain', targetChainId, ':', request.contract_address);
+
       // Set selected request before blockchain call so we know which request is being processed
       setSelectedRequest(request);
 
-      // First, call the blockchain function to allow the collection
+      // Call setCollectionAllowed on the appropriate marketplace contract
       writeContract({
-        address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-        abi: MARKETPLACE_ABI,
+        address: marketplaceCfg.address,
+        abi: marketplaceCfg.abi,
         functionName: 'setCollectionAllowed',
         args: [request.contract_address as `0x${string}`, true],
         account: address,
-        chain: gravityChain,
-      });
+        chain: targetChain,
+        chainId: targetChainId,
+      } as any);
 
-      // The success will be handled by the transaction receipt
       toast({
         title: "Transaction Pending",
-        description: "Please confirm the transaction in your wallet...",
+        description: `Please confirm the transaction on ${targetChain.name}...`,
       });
     } catch (error: any) {
       console.error('Approval error:', error);
