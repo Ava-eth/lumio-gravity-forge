@@ -7,6 +7,10 @@ import "@openzeppelin/contracts/access/Ownable.sol";
 import "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import "@openzeppelin/contracts/utils/Pausable.sol";
 
+interface IERC20Decimals {
+    function decimals() external view returns (uint8);
+}
+
 /**
  * @title LaunchpadFactoryV2
  * @notice Upgraded LUMIO Launchpad with:
@@ -124,6 +128,8 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     uint256 public projectCount;
     mapping(address => uint256) public tokenToProject;
     mapping(uint256 => mapping(address => Contribution)) public contributions;
+    /// @notice Gross G ever sent by user to a project (pre platform-fee). Used for maxContribution cap.
+    mapping(uint256 => mapping(address => uint256)) public grossContributed;
     mapping(uint256 => mapping(address => bool)) public whitelist;
     mapping(uint256 => LiquidityPosition) public liquidityPositions;
     mapping(address => uint8) public userTier;
@@ -132,6 +138,13 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     uint256 public totalVolume;
     uint256 public totalFeesCollected;
     mapping(uint256 => bool) public creatorWithdrawn;
+    /// @notice Sum of native G held inside this contract that belongs to creator-supplied LP positions.
+    /// withdrawTreasury() must NOT touch this balance.
+    uint256 public lockedLPBalance;
+    /// @notice launchFee paid for an external-token project, held until verified or rejected.
+    mapping(uint256 => uint256) public pendingLaunchFee;
+    /// @notice Sum of all pendingLaunchFee[*] — reserved from withdrawTreasury.
+    uint256 public totalPendingLaunchFees;
 
     // ============================================================
     // EVENTS
@@ -273,11 +286,27 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     {
         if (msg.value < launchFee) revert InsufficientFee();
         if (externalToken == address(0) || externalToken.code.length == 0) revert InvalidExternalToken();
-        // sanity: token must respond to totalSupply
+        // sanity: token must respond to totalSupply and use 18 decimals (math assumption)
         try IERC20(externalToken).totalSupply() returns (uint256 ts) {
             if (ts == 0) revert InvalidExternalToken();
         } catch {
             revert InvalidExternalToken();
+        }
+        try IERC20Decimals(externalToken).decimals() returns (uint8 d) {
+            if (d != 18) revert InvalidExternalToken();
+        } catch {
+            revert InvalidExternalToken();
+        }
+
+        // H3: block re-listing while a prior project for the same token is still active
+        uint256 prior = tokenToProject[externalToken];
+        if (prior != 0) {
+            ProjectStatus ps = projects[prior].status;
+            if (
+                ps == ProjectStatus.AWAITING_VERIFICATION ||
+                ps == ProjectStatus.PENDING ||
+                ps == ProjectStatus.PRESALE_ACTIVE
+            ) revert InvalidExternalToken();
         }
 
         _validatePresaleConfig(presaleConfig);
@@ -303,13 +332,14 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
             presaleConfig: presaleConfig
         });
 
-        // Note: do NOT overwrite tokenToProject if token is already mapped to another
-        // project — last writer wins (acceptable; external tokens may relist).
         tokenToProject[externalToken] = projectId;
 
-        _transferFee(launchFee);
+        // M2: hold launchFee in contract until admin verifies. Refund on reject.
+        pendingLaunchFee[projectId] = launchFee;
+        totalPendingLaunchFees += launchFee;
         if (msg.value > launchFee) {
-            payable(msg.sender).transfer(msg.value - launchFee);
+            (bool ok, ) = payable(msg.sender).call{value: msg.value - launchFee}("");
+            require(ok, "Refund failed");
         }
 
         emit ExternalProjectCreated(projectId, msg.sender, externalToken, escrow);
@@ -332,15 +362,24 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         p.externalVerified = true;
         p.status = ProjectStatus.PENDING;
 
+        // Forward held launchFee to treasury upon verification.
+        uint256 fee = pendingLaunchFee[projectId];
+        if (fee > 0) {
+            pendingLaunchFee[projectId] = 0;
+            totalPendingLaunchFees -= fee;
+            _transferFee(fee);
+        }
+
         emit ExternalTokenVerified(projectId, p.token, msg.sender);
     }
 
     /**
-     * @notice Admin rejects an external-token project (refunds creator's launchFee
-     *         from treasury balance held by this contract — only if available).
+     * @notice Admin rejects an external-token project and refunds the held launchFee
+     *         to the project creator.
      */
     function rejectExternalToken(uint256 projectId, string calldata reason)
         external
+        nonReentrant
         onlyOwner
         projectExists(projectId)
     {
@@ -349,6 +388,15 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (p.status != ProjectStatus.AWAITING_VERIFICATION) revert NotAwaitingVerification();
 
         p.status = ProjectStatus.CANCELLED;
+
+        uint256 fee = pendingLaunchFee[projectId];
+        if (fee > 0) {
+            pendingLaunchFee[projectId] = 0;
+            totalPendingLaunchFees -= fee;
+            (bool ok, ) = payable(p.creator).call{value: fee}("");
+            require(ok, "Refund failed");
+        }
+
         emit ExternalTokenRejected(projectId, p.token, reason);
         emit ProjectCancelled(projectId);
     }
@@ -365,7 +413,13 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         Project storage project = projects[projectId];
         if (project.status != ProjectStatus.PENDING) revert NotPending();
         if (project.escrow == address(0)) revert NoBalance();
+
+        // M4: detect fee-on-transfer / rebasing tokens — escrow must receive exactly `amount`.
+        uint256 before = IERC20(project.token).balanceOf(project.escrow);
         IERC20(project.token).safeTransferFrom(msg.sender, project.escrow, amount);
+        uint256 received = IERC20(project.token).balanceOf(project.escrow) - before;
+        if (received != amount) revert InvalidExternalToken();
+
         emit TokensDeposited(projectId, msg.sender, amount);
     }
 
@@ -419,8 +473,10 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (config.whitelistEnabled && !whitelist[projectId][msg.sender]) revert NotWhitelisted();
 
         Contribution storage contrib = contributions[projectId][msg.sender];
-        uint256 newTotal = contrib.amount + msg.value;
-        if (newTotal > config.maxContribution) revert ExceedsMaxContribution();
+
+        // H1: cap by GROSS amount sent (msg.value cumulative), not net stored amount.
+        uint256 newGross = grossContributed[projectId][msg.sender] + msg.value;
+        if (newGross > config.maxContribution) revert ExceedsMaxContribution();
 
         uint256 platformFee = (msg.value * platformFeePercent) / 100;
         uint256 netContribution = msg.value - platformFee;
@@ -429,12 +485,15 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (contrib.amount == 0) {
             project.participants++;
         }
+        grossContributed[projectId][msg.sender] = newGross;
         contrib.amount += netContribution;
         project.totalRaised += netContribution;
         totalVolume += msg.value;
 
         _transferFee(platformFee);
-        payable(project.escrow).transfer(netContribution);
+        // M1: use call instead of transfer to avoid 2300-gas stipend issues with smart-contract escrows.
+        (bool ok, ) = payable(project.escrow).call{value: netContribution}("");
+        require(ok, "Escrow transfer failed");
 
         emit ContributionMade(projectId, msg.sender, netContribution, project.totalRaised);
 
@@ -467,7 +526,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (contrib.refunded) revert AlreadyRefunded();
 
         uint256 tokenAmount = (contrib.amount * project.presaleConfig.presaleRate) / 1 ether;
-        uint256 claimable = _calculateClaimable(projectId, msg.sender, tokenAmount);
+        uint256 claimable = _calculateClaimable(projectId, tokenAmount);
         if (claimable <= contrib.claimed) revert NoContribution();
 
         uint256 toClaim = claimable - contrib.claimed;
@@ -511,6 +570,9 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
 
         Project storage project = projects[projectId];
         IERC20(project.token).safeTransferFrom(msg.sender, address(this), tokenAmount);
+
+        // H2: track creator-supplied LP G so withdrawTreasury cannot sweep it.
+        lockedLPBalance += msg.value;
 
         liquidityPositions[projectId] = LiquidityPosition({
             token: project.token,
@@ -593,9 +655,13 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     function unpause() external onlyOwner { _unpause(); }
 
     function withdrawTreasury() external onlyOwner {
+        // H2 + M2: never sweep creator-supplied LP G or pending external launchFees.
+        // H2 + M2: never sweep creator-supplied LP G or pending external launchFees.
         uint256 balance = address(this).balance;
-        if (balance == 0) revert NoBalance();
-        (bool success, ) = payable(treasury).call{value: balance}("");
+        uint256 reserved = lockedLPBalance + totalPendingLaunchFees;
+        if (balance <= reserved) revert NoBalance();
+        uint256 amount = balance - reserved;
+        (bool success, ) = payable(treasury).call{value: amount}("");
         require(success, "Withdrawal failed");
     }
 
@@ -655,7 +721,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         Contribution storage contrib = contributions[projectId][user];
         if (contrib.amount == 0 || contrib.refunded) return 0;
         uint256 tokenAmount = (contrib.amount * project.presaleConfig.presaleRate) / 1 ether;
-        uint256 claimable = _calculateClaimable(projectId, user, tokenAmount);
+        uint256 claimable = _calculateClaimable(projectId, tokenAmount);
         return claimable > contrib.claimed ? claimable - contrib.claimed : 0;
     }
 
@@ -748,7 +814,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         }
     }
 
-    function _calculateClaimable(uint256 projectId, address /*user*/, uint256 totalTokens)
+    function _calculateClaimable(uint256 projectId, uint256 totalTokens)
         internal view returns (uint256)
     {
         Project storage project = projects[projectId];
