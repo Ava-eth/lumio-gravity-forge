@@ -23,7 +23,7 @@ import { useLaunchpadEventListener } from "@/hooks/useContractEventListeners";
 import { useGTokenPrice } from "@/hooks/useGTokenPrice";
 import gravityLogo from "@/assets/gravity-logo.png";
 
-type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'lock' | 'airdrops' | 'my-launches' | 'my-contributions' | 'leaderboard';
+type LaunchpadView = 'dashboard' | 'projects' | 'create-launch' | 'deploy' | 'quickswap' | 'my-launches' | 'my-contributions';
 
 // Sidebar section type
 type SidebarSection = {
