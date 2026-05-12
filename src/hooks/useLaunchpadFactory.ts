@@ -1629,7 +1629,8 @@ export function useLaunchpadEscrows(chainId?: number) {
     address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
     chainId: launchpad.chainId,
-    functionName: 'getAllEscrows',
+    functionName: 'getEscrowsPaginated',
+    args: [BigInt(0), BigInt(1000)],
     query: {
       enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
@@ -1637,12 +1638,14 @@ export function useLaunchpadEscrows(chainId?: number) {
   });
 
   const escrows = data
-    ? (data as [bigint[], `0x${string}`[], bigint[], bigint[]])[0].map((_, index) => ({
-        projectId: Number((data as any)[0][index]),
-        escrowAddress: (data as any)[1][index] as `0x${string}`,
-        tokenBalance: formatEther((data as any)[2][index]),
-        gBalance: formatEther((data as any)[3][index]),
-      }))
+    ? ((data as unknown) as [bigint[], `0x${string}`[], bigint[], bigint[]])[0]
+        .map((_, index) => ({
+          projectId: Number((data as any)[0][index]),
+          escrowAddress: (data as any)[1][index] as `0x${string}`,
+          tokenBalance: formatEther((data as any)[2][index]),
+          gBalance: formatEther((data as any)[3][index]),
+        }))
+        .filter((e) => e.escrowAddress && e.escrowAddress !== '0x0000000000000000000000000000000000000000')
     : [];
 
   return { escrows, isLoading, refetch };
