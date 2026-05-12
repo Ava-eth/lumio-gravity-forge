@@ -4,6 +4,8 @@
 -- Without this, Monad/Base collections fall back to Gravity RPC and show
 -- "no mint phases configured" + "no price" on the Live page.
 
+DROP FUNCTION IF EXISTS public.get_public_live_contracts();
+
 CREATE OR REPLACE FUNCTION public.get_public_live_contracts()
 RETURNS TABLE(
   contract_id uuid,
