@@ -576,6 +576,48 @@ export function V3PhaseMintInterface({
             </Button>
           )}
 
+          {/* LP Mint Section (chain-agnostic — works on Gravity, Monad, Base) */}
+          {lpMintingEnabled && lpCost > 0 && !isWrongNetwork && (
+            <div className="space-y-2 pt-2 border-t border-border/30">
+              <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <Coins className="w-3.5 h-3.5 text-yellow-400" />
+                  <span>Your LP</span>
+                </div>
+                <span className={cn("font-semibold", hasEnoughLP ? "text-green-400" : "text-red-400")}>
+                  {userLPBalance} LP
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-xs">
+                <span className="text-muted-foreground">LP Cost ({quantity}x)</span>
+                <span className="font-semibold text-yellow-400">{lpTotalCost} LP</span>
+              </div>
+              <Button
+                onClick={handleLPMint}
+                disabled={
+                  !isConnected ||
+                  !selectedPhase ||
+                  !agreedToTerms ||
+                  isLoading || isPending || isConfirming || isLPLoading ||
+                  !hasEnoughLP
+                }
+                variant="outline"
+                className="w-full h-11 text-sm font-semibold border-yellow-500/40 bg-yellow-500/5 hover:bg-yellow-500/10 text-yellow-200"
+              >
+                {isLPLoading ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" /> Processing LP...</>
+                ) : !hasEnoughLP ? (
+                  <><AlertCircle className="w-4 h-4 mr-2" /> Insufficient LP</>
+                ) : (
+                  <><Coins className="w-4 h-4 mr-2" /> Mint with {lpTotalCost} LP</>
+                )}
+              </Button>
+              <p className="text-[10px] text-muted-foreground text-center">
+                LP mint still pays the on-chain platform fee in {currencySymbol}.
+              </p>
+            </div>
+          )}
+
           {/* Success/Error Messages */}
           {isSuccess && (
             <div className="flex items-center gap-2 p-3 rounded-lg bg-green-500/10 border border-green-500/30 text-green-400 text-sm">
