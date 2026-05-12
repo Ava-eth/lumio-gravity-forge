@@ -591,7 +591,7 @@ export function VerificationRequestsAdmin() {
                 <strong>Your wallet:</strong> {address.slice(0, 10)}...{address.slice(-8)}
               </p>
               <p className="font-mono text-xs">
-                <strong>Contract owner:</strong> {contractOwner ? `${(contractOwner as string).slice(0, 10)}...${(contractOwner as string).slice(-8)}` : 'Loading...'}
+                <strong>Owners:</strong> {gravityOwner ? `Gravity ${(gravityOwner as string).slice(0,6)}...${(gravityOwner as string).slice(-4)}` : 'Gravity loading'} · {monadOwner ? `Monad ${(monadOwner as string).slice(0,6)}...${(monadOwner as string).slice(-4)}` : 'Monad loading'}
               </p>
               <p className="mt-2 text-xs">
                 ℹ️ You can still approve/reject requests in the database, but on-chain verification requires the contract owner wallet.
