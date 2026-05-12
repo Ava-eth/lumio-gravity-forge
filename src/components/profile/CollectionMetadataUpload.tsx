@@ -18,7 +18,9 @@ interface CollectionMetadataUploadProps {
 export function CollectionMetadataUpload({ contractAddress, contractName }: CollectionMetadataUploadProps) {
   const { toast } = useToast();
   const { address } = useWallet();
-  const { getTxUrl } = useCollectionChain(contractAddress);
+  const { getTxUrl, chainId: targetChainId, chainName } = useCollectionChain(contractAddress);
+  const currentChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const [files, setFiles] = useState<FileList | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
