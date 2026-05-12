@@ -158,22 +158,32 @@ export function VerificationRequestsAdmin() {
         description: `Request ${actionType === 'approve' ? 'approved' : 'rejected'} in database`,
       });
 
-      // If approving AND user is contract owner, also verify on-chain
-      if (actionType === 'approve' && isContractOwner && publicClient) {
+      // Resolve target chain from request
+      const targetChainId = selectedRequest.chain_id ?? gravityChain.id;
+      const targetChain = targetChainId === monadChain.id ? monadChain : gravityChain;
+      const omCfg = getOpenMarketConfigForChain(targetChainId);
+
+      // If approving AND user is contract owner on that chain, also verify on-chain
+      if (actionType === 'approve' && isOwnerForChain(targetChainId) && publicClient) {
         toast({
           title: 'Verifying On-Chain',
-          description: 'Please confirm the transaction to verify the collection on the blockchain...',
+          description: `Please confirm the transaction on ${targetChain.name}...`,
         });
 
         try {
+          if (chain?.id !== targetChainId) {
+            await switchChainAsync({ chainId: targetChainId });
+          }
+
           const hash = await writeContractAsync({
-            address: OPEN_MARKET_CONFIG.address as `0x${string}`,
-            abi: OPEN_MARKET_CONFIG.abi,
+            address: omCfg.address,
+            abi: omCfg.abi,
             functionName: 'setCollectionVerified',
             args: [selectedRequest.contract_address as `0x${string}`, true],
             account: address as `0x${string}`,
-            chain: gravityChain,
-          });
+            chain: targetChain,
+            chainId: targetChainId,
+          } as any);
 
           toast({
             title: 'Transaction Submitted',
