@@ -531,7 +531,15 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
                   </DialogTrigger>
                   <DialogContent onClick={(e) => e.stopPropagation()}>
                     <DialogHeader>
-                      <DialogTitle>List NFT for Sale</DialogTitle>
+                      <DialogTitle className="flex items-center gap-2">
+                        List NFT for Sale
+                        <Badge variant="outline" className={isMonad ? "border-purple-500/40 text-purple-300" : "border-orange-500/40 text-orange-300"}>
+                          {chainName}
+                        </Badge>
+                      </DialogTitle>
+                      <p className="text-xs text-muted-foreground">
+                        Listing on {chainName} marketplace · Price in {currencySymbol}
+                      </p>
                     </DialogHeader>
                     <div className="space-y-4">
                       <div>
