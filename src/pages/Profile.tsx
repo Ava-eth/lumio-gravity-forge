@@ -1226,6 +1226,29 @@ export default function Profile() {
                   )}>
                     {filterSidebarOpen && (
                       <div className="sticky top-20 space-y-1 pt-4">
+                        {/* Chain Filter */}
+                        <Collapsible defaultOpen>
+                          <CollapsibleTrigger className="flex items-center justify-between w-full py-2.5 px-1 text-sm font-medium text-white hover:bg-muted/50 rounded-md">
+                            Chain
+                            <ChevronDown className="h-4 w-4" />
+                          </CollapsibleTrigger>
+                          <CollapsibleContent className="pl-1 space-y-1">
+                            {([
+                              { id: 'all', label: 'All Chains' },
+                              { id: 'gravity', label: 'Gravity' },
+                              { id: 'monad', label: 'Monad' },
+                            ] as const).map((c) => (
+                              <button
+                                key={c.id}
+                                onClick={() => setChainFilter(c.id)}
+                                className={cn("w-full text-left text-sm py-1.5 px-2 rounded hover:bg-muted/50", chainFilter === c.id ? "text-white font-bold" : "text-white/60")}
+                              >
+                                {c.label}
+                              </button>
+                            ))}
+                          </CollapsibleContent>
+                        </Collapsible>
+
                         {/* Status Filter */}
                         <Collapsible defaultOpen>
                           <CollapsibleTrigger className="flex items-center justify-between w-full py-2.5 px-1 text-sm font-medium text-white hover:bg-muted/50 rounded-md">
