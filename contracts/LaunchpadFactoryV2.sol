@@ -814,7 +814,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         }
     }
 
-    function _calculateClaimable(uint256 projectId, address /*user*/, uint256 totalTokens)
+    function _calculateClaimable(uint256 projectId, uint256 totalTokens)
         internal view returns (uint256)
     {
         Project storage project = projects[projectId];
