@@ -647,7 +647,7 @@ export default function Profile() {
           return (b.token_id || 0) - (a.token_id || 0);
       }
     });
-  }, [walletNFTs, searchQuery, sortOption]);
+  }, [walletNFTs, searchQuery, sortOption, chainFilter]);
 
   // Client-side pagination for NFTs - only render 20 initially, load more on scroll
   const {
@@ -694,7 +694,7 @@ export default function Profile() {
           return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
       }
     });
-  }, [profileContracts, searchQuery, sortOption]);
+  }, [profileContracts, searchQuery, sortOption, chainFilter]);
 
   const marketplace = useMarketplace();
   const publicClient = usePublicClient();
