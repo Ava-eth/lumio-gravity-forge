@@ -94,26 +94,11 @@ const Launchpad = () => {
       label: 'Create Token'
     }]
   }, {
-    id: 'lock',
-    label: 'Lock',
-    icon: Lock,
-    items: [{
-      id: 'lock',
-      label: 'Create Lock',
-      comingSoon: true
-    }]
-  }, {
-    id: 'airdrops',
-    label: 'Airdrops',
-    icon: Send,
-    action: 'airdrops',
-    comingSoon: true
-  }, {
-    id: 'leaderboard',
-    label: 'Leaderboard',
-    icon: Trophy,
-    action: 'leaderboard',
-    comingSoon: true
+    id: 'quickswap',
+    label: 'QuickSwap',
+    icon: ArrowLeftRight,
+    action: 'quickswap',
+    hot: true
   }];
 
   // Bottom menu items
