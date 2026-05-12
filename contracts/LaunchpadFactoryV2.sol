@@ -280,11 +280,27 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     {
         if (msg.value < launchFee) revert InsufficientFee();
         if (externalToken == address(0) || externalToken.code.length == 0) revert InvalidExternalToken();
-        // sanity: token must respond to totalSupply
+        // sanity: token must respond to totalSupply and use 18 decimals (math assumption)
         try IERC20(externalToken).totalSupply() returns (uint256 ts) {
             if (ts == 0) revert InvalidExternalToken();
         } catch {
             revert InvalidExternalToken();
+        }
+        try IERC20Decimals(externalToken).decimals() returns (uint8 d) {
+            if (d != 18) revert InvalidExternalToken();
+        } catch {
+            revert InvalidExternalToken();
+        }
+
+        // H3: block re-listing while a prior project for the same token is still active
+        uint256 prior = tokenToProject[externalToken];
+        if (prior != 0) {
+            ProjectStatus ps = projects[prior].status;
+            if (
+                ps == ProjectStatus.AWAITING_VERIFICATION ||
+                ps == ProjectStatus.PENDING ||
+                ps == ProjectStatus.PRESALE_ACTIVE
+            ) revert InvalidExternalToken();
         }
 
         _validatePresaleConfig(presaleConfig);
@@ -310,13 +326,13 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
             presaleConfig: presaleConfig
         });
 
-        // Note: do NOT overwrite tokenToProject if token is already mapped to another
-        // project — last writer wins (acceptable; external tokens may relist).
         tokenToProject[externalToken] = projectId;
 
-        _transferFee(launchFee);
+        // M2: hold launchFee in contract until admin verifies. Refund on reject.
+        pendingLaunchFee[projectId] = launchFee;
         if (msg.value > launchFee) {
-            payable(msg.sender).transfer(msg.value - launchFee);
+            (bool ok, ) = payable(msg.sender).call{value: msg.value - launchFee}("");
+            require(ok, "Refund failed");
         }
 
         emit ExternalProjectCreated(projectId, msg.sender, externalToken, escrow);
