@@ -650,8 +650,10 @@ export const useNFTCollectionV3 = (collectionAddress: string | null | undefined,
 
   // ============ MINTING FUNCTIONS ============
 
-  // Platform fee per NFT (same as V2)
-  const PLATFORM_FEE = parseEther("50"); // 50G per NFT
+  // Platform fee per NFT — read dynamically from the collection's factory.
+  // Different chains (Gravity / Monad / Base) have different per-NFT fees.
+  const { platformFee: PLATFORM_FEE } = usePlatformFee(collectionAddress, chainId);
+
 
   /**
    * Mint from a specific phase
