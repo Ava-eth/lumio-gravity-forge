@@ -1647,6 +1647,8 @@ export function ContractConfigurationPanel({ contract, onBack }: ContractConfigu
           <TabsContent value="phases" className="mt-6">
             <PhaseManager 
               collectionAddress={contract.contract_address}
+              currencySymbol={currencySymbol}
+              chainId={contractChainId}
             />
           </TabsContent>
         )}
