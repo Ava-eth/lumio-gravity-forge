@@ -527,6 +527,7 @@ export default function Profile() {
             collection_name: nft.collection_name,
             attributes: nft.attributes,
             source: 'indexer',
+            chain_id: 1625,
             // Include timestamp for proper sorting
             last_transfer: nft.last_transfer,
             acquired_at: nft.last_transfer?.timestamp || null,
@@ -568,6 +569,7 @@ export default function Profile() {
             collection_name: (nft as any).collectionName || (nft as any).collection_name,
             attributes: (nft as any).attributes,
             source: 'gravity',
+            chain_id: 1625,
           });
         }
       }
