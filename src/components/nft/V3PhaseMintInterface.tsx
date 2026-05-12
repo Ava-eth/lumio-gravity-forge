@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useGTokenPrice, formatGWithUSD } from "@/hooks/useGTokenPrice";
 import { useSwitchChain, useAccount } from "wagmi";
 import { gravityChain, monadChain } from "@/config/chains";
+import { usePlatformFee } from "@/hooks/usePlatformFee";
 import {
   Tooltip,
   TooltipContent,
