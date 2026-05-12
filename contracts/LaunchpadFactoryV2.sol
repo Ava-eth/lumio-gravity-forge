@@ -362,6 +362,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         uint256 fee = pendingLaunchFee[projectId];
         if (fee > 0) {
             pendingLaunchFee[projectId] = 0;
+            totalPendingLaunchFees -= fee;
             _transferFee(fee);
         }
 
