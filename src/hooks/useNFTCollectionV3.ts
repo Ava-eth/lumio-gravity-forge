@@ -65,7 +65,9 @@ export interface UserMintStatus {
 export const useNFTCollectionV3 = (collectionAddress: string | null | undefined, chainId?: number) => {
   const { address } = useAccount();
   const { toast } = useToast();
-  const publicClient = usePublicClient();
+  // CRITICAL: bind publicClient to the collection's chainId so phase reads
+  // hit Monad RPC for Monad collections (not the wallet's connected chain).
+  const publicClient = usePublicClient({ chainId });
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(false);
   const currency = chainId === monadChain.id ? 'MON' : 'G';
