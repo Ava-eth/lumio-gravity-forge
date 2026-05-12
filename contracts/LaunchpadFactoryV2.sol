@@ -124,6 +124,8 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     uint256 public projectCount;
     mapping(address => uint256) public tokenToProject;
     mapping(uint256 => mapping(address => Contribution)) public contributions;
+    /// @notice Gross G ever sent by user to a project (pre platform-fee). Used for maxContribution cap.
+    mapping(uint256 => mapping(address => uint256)) public grossContributed;
     mapping(uint256 => mapping(address => bool)) public whitelist;
     mapping(uint256 => LiquidityPosition) public liquidityPositions;
     mapping(address => uint8) public userTier;
@@ -132,6 +134,11 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
     uint256 public totalVolume;
     uint256 public totalFeesCollected;
     mapping(uint256 => bool) public creatorWithdrawn;
+    /// @notice Sum of native G held inside this contract that belongs to creator-supplied LP positions.
+    /// withdrawTreasury() must NOT touch this balance.
+    uint256 public lockedLPBalance;
+    /// @notice launchFee paid for an external-token project, held until verified or rejected.
+    mapping(uint256 => uint256) public pendingLaunchFee;
 
     // ============================================================
     // EVENTS
