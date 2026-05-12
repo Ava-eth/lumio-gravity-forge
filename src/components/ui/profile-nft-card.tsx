@@ -638,7 +638,7 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
 
                       {!isCollectionAllowed && nft.contract_address && (
                         <div className="text-xs text-yellow-400 bg-yellow-400/10 p-2 rounded">
-                          ⚠️ Collection not verified in marketplace yet
+                          ⚠️ Collection not verified in {chainName} marketplace yet
                         </div>
                       )}
 
