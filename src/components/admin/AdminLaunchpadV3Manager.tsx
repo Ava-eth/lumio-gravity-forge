@@ -80,6 +80,16 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
 
   return (
     <div className="space-y-6">
+      {wrongChain && (
+        <div className="p-3 rounded-md border border-yellow-500/30 bg-yellow-500/10 text-sm flex items-center justify-between gap-3">
+          <span className="text-yellow-600 dark:text-yellow-400">
+            Wallet is on chain {activeChainId}. Switch to {chainId === monadChain.id ? 'Monad' : 'Gravity'} ({chainId}) to send transactions.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => switchChainAsync({ chainId }).catch(() => {})}>
+            Switch network
+          </Button>
+        </div>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Launchpad V3 — {chainId === monadChain.id ? 'Monad' : 'Gravity'}</CardTitle>
