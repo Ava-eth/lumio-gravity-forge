@@ -1154,7 +1154,7 @@ export default function NFTProfile() {
 
             <div>
               <label className="text-sm font-medium mb-2 block">
-                {listingForm.listing_type === "auction" ? "Starting Price (G)" : "Price (G)"}
+                {listingForm.listing_type === "auction" ? `Starting Price (${currencySymbol})` : `Price (${currencySymbol})`}
               </label>
               <Input
                 type="number"
