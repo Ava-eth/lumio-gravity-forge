@@ -126,6 +126,9 @@ export function V3PhaseMintInterface({
     isOnAllowlist,
   } = useNFTCollectionV3(collectionAddress, collectionChainId);
 
+  // Real per-NFT platform fee from the collection's factory (chain-aware).
+  const { platformFee: PLATFORM_FEE } = usePlatformFee(collectionAddress, collectionChainId);
+
   // Fetch all phases
   const { data: phases, isLoading: phasesLoading, refetch: refetchPhases } = useQuery({
     queryKey: ['v3-phases', collectionAddress],
