@@ -505,15 +505,26 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
         // Normalize contract address to 0x-prefixed form to satisfy template literal typing
         const normalizedAddress = (contractAddress.startsWith("0x") ? contractAddress : `0x${contractAddress}`) as `0x${string}`;
 
+        // Auto-switch wallet to collection's native chain (Monad/Gravity/Base)
+        if (currentChainId !== targetChainId) {
+          try {
+            toast({ title: `Switching to ${chainName}`, description: `Collection lives on ${chainName} (chainId ${targetChainId}).` });
+            await switchChainAsync({ chainId: targetChainId });
+          } catch (e: any) {
+            throw new Error(`Please switch your wallet to ${chainName} (chainId ${targetChainId}) and retry.`);
+          }
+        }
+
         const tx = await writeContractAsync({
           address: normalizedAddress,
           abi: NFT_COLLECTION_ABI,
           functionName: "setBaseURI",
           args: [baseUri],
+          chainId: targetChainId,
         } as any);
         // writeContractAsync typically returns a transaction hash or object depending on wagmi version
         txHash = typeof tx === "string" ? tx : String((tx as any).hash || tx);
-        toast({ title: "setBaseURI tx submitted", description: `Tx: ${txHash}` });
+        toast({ title: "setBaseURI tx submitted", description: `Tx: ${txHash} on ${chainName}` });
         // Wait for confirmation (publicClient.waitForTransactionReceipt expects a hash)
         if (txHash && typeof publicClient.waitForTransactionReceipt === "function") {
           await publicClient.waitForTransactionReceipt({ hash: txHash as `0x${string}` } as any);
