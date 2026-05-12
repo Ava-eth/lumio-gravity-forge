@@ -48,6 +48,9 @@ export function MetadataFolderUpload({ contractAddress, contractName }: Props) {
   const { address } = useWallet();
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const { chainId: targetChainId, chainName } = useCollectionChain(contractAddress);
+  const currentChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
 
   // Refs for hidden file inputs
   const imageInputRef = useRef<HTMLInputElement>(null);
