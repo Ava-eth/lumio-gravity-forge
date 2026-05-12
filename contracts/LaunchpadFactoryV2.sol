@@ -721,7 +721,7 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         Contribution storage contrib = contributions[projectId][user];
         if (contrib.amount == 0 || contrib.refunded) return 0;
         uint256 tokenAmount = (contrib.amount * project.presaleConfig.presaleRate) / 1 ether;
-        uint256 claimable = _calculateClaimable(projectId, user, tokenAmount);
+        uint256 claimable = _calculateClaimable(projectId, tokenAmount);
         return claimable > contrib.claimed ? claimable - contrib.claimed : 0;
     }
 
