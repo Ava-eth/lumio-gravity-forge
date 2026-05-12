@@ -328,6 +328,30 @@ export default function Swap() {
   useEffect(() => {
     if (isSwapSuccess) {
       toast({ title: 'Swap Complete', description: `Swapped ${amountIn} ${tokenIn?.symbol} for ${tokenOut?.symbol}` });
+
+      // Award LP (tiered by USD volume) — fire-and-forget
+      (async () => {
+        if (!swapHash || !address || !tokenIn) return;
+        let usd = 0;
+        try {
+          const tokenAddrForPrice = tokenIn.isNative ? zeroAddress : tokenIn.address;
+          const { priceUSD } = await getTokenPrice(chainId, tokenAddrForPrice);
+          usd = parseFloat(priceUSD || '0') * parseFloat(amountIn || '0');
+        } catch {
+          usd = 0;
+        }
+        const lp = await rewardSwapBridge({
+          kind: 'swap',
+          walletAddress: address,
+          txHash: swapHash,
+          usdValue: usd,
+          label: `Swap ${tokenIn?.symbol} → ${tokenOut?.symbol}`,
+        });
+        if (lp > 0) {
+          toast({ title: `+${lp} LP`, description: 'Earned for your swap. Keep trading to earn more!' });
+        }
+      })();
+
       setAmountIn('');
       setUniswapQuote(null);
     }
