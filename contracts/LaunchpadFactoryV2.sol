@@ -464,8 +464,10 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (config.whitelistEnabled && !whitelist[projectId][msg.sender]) revert NotWhitelisted();
 
         Contribution storage contrib = contributions[projectId][msg.sender];
-        uint256 newTotal = contrib.amount + msg.value;
-        if (newTotal > config.maxContribution) revert ExceedsMaxContribution();
+
+        // H1: cap by GROSS amount sent (msg.value cumulative), not net stored amount.
+        uint256 newGross = grossContributed[projectId][msg.sender] + msg.value;
+        if (newGross > config.maxContribution) revert ExceedsMaxContribution();
 
         uint256 platformFee = (msg.value * platformFeePercent) / 100;
         uint256 netContribution = msg.value - platformFee;
@@ -474,12 +476,15 @@ contract LaunchpadFactoryV2 is Ownable, ReentrancyGuard, Pausable {
         if (contrib.amount == 0) {
             project.participants++;
         }
+        grossContributed[projectId][msg.sender] = newGross;
         contrib.amount += netContribution;
         project.totalRaised += netContribution;
         totalVolume += msg.value;
 
         _transferFee(platformFee);
-        payable(project.escrow).transfer(netContribution);
+        // M1: use call instead of transfer to avoid 2300-gas stipend issues with smart-contract escrows.
+        (bool ok, ) = payable(project.escrow).call{value: netContribution}("");
+        require(ok, "Escrow transfer failed");
 
         emit ContributionMade(projectId, msg.sender, netContribution, project.totalRaised);
 
