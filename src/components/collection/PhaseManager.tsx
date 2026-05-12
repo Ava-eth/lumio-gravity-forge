@@ -56,7 +56,7 @@ const DEFAULT_PHASE: NewPhaseForm = {
  * - Pause/unpause all minting
  * - Manage allowlists
  */
-export function PhaseManager({ collectionAddress, currencySymbol = 'G', className }: PhaseManagerProps) {
+export function PhaseManager({ collectionAddress, currencySymbol = 'G', chainId, className }: PhaseManagerProps) {
   const { toast } = useToast();
   const [phases, setPhases] = useState<PhaseData[]>([]);
   const [isLoadingPhases, setIsLoadingPhases] = useState(false);
