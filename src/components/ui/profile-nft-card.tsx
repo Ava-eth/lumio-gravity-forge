@@ -15,11 +15,13 @@ import { useToast } from "@/hooks/use-toast";
 import { useWallet } from "@/hooks/useWallet";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { parseEther } from "viem";
-import { useWriteContract, useWaitForTransactionReceipt, useReadContract } from "wagmi";
+import { useWriteContract, useWaitForTransactionReceipt, useReadContract, useChainId, useSwitchChain } from "wagmi";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from "@/config/contracts";
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, getMarketplaceConfigForChain } from "@/config/contracts";
 import { gravityChain } from "@/config/wagmi";
+import { monadChain } from "@/config/chains";
+import { useCollectionChain } from "@/hooks/useCollectionChain";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { resolveUrl } from "@/lib/ipfs-resolver";
 
