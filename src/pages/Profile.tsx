@@ -483,18 +483,20 @@ export default function Profile() {
     const seenKeys = new Set<string>();
     const merged: any[] = [];
 
-    // Add Lumio NFTs first (highest priority) - filter out empty images
+    // Add Lumio NFTs first (highest priority). Keep Monad rows even without metadata images
+    // so freshly minted on-chain NFTs are still visible with the card fallback.
     for (const nft of lumioNFTs) {
-      // Skip NFTs with empty/null images
       const imageUrl = (nft as any).image_url;
-      if (!imageUrl || imageUrl.trim() === '') continue;
+      const chainId = (nft as any).chain_id ?? 1625;
+      if ((!imageUrl || imageUrl.trim() === '') && chainId !== 143) continue;
       
       const key = `${(nft as any).contract_address?.toLowerCase() || nft.collection_address?.toLowerCase()}-${nft.token_id}`;
       if (!seenKeys.has(key)) {
         seenKeys.add(key);
         merged.push({
           ...nft,
-          chain_id: (nft as any).chain_id ?? 1625,
+          contract_address: (nft as any).contract_address || nft.collection_address,
+          chain_id: chainId,
           source: 'lumio',
         });
       }
