@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
+import { useAccount, useReadContract, useWriteContract, useWaitForTransactionReceipt, useChainId, useSwitchChain } from 'wagmi';
 import { parseEther, formatEther, isAddress, type Address } from 'viem';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -16,8 +16,11 @@ import { LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
 function ChainPanel({ chainId, currency }: { chainId: number; currency: string }) {
   const { address: account } = useAccount();
   const { toast } = useToast();
+  const activeChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
   const cfg = getLaunchpadConfigForChain(chainId);
   const contract = { address: cfg.address as `0x${string}`, abi: LAUNCHPAD_FACTORY_ABI, chainId } as const;
+  const wrongChain = activeChainId !== chainId;
 
   // Reads
   const { data: owner } = useReadContract({ ...contract, functionName: 'owner' });
@@ -43,6 +46,9 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
 
   const tx = async (fn: string, args: any[], msg: string) => {
     try {
+      if (wrongChain) {
+        await switchChainAsync({ chainId });
+      }
       const h = await writeContractAsync({ ...contract, functionName: fn, args } as unknown as Parameters<typeof writeContractAsync>[0]);
       setHash(h);
       toast({ title: msg, description: `Tx: ${h.slice(0, 10)}...` });
@@ -74,6 +80,16 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
 
   return (
     <div className="space-y-6">
+      {wrongChain && (
+        <div className="p-3 rounded-md border border-yellow-500/30 bg-yellow-500/10 text-sm flex items-center justify-between gap-3">
+          <span className="text-yellow-600 dark:text-yellow-400">
+            Wallet is on chain {activeChainId}. Switch to {chainId === monadChain.id ? 'Monad' : 'Gravity'} ({chainId}) to send transactions.
+          </span>
+          <Button size="sm" variant="outline" onClick={() => switchChainAsync({ chainId }).catch(() => {})}>
+            Switch network
+          </Button>
+        </div>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>Launchpad V3 — {chainId === monadChain.id ? 'Monad' : 'Gravity'}</CardTitle>
