@@ -378,9 +378,10 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
           const synced = await syncCollectionNFTsFromChain(collectionAddress);
           nfts = synced.slice(0, PAGE_SIZE).map((nft) => ({
             ...nft,
+            attributes: nft.attributes as any,
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
-          }));
+          })) as any;
           count = synced.length;
           if (nfts.length === 0) return [];
         } else {
