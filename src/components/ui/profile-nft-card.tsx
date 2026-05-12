@@ -129,17 +129,18 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
     return null;
   }
 
-  // Check if collection is allowed in marketplace
-  // Note: This is cached by wagmi/react-query, but still 1 call per unique collection address
+  // Check if collection is allowed in the marketplace ON THE CORRECT CHAIN.
+  // Hardcoding Gravity caused Monad collections to look "not verified".
   const { data: isCollectionAllowed } = useReadContract({
-    address: MARKETPLACE_CONTRACT_ADDRESS as `0x${string}`,
-    abi: MARKETPLACE_ABI,
+    address: marketplaceAddress,
+    abi: marketplaceCfg.abi,
     functionName: 'allowedCollections',
     args: nft?.contract_address ? [nft.contract_address as `0x${string}`] : undefined,
+    chainId: collectionChainId,
     query: {
       enabled: !!nft?.contract_address,
-      staleTime: 5 * 60 * 1000, // Cache for 5 minutes - collection allowlist rarely changes
-      gcTime: 10 * 60 * 1000, // Keep in cache for 10 minutes
+      staleTime: 5 * 60 * 1000,
+      gcTime: 10 * 60 * 1000,
     },
   });
 
