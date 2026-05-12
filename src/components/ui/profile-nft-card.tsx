@@ -53,8 +53,15 @@ export function ProfileNFTCard({ nft, showActions = false, canSell = false, onUp
   const marketplace = useMarketplace();
   const navigate = useNavigate();
   const { writeContractAsync } = useWriteContract();
+  const { switchChainAsync } = useSwitchChain();
+  const walletChainId = useChainId();
   const [txHash, setTxHash] = React.useState<`0x${string}` | undefined>();
   const { isSuccess: txConfirmed } = useWaitForTransactionReceipt({ hash: txHash });
+
+  // Detect the NFT's native chain (Gravity / Monad / Base)
+  const { chainId: collectionChainId, isMonad, currencySymbol, chain: collectionChain, chainName } = useCollectionChain(nft?.contract_address);
+  const marketplaceCfg = getMarketplaceConfigForChain(collectionChainId);
+  const marketplaceAddress = marketplaceCfg.address;
 
   const [isListingOpen, setIsListingOpen] = useState(false);
   const [listingForm, setListingForm] = useState({
