@@ -27,6 +27,7 @@ interface VerificationRequest {
   requested_at: string | null;
   reviewed_at: string | null;
   reviewed_by_wallet: string | null;
+  chain_id?: number;
 }
 
 export function VerificationRequestsAdmin() {
