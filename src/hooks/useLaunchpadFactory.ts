@@ -333,7 +333,7 @@ export const LAUNCHPAD_FACTORY_ABI = [
     stateMutability: 'view',
     type: 'function',
   },
-  { inputs: [], name: 'projectCount', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
+  
   { inputs: [], name: 'quickSwap', outputs: [{ name: '', type: 'address' }], stateMutability: 'view', type: 'function' },
   { inputs: [], name: 'minPresaleDuration', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
   { inputs: [], name: 'maxPresaleDuration', outputs: [{ name: '', type: 'uint256' }], stateMutability: 'view', type: 'function' },
