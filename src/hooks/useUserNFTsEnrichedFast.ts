@@ -11,6 +11,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { syncWalletFactoryNFTsFromChain } from '@/services/nftChainSync';
 
 const DEBUG = import.meta.env.DEV && false;
 
@@ -57,10 +58,12 @@ export const useUserNFTsEnrichedFast = (
 
       DEBUG && console.log(`⚡ Fast query: Fetching enriched NFTs for ${walletAddress}`);
 
-      // Query the optimized view - single database query with all data
-      const { data, error } = await supabase
+      const selectFields = 'collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, marketplace_id, marketplace_price, listing_type, listing_status, seller_address, marketplace_is_active, marketplace_tx_hash, marketplace_block, has_active_listing, effective_price, created_at, is_listed';
+
+      // Query the optimized view first. If DB rows are missing, sync factory NFTs from-chain once and requery.
+      let { data, error } = await supabase
         .from('nft_enriched_view')
-        .select('collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, marketplace_id, marketplace_price, listing_type, listing_status, seller_address, marketplace_is_active, marketplace_tx_hash, marketplace_block, has_active_listing, effective_price, created_at, is_listed')
+        .select(selectFields)
         .eq('owner_address', walletAddress.toLowerCase())
         .order('created_at', { ascending: false });
 
@@ -69,11 +72,26 @@ export const useUserNFTsEnrichedFast = (
         throw error;
       }
 
-      // Fetch chain_id from nft_metadata for all owned NFTs
-      const { data: chainData } = await supabase
+      let { data: chainData } = await supabase
         .from('nft_metadata')
         .select('collection_address, token_id, chain_id')
         .eq('owner_address', walletAddress.toLowerCase());
+
+      const hasMonadRows = (chainData || []).some((item) => item.chain_id === 143);
+      if (!hasMonadRows) {
+        await syncWalletFactoryNFTsFromChain(walletAddress);
+        const refreshed = await supabase
+          .from('nft_enriched_view')
+          .select(selectFields)
+          .eq('owner_address', walletAddress.toLowerCase())
+          .order('created_at', { ascending: false });
+        if (!refreshed.error) data = refreshed.data;
+        const refreshedChain = await supabase
+          .from('nft_metadata')
+          .select('collection_address, token_id, chain_id')
+          .eq('owner_address', walletAddress.toLowerCase());
+        chainData = refreshedChain.data;
+      }
       
       const chainMap = new Map<string, number | null>();
       for (const item of (chainData || [])) {
