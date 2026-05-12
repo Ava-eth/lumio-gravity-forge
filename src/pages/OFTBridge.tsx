@@ -13,6 +13,7 @@ import { Loader2, ArrowRight, Flame, Coins, Shield, Zap, ExternalLink, Info, Glo
 import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/layerzero';
 import { getChainById } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
+import { rewardSwapBridge } from '@/lib/swapBridgeRewards';
 
 // Deployed OFT contracts per chain
 const OFT_CONTRACTS: Record<number, `0x${string}`> = {
