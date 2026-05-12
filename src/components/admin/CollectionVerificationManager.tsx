@@ -10,9 +10,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { CheckCircle, XCircle, Clock, Loader2, Network, EyeOff, Eye } from 'lucide-react';
-import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI } from '@/config/contracts';
+import { MARKETPLACE_CONTRACT_ADDRESS, MARKETPLACE_ABI, getMarketplaceConfigForChain } from '@/config/contracts';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { gravityChain } from '@/config/wagmi';
+import { monadChain } from '@/config/chains';
 
 interface VerificationRequest {
   id: string;
