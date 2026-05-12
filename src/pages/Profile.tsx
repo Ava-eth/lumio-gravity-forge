@@ -581,6 +581,12 @@ export default function Profile() {
   // Filter and sort NFTs based on search and sort options
   const filteredAndSortedNFTs = useMemo(() => {
     let filtered = walletNFTs;
+
+    // Chain filter
+    if (chainFilter !== 'all') {
+      const wantId = chainFilter === 'monad' ? 143 : 1625;
+      filtered = filtered.filter((n: any) => (n.chain_id ?? 1625) === wantId);
+    }
     
     // Apply search filter - match the entire search query as a substring
     if (searchQuery.trim()) {
@@ -656,6 +662,12 @@ export default function Profile() {
   // Filter and sort collections
   const filteredAndSortedCollections = useMemo(() => {
     let filtered = profileContracts;
+
+    // Chain filter
+    if (chainFilter !== 'all') {
+      const wantId = chainFilter === 'monad' ? 143 : 1625;
+      filtered = filtered.filter((c: any) => (c.chain_id ?? 1625) === wantId);
+    }
     
     // Apply search filter - match the entire search query as a substring
     if (searchQuery.trim()) {
