@@ -99,6 +99,8 @@ export default function NFTProfile() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { isConnected, address } = useWallet();
+  const { switchChainAsync } = useSwitchChain();
+  const walletChainId = useChainId();
   
   // Detect collection chain (Monad vs Gravity)
   const { chainId: collectionChainId, isMonad, currencySymbol, chain: collectionChain, chainName, getAddressUrl } = useCollectionChain(collectionAddress);
