@@ -35,6 +35,7 @@ import {
   ArrowRightLeft,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { rewardSwapBridge } from '@/lib/swapBridgeRewards';
 import {
   BRIDGE_CHAINS,
   getBridgeChain,
