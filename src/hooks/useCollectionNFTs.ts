@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useState, useEffect, useRef } from 'react';
 import { resolveUrl } from '@/lib/ipfs-resolver';
+import { syncCollectionNFTsFromChain } from '@/services/nftChainSync';
 
 const INDEXER_BASE_URL = 'https://lumio-nft-api.possibleorieke.workers.dev/v1';
 
@@ -359,7 +360,7 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
       // For Lumio Factory collections OR as fallback - fetch from Supabase with pagination
       // Initial load: 12 NFTs to match the Indexer API behavior
       const PAGE_SIZE = 12;
-      const { data: nfts, error, count } = await supabase
+      let { data: nfts, error, count } = await supabase
         .from('nft_metadata')
         .select('collection_address, token_id, name, description, image_url, attributes, owner_address, created_at, updated_at', { count: 'exact' })
         .eq('collection_address', collectionAddress.toLowerCase())
@@ -372,14 +373,20 @@ export const useCollectionNFTs = (collectionAddress: string | undefined, isLumio
 
       // If no NFTs found in Supabase
       if (!nfts || nfts.length === 0) {
-        // For Lumio Factory collections, don't use Indexer API (it may have stale data)
+        // For Lumio Factory collections, recover missing DB rows directly from-chain.
         if (isLumioCollection) {
-          DEBUG && console.log(`⚠️ Lumio Factory collection found but no NFTs in Supabase. This collection needs to be synced.`);
+          const synced = await syncCollectionNFTsFromChain(collectionAddress);
+          nfts = synced.slice(0, PAGE_SIZE).map((nft) => ({
+            ...nft,
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          }));
+          count = synced.length;
+          if (nfts.length === 0) return [];
+        } else {
+          DEBUG && console.log(`⚠️ No NFTs found for collection ${collectionAddress}`);
           return [];
         }
-        
-        DEBUG && console.log(`⚠️ No NFTs found for collection ${collectionAddress}`);
-        return [];
       }
 
       // Set up pagination state for Supabase path
