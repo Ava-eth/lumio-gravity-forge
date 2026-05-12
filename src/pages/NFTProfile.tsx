@@ -1133,7 +1133,15 @@ export default function NFTProfile() {
       <Dialog open={isListingOpen} onOpenChange={setIsListingOpen}>
         <DialogContent onClick={(e) => e.stopPropagation()}>
           <DialogHeader>
-            <DialogTitle>List NFT for Sale</DialogTitle>
+            <DialogTitle className="flex items-center gap-2">
+              List NFT for Sale
+              <Badge variant="outline" className={isMonad ? "border-purple-500/40 text-purple-400" : "border-orange-500/40 text-orange-400"}>
+                {chainName}
+              </Badge>
+            </DialogTitle>
+            <DialogDescription>
+              Listing on {chainName} Open Marketplace · Price in {currencySymbol} · Fee 2 {currencySymbol}
+            </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div>
