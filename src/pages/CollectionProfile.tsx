@@ -382,8 +382,8 @@ const CollectionProfile = () => {
     // This fetches ONLY listed items from DB instead of loading all NFTs
     if (filterMode === "listed") {
       let nfts = listedNFTsOnly.filter((nft) => {
-        // Skip NFTs with empty/null images
-        if (!nft.image_url || nft.image_url.trim() === '') return false;
+        // Gravity spam often has empty metadata; Monad factory mints should still render with fallbacks.
+        if ((!nft.image_url || nft.image_url.trim() === '') && !isMonad) return false;
         return true;
       });
 
@@ -482,8 +482,8 @@ const CollectionProfile = () => {
     });
     
     let nfts = allNFTs.filter((nft) => {
-      // Skip NFTs with empty/null images
-      if (!nft.image_url || nft.image_url.trim() === '') return false;
+      // Gravity spam often has empty metadata; Monad factory mints should still render with fallbacks.
+      if ((!nft.image_url || nft.image_url.trim() === '') && !isMonad) return false;
       
       // Status filter
       if (filterMode === "my" && address) {
@@ -551,7 +551,7 @@ const CollectionProfile = () => {
           return 0;
       }
     });
-  }, [collectionNFTs, listedNFTsOnly, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits, nftsLoading, listedNFTsLoading]);
+  }, [collectionNFTs, listedNFTsOnly, filterMode, searchQuery, sortBy, address, minPrice, maxPrice, selectedTraits, nftsLoading, listedNFTsLoading, isMonad]);
 
   // Get listed items for sweep feature - include marketplace source info
   const listedItems: SweepItem[] = useMemo(() => {
