@@ -88,8 +88,33 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
   const isOwner = account && owner && (owner as string).toLowerCase() === account.toLowerCase();
   const pairs = (pairsData as unknown as [PairData[], `0x${string}`[]] | undefined);
 
+  // Live token prices (Lumio API → LI.FI fallback) for all pair tokens & stables
+  const [prices, setPrices] = useState<Record<string, number>>({});
+  useEffect(() => {
+    const tokens = (pairs?.[0] || []).flatMap((p) => [p.token, p.stable]);
+    const unique = Array.from(new Set(tokens.map((t) => t.toLowerCase())));
+    if (unique.length === 0) return;
+    let cancelled = false;
+    getMultipleTokenPrices(chainId, unique).then((p) => { if (!cancelled) setPrices(p); });
+    const id = setInterval(() => {
+      getMultipleTokenPrices(chainId, unique).then((p) => { if (!cancelled) setPrices((prev) => ({ ...prev, ...p })); });
+    }, 60_000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [chainId, pairs]);
+
   return (
     <div className="space-y-6">
+      {wrongChain && (
+        <div className="p-3 rounded-md border border-yellow-500/30 bg-yellow-500/10 text-sm flex items-center justify-between gap-3">
+          <span className="text-yellow-600 dark:text-yellow-400 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4" />
+            Wallet is on chain {activeChainId}. Switch to {chainId === monadChain.id ? 'Monad' : 'Gravity'} ({chainId}).
+          </span>
+          <Button size="sm" variant="outline" onClick={() => switchChainAsync({ chainId }).catch(() => {})}>
+            Switch network
+          </Button>
+        </div>
+      )}
       <Card>
         <CardHeader>
           <CardTitle>QuickSwap — {chainId === monadChain.id ? 'Monad' : 'Gravity'}</CardTitle>
