@@ -101,7 +101,21 @@ export function VerificationRequestsAdmin() {
         .order('requested_at', { ascending: false });
 
       if (error) throw error;
-      setRequests(data || []);
+
+      // Enrich with chain_id from user_contracts
+      const addresses = (data || []).map(r => r.contract_address.toLowerCase());
+      let chainMap = new Map<string, number>();
+      if (addresses.length > 0) {
+        const { data: ucData } = await supabase
+          .from('user_contracts')
+          .select('contract_address, chain_id')
+          .in('contract_address', addresses);
+        chainMap = new Map((ucData || []).map(u => [u.contract_address, u.chain_id as number]));
+      }
+      setRequests(((data || []) as any[]).map(r => ({
+        ...r,
+        chain_id: chainMap.get(r.contract_address.toLowerCase()) ?? gravityChain.id,
+      })));
     } catch (error) {
       console.error('Error fetching verification requests:', error);
       toast({
