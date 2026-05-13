@@ -236,7 +236,7 @@ export default function Marketplace() {
               : "flex flex-col gap-3 max-w-4xl mx-auto"
             }>
               {/* Show listings */}
-              {(activeTab === "all" || activeTab === "listings") && paginatedListings.map((listing) => (
+              {(activeTab === "all" || activeTab === "listings") && paginatedListings.map((listing: any) => (
                 <NFTMarketplaceCard 
                   key={`listing-${listing.marketplace}-${listing.collection}-${listing.tokenId}`}
                   listing={{
@@ -247,7 +247,9 @@ export default function Marketplace() {
                     active: true,
                     isPrivate: listing.isPrivate,
                     allowedBuyer: listing.allowedBuyer,
-                  }}
+                    chainId: listing.chainId,
+                    currency: listing.currency,
+                  } as any}
                   collectionAddress={listing.collection}
                   metadata={listing.metadata}
                 />
