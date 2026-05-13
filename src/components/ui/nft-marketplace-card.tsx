@@ -252,6 +252,13 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         )}
+
+        {/* Chain badge for non-Gravity (Monad / Base) listings */}
+        {showChainBadge && (
+          <div className="absolute top-2 left-2 z-20">
+            <ChainBadge chainId={chainId} size="sm" />
+          </div>
+        )}
       </div>
 
       {/* Content below image - OpenSea style */}
