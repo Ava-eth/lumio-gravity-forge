@@ -1,9 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useRef, useState, useCallback, useEffect } from "react";
-import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { cn } from "@/lib/utils";
 import verifiedBadge from "@/assets/verified.png";
+import { ChainBadge } from "@/components/ui/chain-badge";
+import { getChainCurrency } from "@/lib/chainCurrency";
 
 interface RecentListing {
   collection_address: string;
@@ -14,6 +15,7 @@ interface RecentListing {
   price: number;
   rarity_rank?: number;
   is_verified?: boolean;
+  chain_id?: number;
 }
 
 interface RecentListingsCarouselProps {
