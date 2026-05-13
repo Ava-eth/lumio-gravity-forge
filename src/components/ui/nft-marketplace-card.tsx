@@ -274,7 +274,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
               <span className="font-mono font-semibold text-foreground">
                 {formatGAmount(price, { showG: false })}
               </span>
-              <span className="text-muted-foreground text-sm">G</span>
+              <span className="text-muted-foreground text-sm">{currencyLabel}</span>
             </div>
           ) : (
             <div className="text-sm text-muted-foreground">Not listed</div>
@@ -289,7 +289,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
                 className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-none"
                 size="sm"
               >
-                {isPending ? "Buying..." : "Buy now"} {formatGAmount(price, { showG: false })} G
+                {isPending ? "Buying..." : "Buy now"} {formatGAmount(price, { showG: false })} {currencyLabel}
               </Button>
             </div>
           )}
@@ -309,7 +309,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
                   className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-none"
                   size="sm"
                 >
-                  Buy now {formatGAmount(price, { showG: false })} G
+                  Buy now {formatGAmount(price, { showG: false })} {currencyLabel}
                 </Button>
               </BuyNFTDialog>
             </div>
