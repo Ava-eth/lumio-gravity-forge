@@ -167,6 +167,24 @@ export const useMarketplace = () => {
         .eq('wallet_address', address?.toLowerCase())
         .maybeSingle()
       
+      // Upsert into marketplace_items so it appears in recent listings (multi-chain aware)
+      try {
+        await (supabase as any).from('marketplace_items').upsert({
+          contract_address: collectionAddress.toLowerCase(),
+          token_id: Number(tokenId),
+          seller_wallet_address: address?.toLowerCase(),
+          price: Number(price) / 1e18,
+          currency: currentCurrency,
+          listing_type: 'fixed_price',
+          is_active: true,
+          chain_id: currentChain.id,
+          marketplace_contract: currentMarketplaceAddress.toLowerCase(),
+          transaction_hash: txHash,
+        }, { onConflict: 'contract_address,token_id,chain_id' });
+      } catch (e) {
+        DEBUG && console.warn('marketplace_items upsert failed (non-fatal):', e);
+      }
+
       // Record list activity for notifications
       await supabase.from('activities').insert({
         user_id: userData?.id,
