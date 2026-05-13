@@ -180,7 +180,7 @@ export const useMarketplace = () => {
           chain_id: currentChain.id,
           marketplace_contract: currentMarketplaceAddress.toLowerCase(),
           transaction_hash: txHash,
-        }, { onConflict: 'contract_address,token_id,chain_id' });
+        }, { onConflict: 'contract_address,token_id' });
       } catch (e) {
         DEBUG && console.warn('marketplace_items upsert failed (non-fatal):', e);
       }
