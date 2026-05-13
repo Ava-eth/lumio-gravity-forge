@@ -116,23 +116,42 @@ export const useMarketplace = () => {
     allowedBuyer: string = '0x0000000000000000000000000000000000000000'
   ) => {
     try {
-      await ensureSupportedChain()
-      
+      // Resolve the NFT's native chain (Gravity / Monad) so we hit the right marketplace
+      const target = await getMarketplaceForNFT(collectionAddress, tokenId)
+      const targetChain = target.chain
+      const targetMarketplaceAddress = target.address
+      const targetMarketplaceAbi = target.abi
+      const targetCurrency = target.currency
+
+      // Auto-switch wallet to the NFT's chain if needed
+      if (chain?.id !== targetChain.id) {
+        try {
+          await switchChainAsync({ chainId: targetChain.id })
+        } catch (e) {
+          toast({
+            title: "Network Switch Required",
+            description: `Please switch to ${targetChain.name} to list this NFT`,
+            variant: "destructive",
+          })
+          throw e
+        }
+      }
+
       DEBUG && console.log('🏷️ LIST NFT DEBUG - ACTUAL CONTRACT CALL:', {
         collectionAddress,
         tokenId: tokenId.toString(),
         priceInWei: price.toString(),
         priceInNative: (Number(price) / 1e18).toFixed(6),
-        chain: currentChain.name,
-        marketplace: currentMarketplaceAddress,
+        chain: targetChain.name,
+        marketplace: targetMarketplaceAddress,
       })
-      
+
       const txHash = await writeContractAsync({
-        abi: currentMarketplaceAbi,
-        address: currentMarketplaceAddress,
+        abi: targetMarketplaceAbi,
+        address: targetMarketplaceAddress,
         functionName: 'listNFT',
         args: [collectionAddress as `0x${string}`, tokenId, price, isPrivate, allowedBuyer as `0x${string}`],
-        chain: currentChain,
+        chain: targetChain,
         account: address,
       })
       
