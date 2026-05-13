@@ -9,11 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, PauseCircle, PlayCircle, CheckCircle2, XCircle, Wallet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useLaunchpadFactory } from '@/hooks/useLaunchpadFactory';
 import { gravityChain, monadChain } from '@/config/chains';
 import { getLaunchpadConfigForChain } from '@/config/contracts';
 import { LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
 
 function ChainPanel({ chainId, currency }: { chainId: number; currency: string }) {
+  const { legacyAddress } = useLaunchpadFactory();
   const { address: account } = useAccount();
   const { toast } = useToast();
   const activeChainId = useChainId();
@@ -118,6 +120,11 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
           </Button>
         </CardContent>
       </Card>
+
+      {/* Legacy Launchpad (Gravity) — only show when gravity and legacy configured */}
+      {chainId === gravityChain.id && legacyAddress && (
+        <LegacyLaunchpadPanel legacyAddress={legacyAddress} />
+      )}
 
       <div className="grid md:grid-cols-2 gap-4">
         <Card>
@@ -235,6 +242,95 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
           {!escrows?.[0]?.length && <p className="text-sm text-muted-foreground">No escrows yet.</p>}
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function LegacyLaunchpadPanel({ legacyAddress }: { legacyAddress: `0x${string}` }) {
+  const { address: account } = useAccount();
+  const { toast } = useToast();
+  const activeChainId = useChainId();
+  const { switchChainAsync } = useSwitchChain();
+  const contract = { address: legacyAddress as `0x${string}`, abi: LAUNCHPAD_FACTORY_ABI, chainId: gravityChain.id } as const;
+
+  const { data: owner } = useReadContract({ ...contract, functionName: 'owner' });
+  const { data: deploymentFee } = useReadContract({ ...contract, functionName: 'deploymentFee' });
+  const { data: launchFee } = useReadContract({ ...contract, functionName: 'launchFee' });
+  const { data: platformFeePct } = useReadContract({ ...contract, functionName: 'platformFeePercent' });
+
+  const { writeContractAsync, isPending } = useWriteContract();
+  const [hash, setHash] = useState<`0x${string}` | undefined>();
+  const { isLoading: isConfirming } = useWaitForTransactionReceipt({ hash });
+  const busy = isPending || isConfirming;
+
+  const tx = async (fn: string, args: any[], msg: string) => {
+    try {
+      if (activeChainId !== gravityChain.id) {
+        await switchChainAsync({ chainId: gravityChain.id });
+      }
+      const h = await writeContractAsync({ ...contract, functionName: fn, args } as unknown as Parameters<typeof writeContractAsync>[0]);
+      setHash(h);
+      toast({ title: msg, description: `Tx: ${h.slice(0, 10)}...` });
+    } catch (e: any) {
+      toast({ variant: 'destructive', title: 'Transaction failed', description: e?.shortMessage || e?.message });
+    }
+  };
+
+  const isOwner = account && owner && (owner as string).toLowerCase() === account.toLowerCase();
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Launchpad Legacy — Gravity</CardTitle>
+        <CardDescription>
+          Contract: <code className="text-xs">{legacyAddress}</code><br />
+          Legacy factory used for deploy+createPresale flow
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-2">
+        <div className="text-sm">Legacy launchpad admin controls.</div>
+        <div className="grid grid-cols-2 gap-2">
+          <div>
+            <Label>Deployment Fee</Label>
+            <p className="font-mono text-sm">{deploymentFee ? formatEther(deploymentFee as bigint) : '—'}</p>
+          </div>
+          <div>
+            <Label>Launch Fee</Label>
+            <p className="font-mono text-sm">{launchFee ? formatEther(launchFee as bigint) : '—'}</p>
+          </div>
+          <div>
+            <Label>Platform %</Label>
+            <p className="font-mono text-sm">{platformFeePct ?? '—'}</p>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          <SetLegacyControls isOwner={Boolean(isOwner)} tx={tx} busy={busy} />
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+function SetLegacyControls({ isOwner, tx, busy }: any) {
+  const [deployment, setDeployment] = useState('');
+  const [launch, setLaunch] = useState('');
+  const [platform, setPlatform] = useState('');
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-2">
+        <Input placeholder="deployment fee (G)" value={deployment} onChange={(e) => setDeployment(e.target.value)} />
+        <Input placeholder="launch fee (G)" value={launch} onChange={(e) => setLaunch(e.target.value)} />
+        <Button disabled={!isOwner || busy} onClick={() => tx('setFees', [parseEther(deployment || '0'), parseEther(launch || '0')], 'Fees updated')}>Set Fees</Button>
+      </div>
+      <div className="flex gap-2">
+        <Input placeholder="platform fee % (100 = 1%)" value={platform} onChange={(e) => setPlatform(e.target.value)} />
+        <Button disabled={!isOwner || busy} onClick={() => tx('setPlatformFeePercent', [BigInt(platform || 0)], 'Platform % updated')}>Set Platform %</Button>
+      </div>
+      <div className="flex gap-2">
+        <Button variant="destructive" disabled={!isOwner || busy} onClick={() => tx('withdrawTreasury', [], 'Treasury withdrawn')}>Withdraw Treasury</Button>
+      </div>
     </div>
   );
 }

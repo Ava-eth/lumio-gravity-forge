@@ -29,6 +29,8 @@ import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { usePublicClient } from 'wagmi';
 import { LAUNCHPAD_FACTORY_ADDRESS, LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
+import { gravityChain, monadChain } from '@/config/chains';
+import { MONAD_CONTRACTS } from '@/config/contracts';
 import { formatEther } from 'viem';
 interface LaunchpadProject {
   id: string;
@@ -47,6 +49,7 @@ interface LaunchpadProject {
   end_time: string | null;
   created_at: string;
   chain_project_id?: number;
+  factory_address?: string;
   _previous_status?: string; // stored in token_description prefix when hidden
 }
 
@@ -214,8 +217,10 @@ export function LaunchpadVerificationManager() {
 
     setSyncingId(project.id);
     try {
+      const readAddress = (project as any).factory_address || LAUNCHPAD_FACTORY_ADDRESS;
+      const readChainId = readAddress === MONAD_CONTRACTS.LAUNCHPAD ? monadChain.id : gravityChain.id;
       const data = await publicClient.readContract({
-        address: LAUNCHPAD_FACTORY_ADDRESS,
+        address: readAddress,
         abi: LAUNCHPAD_FACTORY_ABI as any,
         functionName: 'projects',
         args: [BigInt(project.chain_project_id)],

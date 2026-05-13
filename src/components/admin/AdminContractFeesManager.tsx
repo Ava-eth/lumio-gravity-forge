@@ -15,7 +15,7 @@ import {
   NFT_COLLECTION_FACTORY_V3_CONFIG,
   MONAD_CONTRACTS,
 } from '@/config/contracts';
-import { LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from '@/hooks/useLaunchpadFactory';
+import { LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS, useLaunchpadFactory } from '@/hooks/useLaunchpadFactory';
 
 // ============================================================
 // Contract configurations for fee management
@@ -61,26 +61,8 @@ const NFT_FACTORY_CONTRACTS: ContractFeeConfig[] = [
   },
 ];
 
-const LAUNCHPAD_CONTRACTS: ContractFeeConfig[] = [
-  {
-    label: 'Launchpad (Gravity)',
-    address: LAUNCHPAD_FACTORY_ADDRESS,
-    abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: gravityChain.id,
-    chainName: 'Gravity',
-    currency: 'G',
-    type: 'launchpad',
-  },
-  {
-    label: 'Launchpad (Monad)',
-    address: MONAD_CONTRACTS.LAUNCHPAD as `0x${string}`,
-    abi: LAUNCHPAD_FACTORY_ABI,
-    chainId: monadChain.id,
-    chainName: 'Monad',
-    currency: 'MON',
-    type: 'launchpad',
-  },
-];
+// Launchpad contracts are constructed inside the component so we can include
+// an optional legacy Gravity launchpad address when configured.
 
 // ============================================================
 // NFT Factory Fee Card
@@ -472,6 +454,43 @@ function LaunchpadFeeCard({ config }: { config: ContractFeeConfig }) {
 // ============================================================
 
 export function AdminContractFeesManager() {
+  const { legacyAddress } = useLaunchpadFactory();
+
+  const LAUNCHPAD_CONTRACTS: ContractFeeConfig[] = [
+    {
+      label: 'Launchpad (Gravity V3)',
+      address: LAUNCHPAD_FACTORY_ADDRESS,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      chainId: gravityChain.id,
+      chainName: 'Gravity',
+      currency: 'G',
+      type: 'launchpad',
+    },
+    // optional legacy Gravity launchpad (factory + createPresale)
+    ...(legacyAddress
+      ? [
+          {
+            label: 'Launchpad Legacy (Gravity)',
+            address: legacyAddress as `0x${string}`,
+            abi: LAUNCHPAD_FACTORY_ABI,
+            chainId: gravityChain.id,
+            chainName: 'Gravity',
+            currency: 'G',
+            type: 'launchpad',
+          },
+        ]
+      : []),
+    {
+      label: 'Launchpad (Monad)',
+      address: MONAD_CONTRACTS.LAUNCHPAD as `0x${string}`,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      chainId: monadChain.id,
+      chainName: 'Monad',
+      currency: 'MON',
+      type: 'launchpad',
+    },
+  ];
+
   return (
     <div className="space-y-8">
       {/* NFT Factory Fees */}

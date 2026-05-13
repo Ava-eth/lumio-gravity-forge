@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 import { useAccount, useBalance, useReadContract, useWriteContract, useWaitForTransactionReceipt } from 'wagmi';
 import { formatEther } from 'viem';
+import { useLaunchpadFactory } from '@/hooks/useLaunchpadFactory';
 import { Loader2, Wallet, ArrowDownToLine, Factory, ShoppingCart, Globe, RefreshCw, Rocket } from 'lucide-react';
 import { 
   NFT_COLLECTION_FACTORY_CONFIG, 
@@ -215,6 +216,8 @@ export default function TreasuryManager() {
   const { data: openMarketV2Owner } = useReadContract({ address: OPEN_MARKET_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
   const { data: openMarketV1Owner } = useReadContract({ address: OPEN_MARKET_V1_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_V1_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
   const { data: launchpadFactoryOwner } = useReadContract({ address: LAUNCHPAD_FACTORY_ADDRESS, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id });
+  const { legacyAddress } = useLaunchpadFactory();
+  const { data: legacyLaunchpadOwner } = useReadContract({ address: legacyAddress as `0x${string}` | undefined, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id, enabled: Boolean(legacyAddress) });
 
   // ── Monad Contracts ──
   const { data: monadFactoryOwner } = useReadContract({ address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY_V3 as `0x${string}`, abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi, functionName: 'owner', chainId: monadChain.id });
@@ -247,7 +250,15 @@ export default function TreasuryManager() {
           <TreasuryCard title="Marketplace V2" description="2.5% sales fees, offers, auctions" icon={<ShoppingCart className="w-6 h-6" />} contractAddress={MARKETPLACE_V2_CONFIG.address} contractName="Lumio Marketplace V2" withdrawFunctionName="withdrawDust" abi={MARKETPLACE_V2_CONFIG.abi} isOwner={!!isOwnerOf(marketplaceV2Owner)} requiresRecipient={true} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
           <TreasuryCard title="Open Market V2" description="2.5% sales fees from external collections" icon={<Globe className="w-6 h-6" />} contractAddress={OPEN_MARKET_CONFIG.address} contractName="Open Market V2" withdrawFunctionName="withdraw" abi={OPEN_MARKET_CONFIG.abi} isOwner={!!isOwnerOf(openMarketV2Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
           <TreasuryCard title="Open Market V1" description="2.5% sales fees from legacy listings" icon={<Globe className="w-6 h-6" />} contractAddress={OPEN_MARKET_V1_CONFIG.address} contractName="Open Market V1" withdrawFunctionName="withdraw" abi={OPEN_MARKET_V1_CONFIG.abi} isOwner={!!isOwnerOf(openMarketV1Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
-          <TreasuryCard title="Launchpad Factory" description="Deployment fees, launch fees, 10% platform cut" icon={<Rocket className="w-6 h-6" />} contractAddress={LAUNCHPAD_FACTORY_ADDRESS} contractName="Launchpad Factory" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(launchpadFactoryOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          <TreasuryCard title="Launchpad Factory (Active)" description="Deployment fees, launch fees, 10% platform cut" icon={<Rocket className="w-6 h-6" />} contractAddress={LAUNCHPAD_FACTORY_ADDRESS} contractName="Launchpad Factory" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(launchpadFactoryOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+          {/* Optional legacy launchpad treasury (Gravity) */}
+          {(() => {
+            const { legacyAddress } = useLaunchpadFactory();
+            if (!legacyAddress) return null;
+            return (
+              <TreasuryCard title="Launchpad Factory (Legacy)" description="Legacy factory (deploy + presale)" icon={<Rocket className="w-6 h-6" />} contractAddress={legacyAddress} contractName="Launchpad Factory (Legacy)" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(legacyLaunchpadOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+            );
+          })()}
         </div>
       </div>
 
