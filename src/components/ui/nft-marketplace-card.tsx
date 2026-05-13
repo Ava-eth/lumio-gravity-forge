@@ -13,7 +13,7 @@ import { ChainBadge } from "@/components/ui/chain-badge";
 import { getChainCurrency } from "@/lib/chainCurrency";
 
 interface NFTMarketplaceCardProps {
-  listing: Listing;
+  listing: Listing & { chainId?: number; currency?: string };
   collectionAddress: string;
   collectionImage?: string;
   metadata?: {
