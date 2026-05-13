@@ -37,7 +37,7 @@ import {
 import { FaDiscord, FaTelegram, FaMedium, FaGithub, FaTwitter } from "react-icons/fa";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
-import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from "@/hooks/useLaunchpadFactory";
+import { useLaunchpadFactory, useLaunchpadStats, LaunchMode, LAUNCHPAD_FACTORY_ABI } from "@/hooks/useLaunchpadFactory";
 import { useAccount as useWagmiAccount } from "wagmi";
 import { monadChain } from "@/config/chains";
 import { supabase } from "@/integrations/supabase/client";
@@ -47,6 +47,7 @@ import { UsdEquivalent } from "@/components/ui/UsdEquivalent";
 import { useGalxePassportCheck } from "@/hooks/useGalxePassportCheck";
 
 type LaunchModeType = "PRESALE" | "DEGEN" | "ICO" | "IDO" | "TGE" | "FAIR_LAUNCH";
+type LaunchRouteType = "legacy_internal" | "active_external";
 
 interface PresaleConfig {
   mode: LaunchModeType;
@@ -125,6 +126,7 @@ const LaunchpadFullLaunch = () => {
   // Contract hooks
   const { 
     createPresale, 
+    createPresaleExternal,
     isPending, 
     isConfirming, 
     isSuccess, 
@@ -133,6 +135,7 @@ const LaunchpadFullLaunch = () => {
     feesLoaded,
     activeCurrency,
     activeAddress: activeFactoryAddress,
+    legacyAddress,
   } = useLaunchpadFactory();
 
   // Dynamic currency symbol based on connected chain
@@ -178,6 +181,15 @@ const LaunchpadFullLaunch = () => {
     creatorName: "",
     creatorAvatar: "",
   });
+  const [launchRoute, setLaunchRoute] = useState<LaunchRouteType>(connectedChain?.id === monadChain.id ? "active_external" : "legacy_internal");
+  const [externalTokenAddress, setExternalTokenAddress] = useState("");
+
+  useEffect(() => {
+    // Monad only supports the active external-token flow.
+    if (connectedChain?.id === monadChain.id && launchRoute !== "active_external") {
+      setLaunchRoute("active_external");
+    }
+  }, [connectedChain?.id, launchRoute]);
 
   const queryClient = useQueryClient();
   const { presaleFee, deployFee } = useLaunchpadStats();
@@ -229,6 +241,22 @@ const LaunchpadFullLaunch = () => {
     }
     if (duration > 30 * 86400) {
       toast({ title: 'Duration too long', description: 'Presale cannot exceed 30 days.', variant: 'destructive' });
+      return;
+    }
+
+    if (launchRoute === 'legacy_internal') {
+      if (connectedChain?.id === monadChain.id) {
+        toast({ title: 'Unsupported route on Monad', description: 'Legacy factory-token presales are only available on Gravity.', variant: 'destructive' });
+        return;
+      }
+      if (!legacyAddress) {
+        toast({ title: 'Legacy launchpad not configured', description: 'Set VITE_GRAVITY_LAUNCHPAD_LEGACY_ADDRESS before using legacy internal presales.', variant: 'destructive' });
+        return;
+      }
+    }
+
+    if (launchRoute === 'active_external' && !/^0x[a-fA-F0-9]{40}$/.test(externalTokenAddress)) {
+      toast({ title: 'Invalid external token address', description: 'Enter a valid ERC-20 token contract address.', variant: 'destructive' });
       return;
     }
     
@@ -288,7 +316,11 @@ const LaunchpadFullLaunch = () => {
       vestingDuration: config.vestingEnabled ? config.vestingDuration * 86400 : 0, // days -> seconds
     };
     
-    const txHash = await createPresale(tokenConfig, presaleConfigData);
+    const targetFactoryAddress = launchRoute === 'legacy_internal' ? legacyAddress! : activeFactoryAddress;
+    const txHash =
+      launchRoute === 'legacy_internal'
+        ? await createPresale(tokenConfig, presaleConfigData, { route: 'legacy' })
+        : await createPresaleExternal(externalTokenAddress as `0x${string}`, presaleConfigData);
     
     if (txHash && publicClient) {
       // Wait for transaction receipt and decode ProjectCreated event
@@ -297,7 +329,7 @@ const LaunchpadFullLaunch = () => {
         
         // Find and decode ProjectCreated event
         let chainProjectId: number | undefined;
-        let tokenAddress: string | undefined;
+        let tokenAddress: string | undefined = launchRoute === 'active_external' ? externalTokenAddress : undefined;
         
         for (const log of receipt.logs) {
           try {
@@ -367,7 +399,7 @@ const LaunchpadFullLaunch = () => {
           creator_wallet: address.toLowerCase(),
           creator_name: config.creatorName || null,
           creator_avatar_url: config.creatorAvatar || null,
-          factory_address: activeFactoryAddress,
+          factory_address: targetFactoryAddress,
           escrow_address: escrowAddress || null,
           chain_project_id: chainProjectId ?? null,
         };
@@ -537,6 +569,43 @@ const LaunchpadFullLaunch = () => {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
+            <div className="space-y-3">
+              <Label>Launch Route</Label>
+              <Select value={launchRoute} onValueChange={(value) => setLaunchRoute(value as LaunchRouteType)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Select launch route" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="legacy_internal" disabled={connectedChain?.id === monadChain.id}>
+                    Legacy Factory Token (deploy + presale)
+                  </SelectItem>
+                  <SelectItem value="active_external">
+                    V2/V3 External Token Presale
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                {launchRoute === 'legacy_internal'
+                  ? `Uses Gravity legacy launchpad ${legacyAddress ? `(${legacyAddress})` : '(not configured)'}.`
+                  : `Uses active ${currency} launchpad (${activeFactoryAddress}).`}
+              </p>
+              {launchRoute === 'active_external' && (
+                <div className="space-y-2 pt-1">
+                  <Label>External Token Address *</Label>
+                  <Input
+                    placeholder="0x..."
+                    value={externalTokenAddress}
+                    onChange={(e) => setExternalTokenAddress(e.target.value.trim())}
+                  />
+                  <p className="text-xs text-muted-foreground">
+                    Token must already exist and use 18 decimals. Presale is created in awaiting-verification mode.
+                  </p>
+                </div>
+              )}
+            </div>
+
+            <Separator />
+
             {/* Mode Selection */}
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
               {(Object.keys(modeInfo) as LaunchModeType[]).map((mode) => {
@@ -1267,6 +1336,16 @@ const LaunchpadFullLaunch = () => {
             {/* Summary Grid */}
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Route</h4>
+                <div className="text-sm space-y-1.5">
+                  <div className="flex justify-between"><span className="text-muted-foreground">Type</span><span className="font-medium">{launchRoute === 'legacy_internal' ? 'Legacy Internal' : 'V2/V3 External'}</span></div>
+                  <div className="flex justify-between"><span className="text-muted-foreground">Factory</span><span className="font-medium text-xs truncate max-w-[220px]">{launchRoute === 'legacy_internal' ? (legacyAddress || 'Not configured') : activeFactoryAddress}</span></div>
+                  {launchRoute === 'active_external' && (
+                    <div className="flex justify-between"><span className="text-muted-foreground">External Token</span><span className="font-medium text-xs truncate max-w-[220px]">{externalTokenAddress || '-'}</span></div>
+                  )}
+                </div>
+              </div>
+              <div className="bg-muted/50 rounded-lg p-3.5 space-y-2">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Token</h4>
                 <div className="text-sm space-y-1.5">
                   <div className="flex justify-between"><span className="text-muted-foreground">Name</span><span className="font-medium">{config.tokenName}</span></div>
@@ -1355,7 +1434,13 @@ const LaunchpadFullLaunch = () => {
               <Button variant="outline" onClick={() => setStep(4)}>Back</Button>
               <Button 
                 onClick={handleLaunch}
-                disabled={isPending || isConfirming || !feesLoaded}
+                disabled={
+                  isPending ||
+                  isConfirming ||
+                  !feesLoaded ||
+                  (launchRoute === 'legacy_internal' && (!legacyAddress || connectedChain?.id === monadChain.id)) ||
+                  (launchRoute === 'active_external' && !/^0x[a-fA-F0-9]{40}$/.test(externalTokenAddress))
+                }
                 className={cn("min-w-[180px]", modeInfo[config.mode].bgColor)}
               >
                 {!feesLoaded ? (

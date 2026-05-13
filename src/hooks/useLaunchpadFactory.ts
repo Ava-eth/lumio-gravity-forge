@@ -8,6 +8,9 @@ import { getLaunchpadConfigForChain } from '@/config/contracts';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
 export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686';
+export const DEFAULT_LEGACY_LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
+export const LEGACY_LAUNCHPAD_FACTORY_ADDRESS =
+  ((import.meta.env.VITE_GRAVITY_LAUNCHPAD_LEGACY_ADDRESS as string | undefined) || DEFAULT_LEGACY_LAUNCHPAD_FACTORY_ADDRESS) as `0x${string}`;
 const GRAVITY_CHAIN_ID = gravityChain.id;
 
 /**
@@ -21,6 +24,17 @@ function getLaunchpadForChain(chainId: number | undefined) {
   const resolvedChainId = chainId === monadChain.id ? monadChain.id : GRAVITY_CHAIN_ID;
   const config = getLaunchpadConfigForChain(resolvedChainId);
   return { address: config.address as `0x${string}`, chainId: resolvedChainId, currency: config.nativeCurrency };
+}
+
+function getLegacyLaunchpadForChain(chainId: number | undefined) {
+  if (chainId !== GRAVITY_CHAIN_ID || !LEGACY_LAUNCHPAD_FACTORY_ADDRESS) {
+    return null;
+  }
+  return {
+    address: LEGACY_LAUNCHPAD_FACTORY_ADDRESS,
+    chainId: GRAVITY_CHAIN_ID,
+    currency: 'G' as const,
+  };
 }
 
 // ============================================================
@@ -369,6 +383,34 @@ export const LAUNCHPAD_FACTORY_ABI = [
     ],
     name: 'deployToken',
     outputs: [{ name: 'projectToken', type: 'address' }],
+    stateMutability: 'payable',
+    type: 'function',
+  },
+  {
+    inputs: [
+      { name: 'externalToken', type: 'address' },
+      {
+        components: [
+          { name: 'softCap', type: 'uint256' },
+          { name: 'hardCap', type: 'uint256' },
+          { name: 'minContribution', type: 'uint256' },
+          { name: 'maxContribution', type: 'uint256' },
+          { name: 'presaleRate', type: 'uint256' },
+          { name: 'listingRate', type: 'uint256' },
+          { name: 'startTime', type: 'uint256' },
+          { name: 'endTime', type: 'uint256' },
+          { name: 'liquidityPercent', type: 'uint256' },
+          { name: 'liquidityLockDays', type: 'uint256' },
+          { name: 'whitelistEnabled', type: 'bool' },
+          { name: 'vestingCliff', type: 'uint256' },
+          { name: 'vestingDuration', type: 'uint256' },
+        ],
+        name: 'presaleConfig',
+        type: 'tuple',
+      },
+    ],
+    name: 'createPresaleExternal',
+    outputs: [{ name: 'projectId', type: 'uint256' }],
     stateMutability: 'payable',
     type: 'function',
   },
@@ -861,6 +903,10 @@ export interface PresaleConfig {
   vestingDuration: number;    // seconds
 }
 
+export interface CreatePresaleOptions {
+  route?: 'active' | 'legacy';
+}
+
 export enum LaunchMode {
   DEPLOY_ONLY = 0,
   PRESALE = 1,
@@ -1057,9 +1103,12 @@ export function useLaunchpadFactory() {
 
   // Resolve launchpad contract for the connected chain
   const launchpad = getLaunchpadForChain(chain?.id);
+  const legacyLaunchpad = getLegacyLaunchpadForChain(chain?.id);
   const activeAddress = launchpad.address;
   const activeChainId = launchpad.chainId;
   const activeCurrency = launchpad.currency;
+  const legacyAddress = legacyLaunchpad?.address;
+  const legacyChainId = legacyLaunchpad?.chainId;
 
   const { writeContractAsync: _writeContract, data: hash, isPending, error } = useWriteContract();
   const writeContractAsync = _writeContract as (args: any) => Promise<`0x${string}`>;
@@ -1080,6 +1129,22 @@ export function useLaunchpadFactory() {
     chainId: activeChainId,
     functionName: 'launchFee',
     query: { enabled: Boolean(activeAddress) },
+  });
+
+  const { data: legacyDeploymentFeeData } = useReadContract({
+    address: legacyAddress,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: legacyChainId,
+    functionName: 'deploymentFee',
+    query: { enabled: Boolean(legacyAddress && legacyChainId) },
+  });
+
+  const { data: legacyLaunchFeeData } = useReadContract({
+    address: legacyAddress,
+    abi: LAUNCHPAD_FACTORY_ABI,
+    chainId: legacyChainId,
+    functionName: 'launchFee',
+    query: { enabled: Boolean(legacyAddress && legacyChainId) },
   });
 
   const invalidateQueries = useCallback(() => {
@@ -1143,20 +1208,39 @@ export function useLaunchpadFactory() {
   const feesLoaded = deploymentFeeData != null && launchFeeData != null;
 
   const createPresale = useCallback(
-    async (tokenConfig: TokenConfig, presaleConfig: PresaleConfig) => {
+    async (tokenConfig: TokenConfig, presaleConfig: PresaleConfig, options?: CreatePresaleOptions) => {
       if (!address) {
         toast({ title: 'Wallet not connected', description: 'Please connect your wallet to create a presale', variant: 'destructive' });
         return null;
       }
 
-      if (deploymentFeeData == null || launchFeeData == null) {
+      const route = options?.route ?? 'active';
+      const targetAddress = route === 'legacy' ? legacyAddress : activeAddress;
+      const targetChainId = route === 'legacy' ? legacyChainId : activeChainId;
+      const targetCurrency = route === 'legacy' ? 'G' : activeCurrency;
+      const deployFeeSource = route === 'legacy' ? legacyDeploymentFeeData : deploymentFeeData;
+      const launchFeeSource = route === 'legacy' ? legacyLaunchFeeData : launchFeeData;
+
+      if (!targetAddress || !targetChainId) {
+        toast({
+          title: 'Launch route unavailable',
+          description:
+            route === 'legacy'
+              ? 'Legacy launchpad is not configured for this chain. Set VITE_GRAVITY_LAUNCHPAD_LEGACY_ADDRESS and use Gravity network.'
+              : 'No active launchpad contract is configured for this chain.',
+          variant: 'destructive',
+        });
+        return null;
+      }
+
+      if (deployFeeSource == null || launchFeeSource == null) {
         toast({ title: 'Fees not loaded', description: 'Contract fees have not loaded yet. Please wait and try again.', variant: 'destructive' });
         return null;
       }
 
       try {
-        const deployFee = deploymentFeeData as bigint;
-        const launchFee = launchFeeData as bigint;
+        const deployFee = deployFeeSource as bigint;
+        const launchFee = launchFeeSource as bigint;
         const totalFee = deployFee + launchFee;
 
         const tokenConfigArgs = {
@@ -1217,12 +1301,16 @@ export function useLaunchpadFactory() {
           },
           totalFee: totalFee.toString(),
           totalFeeFormatted: formatEther(totalFee),
+          route,
+          targetAddress,
+          targetChainId,
+          targetCurrency,
         });
 
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: targetAddress,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: targetChainId,
           functionName: 'createPresale',
           args: [tokenConfigArgs, presaleConfigArgs],
           value: totalFee,
@@ -1236,7 +1324,70 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, deploymentFeeData, launchFeeData]
+    [
+      address,
+      writeContractAsync,
+      toast,
+      activeAddress,
+      activeChainId,
+      activeCurrency,
+      deploymentFeeData,
+      launchFeeData,
+      legacyAddress,
+      legacyChainId,
+      legacyDeploymentFeeData,
+      legacyLaunchFeeData,
+    ]
+  );
+
+  const createPresaleExternal = useCallback(
+    async (externalToken: Address, presaleConfig: PresaleConfig) => {
+      if (!address) {
+        toast({ title: 'Wallet not connected', description: 'Please connect your wallet to create an external presale', variant: 'destructive' });
+        return null;
+      }
+
+      if (launchFeeData == null) {
+        toast({ title: 'Fees not loaded', description: 'Launch fee has not loaded yet. Please wait and try again.', variant: 'destructive' });
+        return null;
+      }
+
+      try {
+        const launchFee = launchFeeData as bigint;
+        const presaleConfigArgs = {
+          softCap: parseEther(presaleConfig.softCap),
+          hardCap: parseEther(presaleConfig.hardCap),
+          minContribution: parseEther(presaleConfig.minContribution),
+          maxContribution: parseEther(presaleConfig.maxContribution),
+          presaleRate: parseEther(presaleConfig.presaleRate),
+          listingRate: parseEther(presaleConfig.listingRate),
+          startTime: BigInt(presaleConfig.startTime),
+          endTime: BigInt(presaleConfig.endTime),
+          liquidityPercent: BigInt(presaleConfig.liquidityPercent),
+          liquidityLockDays: BigInt(presaleConfig.liquidityLockDays),
+          whitelistEnabled: presaleConfig.whitelistEnabled,
+          vestingCliff: BigInt(presaleConfig.vestingCliff),
+          vestingDuration: BigInt(presaleConfig.vestingDuration),
+        };
+
+        const hash = await writeContractAsync({
+          address: activeAddress,
+          abi: LAUNCHPAD_FACTORY_ABI,
+          chainId: activeChainId,
+          functionName: 'createPresaleExternal',
+          args: [externalToken, presaleConfigArgs],
+          value: launchFee,
+        });
+
+        toast({ title: 'Transaction submitted', description: 'Creating external-token presale...' });
+        return hash;
+      } catch (err: any) {
+        console.error('[Launchpad] createPresaleExternal error:', err);
+        toast({ title: 'External presale creation failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
+        return null;
+      }
+    },
+    [address, writeContractAsync, toast, activeAddress, activeChainId, launchFeeData]
   );
 
   /**
@@ -1585,6 +1736,7 @@ export function useLaunchpadFactory() {
   return {
     deployToken,
     createPresale,
+    createPresaleExternal,
     contribute,
     claimTokens,
     requestRefund,
@@ -1612,6 +1764,8 @@ export function useLaunchpadFactory() {
     activeCurrency,
     /** The resolved chain ID for the connected chain's launchpad */
     activeChainId,
+    /** Optional legacy launchpad address (Gravity only) for factory-token presales */
+    legacyAddress,
   };
 }
 
