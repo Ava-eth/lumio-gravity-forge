@@ -170,10 +170,10 @@ export const useMarketplace = () => {
         .from('nft_metadata')
         .update({ 
           seller_address: address?.toLowerCase(),
-          owner_address: currentMarketplaceAddress.toLowerCase(),
+          owner_address: targetMarketplaceAddress.toLowerCase(),
           is_listed: true,
           price: Number(price) / 1e18,
-          marketplace_contract: currentMarketplaceAddress.toLowerCase(),
+          marketplace_contract: targetMarketplaceAddress.toLowerCase(),
           last_synced_at: new Date().toISOString(),
         })
         .eq('collection_address', collectionAddress.toLowerCase())
@@ -193,11 +193,11 @@ export const useMarketplace = () => {
           token_id: Number(tokenId),
           seller_wallet_address: address?.toLowerCase(),
           price: Number(price) / 1e18,
-          currency: currentCurrency,
+          currency: targetCurrency,
           listing_type: 'fixed_price',
           is_active: true,
-          chain_id: currentChain.id,
-          marketplace_contract: currentMarketplaceAddress.toLowerCase(),
+          chain_id: targetChain.id,
+          marketplace_contract: targetMarketplaceAddress.toLowerCase(),
           transaction_hash: txHash,
         }, { onConflict: 'contract_address,token_id' });
       } catch (e) {
@@ -215,7 +215,7 @@ export const useMarketplace = () => {
         nft_name: metadata?.name,
         nft_image_url: metadata?.image_url,
         price: Number(price) / 1e18,
-        currency: currentCurrency,
+        currency: targetCurrency,
         transaction_hash: txHash,
         title: '📝 Listed for Sale',
         message: metadata?.name ? `${metadata.name} is now listed` : 'Your NFT is now listed',
@@ -230,12 +230,13 @@ export const useMarketplace = () => {
         queryClient.invalidateQueries({ 
           queryKey: ['all-marketplace-listings-optimized'] 
         })
+        queryClient.invalidateQueries({ queryKey: ['recent-listings-v3-multichain'] })
         await nftCache.invalidateWallet(address)
       }
       
       toast({
         title: "NFT Listed",
-        description: `Your NFT has been listed on the ${isMonad ? 'Monad' : 'Gravity'} marketplace`,
+        description: `Your NFT has been listed on the ${targetChain.name} marketplace`,
       })
     } catch (error: any) {
       DEBUG && console.error('List NFT error:', error)
