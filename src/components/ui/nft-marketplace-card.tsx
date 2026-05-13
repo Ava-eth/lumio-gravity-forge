@@ -64,6 +64,11 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
   }) : null;
   const displayTitle = metadata?.name || `NFT #${listing.tokenId}`;
   
+  // Chain-aware currency for multi-chain marketplace (Monad => MON, Base => ETH, Gravity => G)
+  const chainId = (listing as any).chainId as number | undefined;
+  const currencyLabel = (listing as any).currency || getChainCurrency(chainId);
+  const showChainBadge = chainId && chainId !== 1625;
+  
   // Determine if this is an external listing
   const isExternalListing = !!externalListing;
   const price = (Number(listing.price) / 1e18).toFixed(4);
