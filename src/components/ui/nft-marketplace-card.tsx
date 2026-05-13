@@ -9,9 +9,11 @@ import { BuyNFTDialog } from "@/components/marketplace/BuyNFTDialog";
 import { formatGAmount } from "@/hooks/useGTokenPrice";
 import { useState } from "react";
 import { resolveUrl } from "@/lib/ipfs-resolver";
+import { ChainBadge } from "@/components/ui/chain-badge";
+import { getChainCurrency } from "@/lib/chainCurrency";
 
 interface NFTMarketplaceCardProps {
-  listing: Listing;
+  listing: Listing & { chainId?: number; currency?: string };
   collectionAddress: string;
   collectionImage?: string;
   metadata?: {
@@ -61,6 +63,11 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
     quality: 85
   }) : null;
   const displayTitle = metadata?.name || `NFT #${listing.tokenId}`;
+  
+  // Chain-aware currency for multi-chain marketplace (Monad => MON, Base => ETH, Gravity => G)
+  const chainId = (listing as any).chainId as number | undefined;
+  const currencyLabel = (listing as any).currency || getChainCurrency(chainId);
+  const showChainBadge = chainId && chainId !== 1625;
   
   // Determine if this is an external listing
   const isExternalListing = !!externalListing;
@@ -245,6 +252,13 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
           </div>
         )}
+
+        {/* Chain badge for non-Gravity (Monad / Base) listings */}
+        {showChainBadge && (
+          <div className="absolute top-2 left-2 z-20">
+            <ChainBadge chainId={chainId} size="sm" />
+          </div>
+        )}
       </div>
 
       {/* Content below image - OpenSea style */}
@@ -260,7 +274,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
               <span className="font-mono font-semibold text-foreground">
                 {formatGAmount(price, { showG: false })}
               </span>
-              <span className="text-muted-foreground text-sm">G</span>
+              <span className="text-muted-foreground text-sm">{currencyLabel}</span>
             </div>
           ) : (
             <div className="text-sm text-muted-foreground">Not listed</div>
@@ -275,7 +289,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
                 className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-none"
                 size="sm"
               >
-                {isPending ? "Buying..." : "Buy now"} {formatGAmount(price, { showG: false })} G
+                {isPending ? "Buying..." : "Buy now"} {formatGAmount(price, { showG: false })} {currencyLabel}
               </Button>
             </div>
           )}
@@ -295,7 +309,7 @@ export function NFTMarketplaceCard({ listing, collectionAddress, collectionImage
                   className="w-full h-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-sm rounded-none"
                   size="sm"
                 >
-                  Buy now {formatGAmount(price, { showG: false })} G
+                  Buy now {formatGAmount(price, { showG: false })} {currencyLabel}
                 </Button>
               </BuyNFTDialog>
             </div>

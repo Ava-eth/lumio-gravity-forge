@@ -125,7 +125,6 @@ export function useRecentListings(limit = 20) {
       });
 
       const combined = [...externalListings, ...lumioListings]
-        .filter(l => l.nft_image)
         .filter(l => !l.is_hidden)
         .sort((a, b) => new Date(b.listed_at).getTime() - new Date(a.listed_at).getTime())
         .slice(0, limit);
