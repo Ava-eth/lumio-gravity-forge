@@ -164,6 +164,12 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
                   <img src={verifiedBadge} alt="" className="w-4 h-4" />
                 </div>
               )}
+              {/* Chain Badge (Monad/Base) */}
+              {listing.chain_id && listing.chain_id !== 1625 && (
+                <div className="absolute top-2 left-2">
+                  <ChainBadge chainId={listing.chain_id} size="sm" />
+                </div>
+              )}
               
               {/* Buy Now Overlay - appears on hover */}
               <div className="absolute inset-x-0 bottom-0 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
@@ -192,7 +198,7 @@ export function RecentListingsCarousel({ listings, isLoading }: RecentListingsCa
               {/* Price & Rarity */}
               <div className="flex items-center justify-between">
                 <span className="text-sm font-bold text-foreground">
-                  {formatGAmount(listing.price)}
+                  {listing.price.toLocaleString(undefined, { maximumFractionDigits: 4 })} {getChainCurrency(listing.chain_id)}
                 </span>
                 {listing.rarity_rank && (
                   <span className="text-xs text-orange-400">
