@@ -75,6 +75,8 @@ const LaunchpadProjectDetail = () => {
   const [activeTab, setActiveTab] = useState("overview");
   const [depositLoading, setDepositLoading] = useState(false);
   const [approveLoading, setApproveLoading] = useState(false);
+  const [externalTokenApprovalLoading, setExternalTokenApprovalLoading] = useState(false);
+  const [isExternalTokenApproved, setIsExternalTokenApproved] = useState(false);
   const [showDepositReminder, setShowDepositReminder] = useState(false);
 
   // Enable launchpad event listeners for real-time updates
@@ -269,7 +271,10 @@ const LaunchpadProjectDetail = () => {
           toast.success(`Contributed via USDT! Swap + contribute complete.`);
         }
       } else {
-        await contribute(Number(chainProjectId), contributionAmount);
+        // Check if this is an external token presale
+        const isExternal = onChainProject?.isExternalToken || false;
+        console.log('[Contribute] isExternalToken:', isExternal, 'projectId:', chainProjectId, 'amount:', contributionAmount);
+        await contribute(Number(chainProjectId), contributionAmount, isExternal);
       }
     } catch (err: any) {
       console.error("Contribution error:", err);
@@ -398,6 +403,46 @@ const LaunchpadProjectDetail = () => {
       toast.error(err?.shortMessage || err?.message || "Failed to deposit tokens");
       setApproveLoading(false);
       setDepositLoading(false);
+    }
+  };
+
+  // Handle approve external token for contribution
+  const handleApproveExternalToken = async () => {
+    if (!onChainProject?.externalToken || !writeContractAsync || !publicClient || !contributionAmount) return;
+
+    try {
+      setExternalTokenApprovalLoading(true);
+
+      const ERC20_ABI = [
+        {
+          inputs: [{ name: 'spender', type: 'address' }, { name: 'amount', type: 'uint256' }],
+          name: 'approve',
+          outputs: [{ name: '', type: 'bool' }],
+          stateMutability: 'nonpayable',
+          type: 'function'
+        }
+      ] as const;
+
+      // Get token decimals (assume 18 for now, would need to fetch in production)
+      const approveAmount = parseEther(contributionAmount);
+
+      const approveTx = await (writeContractAsync as any)({
+        address: onChainProject.externalToken as `0x${string}`,
+        abi: ERC20_ABI,
+        functionName: 'approve',
+        args: [projectLaunchpadConfig.address, approveAmount]
+      });
+
+      toast.success("Approval transaction submitted...");
+      await publicClient.waitForTransactionReceipt({ hash: approveTx });
+
+      setIsExternalTokenApproved(true);
+      toast.success(`Successfully approved ${contributionAmount} ${onChainProject.externalTokenSymbol || 'tokens'}`);
+      setExternalTokenApprovalLoading(false);
+    } catch (err: any) {
+      console.error("External token approval error:", err);
+      toast.error(err?.shortMessage || err?.message || "Failed to approve tokens");
+      setExternalTokenApprovalLoading(false);
     }
   };
 
@@ -1284,6 +1329,7 @@ const LaunchpadProjectDetail = () => {
                             value={contributionAmount}
                             onChange={(e) => {
                               setContributionAmount(e.target.value);
+                              setIsExternalTokenApproved(false); // Reset approval when amount changes
                               if (paymentMethod === 'USDT') usdtContribute.reset();
                             }}
                             min={paymentMethod === 'G' ? project.min_contribution : undefined}
@@ -1358,12 +1404,55 @@ const LaunchpadProjectDetail = () => {
                             <p className="text-sm text-destructive">{usdtContribute.error}</p>
                           )}
                         </div>
+
+                        {/* External Token Approval Section */}
+                        {onChainProject?.isExternalToken && paymentMethod === 'G' && (
+                          <div className="space-y-2">
+                            {!isExternalTokenApproved ? (
+                              <div className="p-3 rounded-lg border border-amber-500/30 bg-amber-500/5">
+                                <p className="text-sm text-amber-600 mb-2">
+                                  External token detected. You need to approve the tokens before contributing.
+                                </p>
+                                <Button
+                                  className="w-full"
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={handleApproveExternalToken}
+                                  disabled={externalTokenApprovalLoading || !contributionAmount || Number(contributionAmount) <= 0}>
+                                  {externalTokenApprovalLoading ? (
+                                    <>
+                                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                                      Approving {contributionAmount} {onChainProject.externalTokenSymbol || 'tokens'}...
+                                    </>
+                                  ) : (
+                                    <>
+                                      <Check className="h-4 w-4 mr-2" />
+                                      Approve {contributionAmount} {onChainProject.externalTokenSymbol || 'tokens'}
+                                    </>
+                                  )}
+                                </Button>
+                              </div>
+                            ) : (
+                              <div className="p-2 rounded-lg border border-green-500/30 bg-green-500/5 flex items-center gap-2">
+                                <Check className="h-4 w-4 text-green-600" />
+                                <p className="text-xs text-green-600">Tokens approved ✓</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
                         
                         <Button
                           className="w-full"
                           size="lg"
                           onClick={handleContribute}
-                          disabled={isContributing || usdtContribute.isActive || !contributionAmount || Number(contributionAmount) <= 0 || !hasChainId}>
+                          disabled={
+                            isContributing || 
+                            usdtContribute.isActive || 
+                            !contributionAmount || 
+                            Number(contributionAmount) <= 0 || 
+                            !hasChainId ||
+                            (onChainProject?.isExternalToken && paymentMethod === 'G' && !isExternalTokenApproved)
+                          }>
                           {isContributing || usdtContribute.isActive ? (
                             <>
                               <Loader2 className="h-4 w-4 mr-2 animate-spin" />
