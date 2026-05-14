@@ -1091,8 +1091,8 @@ export function useLaunchpadProject(projectId: number | undefined, chainId?: num
 /**
  * Hook for reading user's contribution to a project
  */
-export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
