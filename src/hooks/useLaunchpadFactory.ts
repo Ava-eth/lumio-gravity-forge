@@ -1875,8 +1875,8 @@ export function useEscrowInfo(projectId: number | undefined, chainId?: number, f
 /**
  * Hook for reading creator withdrawable amount
  */
-export function useCreatorWithdrawable(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useCreatorWithdrawable(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
