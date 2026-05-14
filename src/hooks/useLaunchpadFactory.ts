@@ -1035,8 +1035,8 @@ export function useLaunchpadStats(chainId?: number) {
 /**
  * Hook for reading a specific project's data
  */
-export function useLaunchpadProject(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useLaunchpadProject(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
