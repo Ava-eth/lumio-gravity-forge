@@ -4,13 +4,12 @@ import { parseEther, formatEther, decodeEventLog, type Address } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { gravityChain, monadChain } from '@/config/chains';
-import { getLaunchpadConfigForChain } from '@/config/contracts';
+import { getLaunchpadConfigForChain, GRAVITY_LAUNCHPAD_LEGACY, GRAVITY_LAUNCHPAD_V3 } from '@/config/contracts';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
 export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686';
 export const DEFAULT_LEGACY_LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
-export const LEGACY_LAUNCHPAD_FACTORY_ADDRESS =
-  ((import.meta.env.VITE_GRAVITY_LAUNCHPAD_LEGACY_ADDRESS as string | undefined) || DEFAULT_LEGACY_LAUNCHPAD_FACTORY_ADDRESS) as `0x${string}`;
+export const LEGACY_LAUNCHPAD_FACTORY_ADDRESS = GRAVITY_LAUNCHPAD_LEGACY;
 const GRAVITY_CHAIN_ID = gravityChain.id;
 
 /**
@@ -35,6 +34,29 @@ function getLegacyLaunchpadForChain(chainId: number | undefined) {
     chainId: GRAVITY_CHAIN_ID,
     currency: 'G' as const,
   };
+}
+
+/**
+ * Resolve the launchpad routing for a project given its on-chain factory address.
+ * If a factory address is provided we honor it exactly (so Legacy projects hit
+ * the Legacy contract even on Gravity, and Monad projects hit Monad). Otherwise
+ * we fall back to the chain-default (V3 on Gravity, Monad on Monad).
+ */
+export function resolveLaunchpad(
+  factoryAddress?: string | null,
+  chainId?: number,
+): { address: `0x${string}`; chainId: number; currency: string } {
+  if (factoryAddress) {
+    const lower = factoryAddress.toLowerCase();
+    if (lower === LEGACY_LAUNCHPAD_FACTORY_ADDRESS.toLowerCase()) {
+      return { address: LEGACY_LAUNCHPAD_FACTORY_ADDRESS, chainId: GRAVITY_CHAIN_ID, currency: 'G' };
+    }
+    if (lower === GRAVITY_LAUNCHPAD_V3.toLowerCase()) {
+      return { address: GRAVITY_LAUNCHPAD_V3, chainId: GRAVITY_CHAIN_ID, currency: 'G' };
+    }
+    // Monad / future chains: fall through to chain-default
+  }
+  return getLaunchpadForChain(chainId);
 }
 
 // ============================================================
