@@ -1424,17 +1424,18 @@ export function useLaunchpadFactory() {
    * @param isExternalToken Whether this is an external token presale (don't send value, token is transferred via approval)
    */
   const contribute = useCallback(
-    async (projectId: number, amount: string, isExternalToken: boolean = false) => {
+    async (projectId: number, amount: string, isExternalToken: boolean = false, factoryAddress?: string | null) => {
       if (!address) {
         toast({ title: 'Wallet not connected', description: 'Please connect your wallet to contribute', variant: 'destructive' });
         return null;
       }
 
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const txConfig: any = {
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'contribute',
           args: [BigInt(projectId)],
         };
@@ -1447,7 +1448,7 @@ export function useLaunchpadFactory() {
 
         const hash = await writeContractAsync(txConfig);
 
-        toast({ title: 'Contribution submitted', description: `Contributing ${amount} ${activeCurrency} to project...` });
+        toast({ title: 'Contribution submitted', description: `Contributing ${amount} ${target.currency} to project...` });
         return hash;
       } catch (err: any) {
         console.error('[Launchpad] Contribute error:', err);
@@ -1455,7 +1456,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
