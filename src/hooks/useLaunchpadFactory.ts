@@ -1537,37 +1537,39 @@ export function useLaunchpadFactory() {
    * Creator withdraws raised funds after successful presale
    */
   const withdrawRaisedFunds = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'withdrawRaisedFunds',
           args: [BigInt(projectId)],
         });
-        toast({ title: 'Withdrawal submitted', description: `Withdrawing raised ${activeCurrency}...` });
+        toast({ title: 'Withdrawal submitted', description: `Withdrawing raised ${target.currency}...` });
         return hash;
       } catch (err: any) {
         toast({ title: 'Withdrawal failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Admin withdraws from a specific escrow
    */
   const adminWithdrawEscrow = useCallback(
-    async (projectId: number, withdrawTokens: boolean, withdrawG: boolean) => {
+    async (projectId: number, withdrawTokens: boolean, withdrawG: boolean, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'adminWithdrawEscrow',
           args: [BigInt(projectId), withdrawTokens, withdrawG],
         });
@@ -1578,20 +1580,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Start presale (when on-chain status is PENDING and tokens are deposited)
    */
   const startPresale = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'startPresale',
           args: [BigInt(projectId)],
         });
@@ -1602,20 +1605,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Creator deposits tokens to escrow for presale
    */
   const depositTokensToEscrow = useCallback(
-    async (projectId: number, amount: string) => {
+    async (projectId: number, amount: string, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'depositTokensToEscrow',
           args: [BigInt(projectId), parseEther(amount)],
         });
@@ -1626,7 +1630,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
