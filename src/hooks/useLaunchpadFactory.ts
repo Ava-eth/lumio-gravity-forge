@@ -1463,13 +1463,14 @@ export function useLaunchpadFactory() {
    * Claim tokens after presale ends
    */
   const claimTokens = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'claimTokens',
           args: [BigInt(projectId)],
         });
@@ -1480,20 +1481,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Request refund if presale failed (correct function name: requestRefund)
    */
   const requestRefund = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'requestRefund',
           args: [BigInt(projectId)],
         });
@@ -1504,7 +1506,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
