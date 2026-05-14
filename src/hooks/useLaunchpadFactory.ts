@@ -1846,8 +1846,8 @@ export function useLaunchpadEscrows(chainId?: number, factoryAddress?: string | 
 /**
  * Hook for reading escrow info for a specific project
  */
-export function useEscrowInfo(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useEscrowInfo(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
