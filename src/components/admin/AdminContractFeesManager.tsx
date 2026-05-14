@@ -468,7 +468,7 @@ export function AdminContractFeesManager() {
     },
     // optional legacy Gravity launchpad (factory + createPresale)
     ...(legacyAddress
-      ? [
+      ? ([
           {
             label: 'Launchpad Legacy (Gravity)',
             address: legacyAddress as `0x${string}`,
@@ -476,9 +476,9 @@ export function AdminContractFeesManager() {
             chainId: gravityChain.id,
             chainName: 'Gravity',
             currency: 'G',
-            type: 'launchpad',
+            type: 'launchpad' as const,
           },
-        ]
+        ] as ContractFeeConfig[])
       : []),
     {
       label: 'Launchpad (Monad)',
