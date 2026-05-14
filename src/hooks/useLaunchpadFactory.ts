@@ -1040,6 +1040,11 @@ export function useLaunchpadProject(projectId: number | undefined, chainId?: num
         createdAt: Number((data as any).createdAt),
         launchedAt: Number((data as any).launchedAt),
         reputationScore: Number((data as any).reputationScore),
+        isExternalToken: Boolean((data as any).isExternalToken),
+        externalVerified: Boolean((data as any).externalVerified),
+        // Off-chain enrichment placeholders (populated by callers from DB row)
+        externalToken: ((data as any).token as Address) ?? undefined,
+        externalTokenSymbol: undefined as string | undefined,
         presaleConfig: {
           softCap: formatEther((data as any).presaleConfig.softCap),
           hardCap: formatEther((data as any).presaleConfig.hardCap),
