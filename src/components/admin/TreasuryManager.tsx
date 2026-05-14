@@ -217,7 +217,7 @@ export default function TreasuryManager() {
   const { data: openMarketV1Owner } = useReadContract({ address: OPEN_MARKET_V1_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_V1_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
   const { data: launchpadFactoryOwner } = useReadContract({ address: LAUNCHPAD_FACTORY_ADDRESS, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id });
   const { legacyAddress } = useLaunchpadFactory();
-  const { data: legacyLaunchpadOwner } = useReadContract({ address: legacyAddress as `0x${string}` | undefined, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id, enabled: Boolean(legacyAddress) });
+  const { data: legacyLaunchpadOwner } = useReadContract({ address: legacyAddress as `0x${string}` | undefined, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id, query: { enabled: Boolean(legacyAddress) } });
 
   // ── Monad Contracts ──
   const { data: monadFactoryOwner } = useReadContract({ address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY_V3 as `0x${string}`, abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi, functionName: 'owner', chainId: monadChain.id });
