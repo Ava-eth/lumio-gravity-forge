@@ -5080,6 +5080,8 @@ export function getChainIdFromFactoryAddress(factoryAddress: string | null | und
   const lower = factoryAddress.toLowerCase();
   if (lower === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
   if (lower === MONAD_CONTRACTS.QUICKSWAP.toLowerCase()) return monadChain.id;
+  if (lower === GRAVITY_LAUNCHPAD_V3.toLowerCase()) return gravityChain.id;
+  if (lower === GRAVITY_LAUNCHPAD_LEGACY.toLowerCase()) return gravityChain.id;
   return gravityChain.id;
 }
 
