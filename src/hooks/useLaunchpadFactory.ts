@@ -1901,8 +1901,8 @@ export function useCreatorWithdrawable(projectId: number | undefined, chainId?: 
 /**
  * Hook for reading required tokens for escrow deposit
  */
-export function useRequiredTokens(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useRequiredTokens(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
