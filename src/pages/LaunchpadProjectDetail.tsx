@@ -122,28 +122,32 @@ const LaunchpadProjectDetail = () => {
   const isWithdrawing = activeAction === 'withdraw' && (isTransactionPending || isTransactionConfirming);
   const isFinalizing = activeAction === 'finalize' && (isTransactionPending || isTransactionConfirming);
 
-  // Get on-chain presale info and user contribution — pass project's chain ID
+  // Get on-chain presale info and user contribution — pass project's chain ID + factory
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
-  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined, projectChainId);
+  const projectFactoryAddress = project?.factory_address ?? null;
+  const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined, projectChainId, projectFactoryAddress);
   const { contribution: onChainContributionStr, refunded: onChainRefunded, refetch: refetchContribution } = useUserContribution(
     hasChainId ? Number(chainProjectId) : undefined,
     address as `0x${string}` | undefined,
-    projectChainId
+    projectChainId,
+    projectFactoryAddress
   );
   const onChainContribution = onChainContributionStr ? BigInt(Math.floor(Number(onChainContributionStr) * 1e18)) : 0n;
 
   const userContribution = userContributions?.find((c) => c.project_id === id);
 
-  // Creator check & escrow info — pass project's chain ID
+  // Creator check & escrow info — pass project's chain ID + factory
   const isCreator = address && project?.creator_wallet && address.toLowerCase() === project.creator_wallet.toLowerCase();
   const { required: requiredTokens, deposited: depositedTokens, refetch: refetchRequired } = useRequiredTokens(
     hasChainId ? Number(chainProjectId) : undefined,
-    projectChainId
+    projectChainId,
+    projectFactoryAddress
   );
   const { escrowInfo, refetch: refetchEscrow } = useEscrowInfo(
     hasChainId ? Number(chainProjectId) : undefined,
-    projectChainId
+    projectChainId,
+    projectFactoryAddress
   );
   const tokensFullyDeposited = Number(depositedTokens) >= Number(requiredTokens) && Number(requiredTokens) > 0;
 

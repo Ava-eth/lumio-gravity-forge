@@ -4,13 +4,12 @@ import { parseEther, formatEther, decodeEventLog, type Address } from 'viem';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToast } from '@/hooks/use-toast';
 import { gravityChain, monadChain } from '@/config/chains';
-import { getLaunchpadConfigForChain } from '@/config/contracts';
+import { getLaunchpadConfigForChain, GRAVITY_LAUNCHPAD_LEGACY, GRAVITY_LAUNCHPAD_V3 } from '@/config/contracts';
 
 // LaunchpadFactory contract deployed on Gravity Chain (chainId: 1625)
 export const LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686';
 export const DEFAULT_LEGACY_LAUNCHPAD_FACTORY_ADDRESS: `0x${string}` = '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225';
-export const LEGACY_LAUNCHPAD_FACTORY_ADDRESS =
-  ((import.meta.env.VITE_GRAVITY_LAUNCHPAD_LEGACY_ADDRESS as string | undefined) || DEFAULT_LEGACY_LAUNCHPAD_FACTORY_ADDRESS) as `0x${string}`;
+export const LEGACY_LAUNCHPAD_FACTORY_ADDRESS = GRAVITY_LAUNCHPAD_LEGACY;
 const GRAVITY_CHAIN_ID = gravityChain.id;
 
 /**
@@ -35,6 +34,29 @@ function getLegacyLaunchpadForChain(chainId: number | undefined) {
     chainId: GRAVITY_CHAIN_ID,
     currency: 'G' as const,
   };
+}
+
+/**
+ * Resolve the launchpad routing for a project given its on-chain factory address.
+ * If a factory address is provided we honor it exactly (so Legacy projects hit
+ * the Legacy contract even on Gravity, and Monad projects hit Monad). Otherwise
+ * we fall back to the chain-default (V3 on Gravity, Monad on Monad).
+ */
+export function resolveLaunchpad(
+  factoryAddress?: string | null,
+  chainId?: number,
+): { address: `0x${string}`; chainId: number; currency: string } {
+  if (factoryAddress) {
+    const lower = factoryAddress.toLowerCase();
+    if (lower === LEGACY_LAUNCHPAD_FACTORY_ADDRESS.toLowerCase()) {
+      return { address: LEGACY_LAUNCHPAD_FACTORY_ADDRESS, chainId: GRAVITY_CHAIN_ID, currency: 'G' };
+    }
+    if (lower === GRAVITY_LAUNCHPAD_V3.toLowerCase()) {
+      return { address: GRAVITY_LAUNCHPAD_V3, chainId: GRAVITY_CHAIN_ID, currency: 'G' };
+    }
+    // Monad / future chains: fall through to chain-default
+  }
+  return getLaunchpadForChain(chainId);
 }
 
 // ============================================================
@@ -1013,8 +1035,8 @@ export function useLaunchpadStats(chainId?: number) {
 /**
  * Hook for reading a specific project's data
  */
-export function useLaunchpadProject(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useLaunchpadProject(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
@@ -1040,6 +1062,11 @@ export function useLaunchpadProject(projectId: number | undefined, chainId?: num
         createdAt: Number((data as any).createdAt),
         launchedAt: Number((data as any).launchedAt),
         reputationScore: Number((data as any).reputationScore),
+        isExternalToken: Boolean((data as any).isExternalToken),
+        externalVerified: Boolean((data as any).externalVerified),
+        // Off-chain enrichment placeholders (populated by callers from DB row)
+        externalToken: ((data as any).token as Address) ?? undefined,
+        externalTokenSymbol: undefined as string | undefined,
         presaleConfig: {
           softCap: formatEther((data as any).presaleConfig.softCap),
           hardCap: formatEther((data as any).presaleConfig.hardCap),
@@ -1064,8 +1091,8 @@ export function useLaunchpadProject(projectId: number | undefined, chainId?: num
 /**
  * Hook for reading user's contribution to a project
  */
-export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useUserContribution(projectId: number | undefined, userAddress: Address | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
@@ -1397,17 +1424,18 @@ export function useLaunchpadFactory() {
    * @param isExternalToken Whether this is an external token presale (don't send value, token is transferred via approval)
    */
   const contribute = useCallback(
-    async (projectId: number, amount: string, isExternalToken: boolean = false) => {
+    async (projectId: number, amount: string, isExternalToken: boolean = false, factoryAddress?: string | null) => {
       if (!address) {
         toast({ title: 'Wallet not connected', description: 'Please connect your wallet to contribute', variant: 'destructive' });
         return null;
       }
 
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const txConfig: any = {
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'contribute',
           args: [BigInt(projectId)],
         };
@@ -1420,7 +1448,7 @@ export function useLaunchpadFactory() {
 
         const hash = await writeContractAsync(txConfig);
 
-        toast({ title: 'Contribution submitted', description: `Contributing ${amount} ${activeCurrency} to project...` });
+        toast({ title: 'Contribution submitted', description: `Contributing ${amount} ${target.currency} to project...` });
         return hash;
       } catch (err: any) {
         console.error('[Launchpad] Contribute error:', err);
@@ -1428,20 +1456,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Claim tokens after presale ends
    */
   const claimTokens = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'claimTokens',
           args: [BigInt(projectId)],
         });
@@ -1452,20 +1481,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Request refund if presale failed (correct function name: requestRefund)
    */
   const requestRefund = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'requestRefund',
           args: [BigInt(projectId)],
         });
@@ -1476,7 +1506,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
@@ -1507,37 +1537,39 @@ export function useLaunchpadFactory() {
    * Creator withdraws raised funds after successful presale
    */
   const withdrawRaisedFunds = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'withdrawRaisedFunds',
           args: [BigInt(projectId)],
         });
-        toast({ title: 'Withdrawal submitted', description: `Withdrawing raised ${activeCurrency}...` });
+        toast({ title: 'Withdrawal submitted', description: `Withdrawing raised ${target.currency}...` });
         return hash;
       } catch (err: any) {
         toast({ title: 'Withdrawal failed', description: err.shortMessage || err.message || 'An error occurred', variant: 'destructive' });
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId, activeCurrency]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Admin withdraws from a specific escrow
    */
   const adminWithdrawEscrow = useCallback(
-    async (projectId: number, withdrawTokens: boolean, withdrawG: boolean) => {
+    async (projectId: number, withdrawTokens: boolean, withdrawG: boolean, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'adminWithdrawEscrow',
           args: [BigInt(projectId), withdrawTokens, withdrawG],
         });
@@ -1548,20 +1580,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Start presale (when on-chain status is PENDING and tokens are deposited)
    */
   const startPresale = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'startPresale',
           args: [BigInt(projectId)],
         });
@@ -1572,20 +1605,21 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
    * Creator deposits tokens to escrow for presale
    */
   const depositTokensToEscrow = useCallback(
-    async (projectId: number, amount: string) => {
+    async (projectId: number, amount: string, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'depositTokensToEscrow',
           args: [BigInt(projectId), parseEther(amount)],
         });
@@ -1596,7 +1630,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
@@ -1787,8 +1821,8 @@ export function useLaunchpadFactory() {
 /**
  * Hook for reading all escrows (admin use)
  */
-export function useLaunchpadEscrows(chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useLaunchpadEscrows(chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
@@ -1819,8 +1853,8 @@ export function useLaunchpadEscrows(chainId?: number) {
 /**
  * Hook for reading escrow info for a specific project
  */
-export function useEscrowInfo(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useEscrowInfo(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
@@ -1848,8 +1882,8 @@ export function useEscrowInfo(projectId: number | undefined, chainId?: number) {
 /**
  * Hook for reading creator withdrawable amount
  */
-export function useCreatorWithdrawable(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useCreatorWithdrawable(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
@@ -1874,8 +1908,8 @@ export function useCreatorWithdrawable(projectId: number | undefined, chainId?: 
 /**
  * Hook for reading required tokens for escrow deposit
  */
-export function useRequiredTokens(projectId: number | undefined, chainId?: number) {
-  const launchpad = getLaunchpadForChain(chainId);
+export function useRequiredTokens(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
+  const launchpad = resolveLaunchpad(factoryAddress, chainId);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,

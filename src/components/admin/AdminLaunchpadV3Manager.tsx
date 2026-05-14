@@ -300,7 +300,7 @@ function LegacyLaunchpadPanel({ legacyAddress }: { legacyAddress: `0x${string}` 
           </div>
           <div>
             <Label>Platform %</Label>
-            <p className="font-mono text-sm">{platformFeePct ?? '—'}</p>
+            <p className="font-mono text-sm">{platformFeePct != null ? String(platformFeePct) : '—'}</p>
           </div>
         </div>
 

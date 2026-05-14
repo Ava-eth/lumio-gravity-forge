@@ -4957,6 +4957,10 @@ export const MONAD_CONTRACTS = {
 
 // Gravity launchpad + quickswap (V3)
 export const GRAVITY_LAUNCHPAD_V3 = '0x32A4AD95C43b387709A9C7DdA5105a07d4Db1686' as const;
+// Legacy LaunchpadFactory on Gravity (deploy + presale, pre-V3)
+export const GRAVITY_LAUNCHPAD_LEGACY =
+  ((import.meta.env.VITE_GRAVITY_LAUNCHPAD_LEGACY_ADDRESS as string | undefined) ||
+    '0xB112052cD8dFD98BC11beA0BF42f1edf1dA08225') as `0x${string}`;
 export const GRAVITY_QUICKSWAP = '0x670915018bc6714B646009c33aB5c438d765024f' as const;
 
 // ============================================================
@@ -5076,6 +5080,8 @@ export function getChainIdFromFactoryAddress(factoryAddress: string | null | und
   const lower = factoryAddress.toLowerCase();
   if (lower === MONAD_CONTRACTS.LAUNCHPAD.toLowerCase()) return monadChain.id;
   if (lower === MONAD_CONTRACTS.QUICKSWAP.toLowerCase()) return monadChain.id;
+  if (lower === GRAVITY_LAUNCHPAD_V3.toLowerCase()) return gravityChain.id;
+  if (lower === GRAVITY_LAUNCHPAD_LEGACY.toLowerCase()) return gravityChain.id;
   return gravityChain.id;
 }
 
