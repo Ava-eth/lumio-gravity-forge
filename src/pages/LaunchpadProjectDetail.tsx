@@ -278,7 +278,7 @@ const LaunchpadProjectDetail = () => {
         // Check if this is an external token presale
         const isExternal = onChainProject?.isExternalToken || false;
         console.log('[Contribute] isExternalToken:', isExternal, 'projectId:', chainProjectId, 'amount:', contributionAmount);
-        await contribute(Number(chainProjectId), contributionAmount, isExternal);
+        await contribute(Number(chainProjectId), contributionAmount, isExternal, projectFactoryAddress);
       }
     } catch (err: any) {
       console.error("Contribution error:", err);
@@ -298,7 +298,7 @@ const LaunchpadProjectDetail = () => {
     }
     try {
       setActiveAction('startPresale');
-      await startPresale(Number(chainProjectId));
+      await startPresale(Number(chainProjectId), projectFactoryAddress);
       toast.success("Presale activated on-chain!");
     } catch (err: any) {
       console.error("Start presale error:", err);
@@ -327,7 +327,7 @@ const LaunchpadProjectDetail = () => {
 
     try {
       setActiveAction('claim');
-      await claimTokens(Number(chainProjectId));
+      await claimTokens(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Claim error:", err);
       toast.error(err?.message || "Failed to claim tokens");
@@ -341,7 +341,7 @@ const LaunchpadProjectDetail = () => {
 
     try {
       setActiveAction('refund');
-      await requestRefund(Number(chainProjectId));
+      await requestRefund(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
@@ -354,7 +354,7 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('withdraw');
-      await withdrawRaisedFunds(Number(chainProjectId));
+      await withdrawRaisedFunds(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Withdraw error:", err);
       toast.error(err?.message || "Failed to withdraw funds");
@@ -381,22 +381,25 @@ const LaunchpadProjectDetail = () => {
     if (Number(amount) <= 0) return;
 
     try {
+      // Resolve the correct factory address (project's own factory wins over chain default)
+      const spender = (projectFactoryAddress || projectLaunchpadConfig.address) as `0x${string}`;
+
       setApproveLoading(true);
       // Step 1: Approve factory to spend tokens
       const approveTx = await (writeContractAsync as any)({
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [projectLaunchpadConfig.address, parseEther(amount)]
+        args: [spender, parseEther(amount)]
       });
 
       toast.success("Approval submitted, waiting for confirmation...");
       await publicClient.waitForTransactionReceipt({ hash: approveTx });
       setApproveLoading(false);
 
-      // Step 2: Deposit tokens to escrow
+      // Step 2: Deposit tokens to escrow on the same factory
       setDepositLoading(true);
-      await depositTokensToEscrow(chainProjectId, amount);
+      await depositTokensToEscrow(chainProjectId, amount, projectFactoryAddress);
 
       toast.success("Tokens deposited to escrow!");
       refetchRequired();
@@ -434,7 +437,7 @@ const LaunchpadProjectDetail = () => {
         address: onChainProject.externalToken as `0x${string}`,
         abi: ERC20_ABI,
         functionName: 'approve',
-        args: [projectLaunchpadConfig.address, approveAmount]
+        args: [(projectFactoryAddress || projectLaunchpadConfig.address) as `0x${string}`, approveAmount]
       });
 
       toast.success("Approval transaction submitted...");
