@@ -381,22 +381,25 @@ const LaunchpadProjectDetail = () => {
     if (Number(amount) <= 0) return;
 
     try {
+      // Resolve the correct factory address (project's own factory wins over chain default)
+      const spender = (projectFactoryAddress || projectLaunchpadConfig.address) as `0x${string}`;
+
       setApproveLoading(true);
       // Step 1: Approve factory to spend tokens
       const approveTx = await (writeContractAsync as any)({
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
-        args: [projectLaunchpadConfig.address, parseEther(amount)]
+        args: [spender, parseEther(amount)]
       });
 
       toast.success("Approval submitted, waiting for confirmation...");
       await publicClient.waitForTransactionReceipt({ hash: approveTx });
       setApproveLoading(false);
 
-      // Step 2: Deposit tokens to escrow
+      // Step 2: Deposit tokens to escrow on the same factory
       setDepositLoading(true);
-      await depositTokensToEscrow(chainProjectId, amount);
+      await depositTokensToEscrow(chainProjectId, amount, projectFactoryAddress);
 
       toast.success("Tokens deposited to escrow!");
       refetchRequired();
