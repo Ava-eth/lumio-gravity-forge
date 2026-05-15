@@ -341,7 +341,7 @@ const LaunchpadProjectDetail = () => {
 
     try {
       setActiveAction('refund');
-      await requestRefund(Number(chainProjectId));
+      await requestRefund(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Refund error:", err);
       toast.error(err?.message || "Failed to process refund");
