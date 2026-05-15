@@ -13,9 +13,10 @@ import { gravityChain, monadChain } from '@/config/chains';
 import {
   NFT_COLLECTION_FACTORY_V2_CONFIG,
   NFT_COLLECTION_FACTORY_V3_CONFIG,
+  GRAVITY_LAUNCHPAD_LEGACY,
   MONAD_CONTRACTS,
 } from '@/config/contracts';
-import { LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS, useLaunchpadFactory } from '@/hooks/useLaunchpadFactory';
+import { LAUNCHPAD_FACTORY_ABI, LAUNCHPAD_FACTORY_ADDRESS } from '@/hooks/useLaunchpadFactory';
 
 // ============================================================
 // Contract configurations for fee management
@@ -454,8 +455,6 @@ function LaunchpadFeeCard({ config }: { config: ContractFeeConfig }) {
 // ============================================================
 
 export function AdminContractFeesManager() {
-  const { legacyAddress } = useLaunchpadFactory();
-
   const LAUNCHPAD_CONTRACTS: ContractFeeConfig[] = [
     {
       label: 'Launchpad (Gravity V3)',
@@ -467,19 +466,15 @@ export function AdminContractFeesManager() {
       type: 'launchpad',
     },
     // optional legacy Gravity launchpad (factory + createPresale)
-    ...(legacyAddress
-      ? ([
-          {
-            label: 'Launchpad Legacy (Gravity)',
-            address: legacyAddress as `0x${string}`,
-            abi: LAUNCHPAD_FACTORY_ABI,
-            chainId: gravityChain.id,
-            chainName: 'Gravity',
-            currency: 'G',
-            type: 'launchpad' as const,
-          },
-        ] as ContractFeeConfig[])
-      : []),
+    {
+      label: 'Launchpad Legacy (Gravity)',
+      address: GRAVITY_LAUNCHPAD_LEGACY,
+      abi: LAUNCHPAD_FACTORY_ABI,
+      chainId: gravityChain.id,
+      chainName: 'Gravity',
+      currency: 'G',
+      type: 'launchpad',
+    },
     {
       label: 'Launchpad (Monad)',
       address: MONAD_CONTRACTS.LAUNCHPAD as `0x${string}`,

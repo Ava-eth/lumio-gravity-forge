@@ -11,7 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useAccount, useWriteContract, usePublicClient } from "wagmi";
+import { useAccount, useWriteContract, usePublicClient, useSwitchChain } from "wagmi";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
 import { cn } from "@/lib/utils";
 import { InfoTip } from "@/components/ui/info-tip";
@@ -111,6 +111,7 @@ const LaunchpadProjectDetail = () => {
 
   const publicClient = usePublicClient();
   const { writeContractAsync } = useWriteContract();
+  const { switchChain } = useSwitchChain();
   const usdtContribute = useUsdtContribute();
 
   // Track which action is in progress
@@ -380,16 +381,33 @@ const LaunchpadProjectDetail = () => {
     const amount = requiredTokens; // deposit full required amount
     if (Number(amount) <= 0) return;
 
+    // Check if user is on the correct chain
+    if (address && projectChainId && projectChainId !== publicClient.chain?.id) {
+      if (switchChain) {
+        try {
+          await switchChain({ chainId: projectChainId });
+          toast.info(`Switched to ${projectCurrency} chain`);
+        } catch (err) {
+          toast.error("Failed to switch chain. Please switch manually in your wallet.");
+          return;
+        }
+      } else {
+        toast.error(`Please switch to ${projectCurrency} chain (Chain ID: ${projectChainId})`);
+        return;
+      }
+    }
+
     try {
       // Resolve the correct factory address (project's own factory wins over chain default)
       const spender = (projectFactoryAddress || projectLaunchpadConfig.address) as `0x${string}`;
 
       setApproveLoading(true);
-      // Step 1: Approve factory to spend tokens
+      // Step 1: Approve factory to spend tokens on the project's chain
       const approveTx = await (writeContractAsync as any)({
         address: project.token_address as `0x${string}`,
         abi: ERC20_APPROVE_ABI,
         functionName: 'approve',
+        chainId: projectChainId, // Approve on the project's chain
         args: [spender, parseEther(amount)]
       });
 
@@ -397,7 +415,7 @@ const LaunchpadProjectDetail = () => {
       await publicClient.waitForTransactionReceipt({ hash: approveTx });
       setApproveLoading(false);
 
-      // Step 2: Deposit tokens to escrow on the same factory
+      // Step 2: Deposit tokens to escrow on the same factory's chain
       setDepositLoading(true);
       await depositTokensToEscrow(chainProjectId, amount, projectFactoryAddress);
 

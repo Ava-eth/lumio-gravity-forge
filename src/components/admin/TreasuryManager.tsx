@@ -21,6 +21,7 @@ import {
   OPEN_MARKET_CONFIG,
   OPEN_MARKET_V1_CONFIG,
   MONAD_CONTRACTS,
+  GRAVITY_LAUNCHPAD_LEGACY,
 } from '@/config/contracts';
 import { gravityChain, monadChain } from '@/config/chains';
 
@@ -216,8 +217,7 @@ export default function TreasuryManager() {
   const { data: openMarketV2Owner } = useReadContract({ address: OPEN_MARKET_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
   const { data: openMarketV1Owner } = useReadContract({ address: OPEN_MARKET_V1_CONFIG.address as `0x${string}`, abi: OPEN_MARKET_V1_CONFIG.abi, functionName: 'owner', chainId: gravityChain.id });
   const { data: launchpadFactoryOwner } = useReadContract({ address: LAUNCHPAD_FACTORY_ADDRESS, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id });
-  const { legacyAddress } = useLaunchpadFactory();
-  const { data: legacyLaunchpadOwner } = useReadContract({ address: legacyAddress as `0x${string}` | undefined, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id, query: { enabled: Boolean(legacyAddress) } });
+  const { data: legacyLaunchpadOwner } = useReadContract({ address: GRAVITY_LAUNCHPAD_LEGACY as `0x${string}`, abi: LAUNCHPAD_FACTORY_ABI, functionName: 'owner', chainId: gravityChain.id, query: { enabled: true } });
 
   // ── Monad Contracts ──
   const { data: monadFactoryOwner } = useReadContract({ address: MONAD_CONTRACTS.NFT_COLLECTION_FACTORY_V3 as `0x${string}`, abi: NFT_COLLECTION_FACTORY_V3_CONFIG.abi, functionName: 'owner', chainId: monadChain.id });
@@ -252,13 +252,7 @@ export default function TreasuryManager() {
           <TreasuryCard title="Open Market V1" description="2.5% sales fees from legacy listings" icon={<Globe className="w-6 h-6" />} contractAddress={OPEN_MARKET_V1_CONFIG.address} contractName="Open Market V1" withdrawFunctionName="withdraw" abi={OPEN_MARKET_V1_CONFIG.abi} isOwner={!!isOwnerOf(openMarketV1Owner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
           <TreasuryCard title="Launchpad Factory (Active)" description="Deployment fees, launch fees, 10% platform cut" icon={<Rocket className="w-6 h-6" />} contractAddress={LAUNCHPAD_FACTORY_ADDRESS} contractName="Launchpad Factory" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(launchpadFactoryOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
           {/* Optional legacy launchpad treasury (Gravity) */}
-          {(() => {
-            const { legacyAddress } = useLaunchpadFactory();
-            if (!legacyAddress) return null;
-            return (
-              <TreasuryCard title="Launchpad Factory (Legacy)" description="Legacy factory (deploy + presale)" icon={<Rocket className="w-6 h-6" />} contractAddress={legacyAddress} contractName="Launchpad Factory (Legacy)" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(legacyLaunchpadOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
-            );
-          })()}
+          <TreasuryCard title="Launchpad Factory (Legacy)" description="Legacy factory (deploy + presale)" icon={<Rocket className="w-6 h-6" />} contractAddress={GRAVITY_LAUNCHPAD_LEGACY} contractName="Launchpad Factory (Legacy)" withdrawFunctionName="withdrawTreasury" abi={LAUNCHPAD_FACTORY_ABI} isOwner={!!isOwnerOf(legacyLaunchpadOwner)} chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
         </div>
       </div>
 

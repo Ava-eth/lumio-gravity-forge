@@ -9,13 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Loader2, PauseCircle, PlayCircle, CheckCircle2, XCircle, Wallet } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useLaunchpadFactory } from '@/hooks/useLaunchpadFactory';
 import { gravityChain, monadChain } from '@/config/chains';
-import { getLaunchpadConfigForChain } from '@/config/contracts';
+import { getLaunchpadConfigForChain, GRAVITY_LAUNCHPAD_LEGACY } from '@/config/contracts';
 import { LAUNCHPAD_FACTORY_ABI } from '@/hooks/useLaunchpadFactory';
 
 function ChainPanel({ chainId, currency }: { chainId: number; currency: string }) {
-  const { legacyAddress } = useLaunchpadFactory();
   const { address: account } = useAccount();
   const { toast } = useToast();
   const activeChainId = useChainId();
@@ -122,8 +120,8 @@ function ChainPanel({ chainId, currency }: { chainId: number; currency: string }
       </Card>
 
       {/* Legacy Launchpad (Gravity) — only show when gravity and legacy configured */}
-      {chainId === gravityChain.id && legacyAddress && (
-        <LegacyLaunchpadPanel legacyAddress={legacyAddress} />
+      {chainId === gravityChain.id && (
+        <LegacyLaunchpadPanel legacyAddress={GRAVITY_LAUNCHPAD_LEGACY} />
       )}
 
       <div className="grid md:grid-cols-2 gap-4">
