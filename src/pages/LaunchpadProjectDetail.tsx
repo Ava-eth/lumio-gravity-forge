@@ -354,7 +354,7 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('withdraw');
-      await withdrawRaisedFunds(Number(chainProjectId));
+      await withdrawRaisedFunds(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Withdraw error:", err);
       toast.error(err?.message || "Failed to withdraw funds");
