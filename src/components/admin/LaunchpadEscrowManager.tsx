@@ -16,6 +16,11 @@ import { Label } from '@/components/ui/label';
 import { Loader2, Wallet, Coins, RefreshCw, ExternalLink, AlertTriangle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { gravityChain, monadChain } from '@/config/chains';
+import {
+  GRAVITY_LAUNCHPAD_V3,
+  GRAVITY_LAUNCHPAD_LEGACY,
+  MONAD_CONTRACTS,
+} from '@/config/contracts';
 
 interface EscrowData {
   projectId: number;
@@ -25,17 +30,19 @@ interface EscrowData {
 }
 
 function EscrowTable({
+  factoryAddress,
   chainId,
-  chainName,
+  label,
   currency,
   explorerBase,
 }: {
+  factoryAddress: string;
   chainId: number;
-  chainName: string;
+  label: string;
   currency: string;
   explorerBase: string;
 }) {
-  const { escrows, isLoading, refetch } = useLaunchpadEscrows(chainId);
+  const { escrows, isLoading, refetch } = useLaunchpadEscrows(chainId, factoryAddress);
   const { adminWithdrawEscrow, hash, isPending, isConfirming } = useLaunchpadFactory();
 
   const [selectedProject, setSelectedProject] = useState<number | null>(null);
@@ -43,7 +50,7 @@ function EscrowTable({
   const [withdrawG, setWithdrawG] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
 
-  const { isSuccess: txSuccess } = useWaitForTransactionReceipt({ hash });
+  useWaitForTransactionReceipt({ hash });
 
   const handleWithdrawClick = (projectId: number) => {
     setSelectedProject(projectId);
@@ -54,20 +61,19 @@ function EscrowTable({
 
   const handleConfirmWithdraw = async () => {
     if (selectedProject === null) return;
-    const result = await adminWithdrawEscrow(selectedProject, withdrawTokens, withdrawG);
+    const result = await adminWithdrawEscrow(selectedProject, withdrawTokens, withdrawG, factoryAddress);
     if (result) {
       setTimeout(() => { refetch(); setDialogOpen(false); }, 3000);
     }
   };
 
-  const selectedEscrow = escrows.find(e => e.projectId === selectedProject);
+  const selectedEscrow = escrows.find((e) => e.projectId === selectedProject);
   const hasNonZeroBalance = (escrow: EscrowData) => parseFloat(escrow.tokenBalance) > 0 || parseFloat(escrow.gBalance) > 0;
   const totalTokens = escrows.reduce((sum, e) => sum + parseFloat(e.tokenBalance), 0);
   const totalNative = escrows.reduce((sum, e) => sum + parseFloat(e.gBalance), 0);
 
   return (
     <div className="space-y-6">
-      {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card>
           <CardContent className="pt-6">
@@ -104,15 +110,24 @@ function EscrowTable({
         </Card>
       </div>
 
-      {/* Escrow Table */}
       <Card>
         <CardHeader className="flex flex-row items-center justify-between">
           <div>
-            <CardTitle>Project Escrows ({chainName})</CardTitle>
-            <CardDescription>Manage escrow wallets for {chainName} launchpad projects</CardDescription>
+            <CardTitle>Project Escrows ({label})</CardTitle>
+            <CardDescription>
+              Factory:{' '}
+              <a
+                href={`${explorerBase}/address/${factoryAddress}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-mono underline hover:text-foreground"
+              >
+                {factoryAddress.slice(0, 8)}…{factoryAddress.slice(-6)}
+              </a>
+            </CardDescription>
           </div>
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isLoading}>
-            <RefreshCw className={cn("h-4 w-4 mr-2", isLoading && "animate-spin")} />
+            <RefreshCw className={cn('h-4 w-4 mr-2', isLoading && 'animate-spin')} />
             Refresh
           </Button>
         </CardHeader>
@@ -124,7 +139,7 @@ function EscrowTable({
           ) : escrows.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               <Wallet className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>No escrow contracts found on {chainName}</p>
+              <p>No escrow contracts found on {label}</p>
               <p className="text-sm">Escrows are created when launchpad projects are deployed</p>
             </div>
           ) : (
@@ -155,7 +170,7 @@ function EscrowTable({
                     <TableCell className="text-right font-mono">{parseFloat(escrow.tokenBalance).toLocaleString()}</TableCell>
                     <TableCell className="text-right font-mono">{parseFloat(escrow.gBalance).toFixed(4)} {currency}</TableCell>
                     <TableCell className="text-right">
-                      <Button size="sm" variant={hasNonZeroBalance(escrow) ? "default" : "outline"} disabled={!hasNonZeroBalance(escrow) || isPending || isConfirming} onClick={() => handleWithdrawClick(escrow.projectId)}>
+                      <Button size="sm" variant={hasNonZeroBalance(escrow) ? 'default' : 'outline'} disabled={!hasNonZeroBalance(escrow) || isPending || isConfirming} onClick={() => handleWithdrawClick(escrow.projectId)}>
                         {isPending || isConfirming ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Withdraw'}
                       </Button>
                     </TableCell>
@@ -167,16 +182,15 @@ function EscrowTable({
         </CardContent>
       </Card>
 
-      {/* Withdraw Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <AlertTriangle className="h-5 w-5 text-yellow-500" />
-              Admin Escrow Withdrawal ({chainName})
+              Admin Escrow Withdrawal ({label})
             </DialogTitle>
             <DialogDescription>
-              You are about to withdraw funds from project #{selectedProject}'s escrow on {chainName}.
+              You are about to withdraw funds from project #{selectedProject}'s escrow on {label}.
               This action should only be used for emergency fund recovery.
             </DialogDescription>
           </DialogHeader>
@@ -195,16 +209,16 @@ function EscrowTable({
               <div className="space-y-3 pt-4 border-t">
                 <Label>What to withdraw:</Label>
                 <div className="flex items-center space-x-2">
-                  <Checkbox id={`withdrawTokens-${chainId}`} checked={withdrawTokens} onCheckedChange={(checked) => setWithdrawTokens(checked === true)} />
-                  <Label htmlFor={`withdrawTokens-${chainId}`} className="font-normal">Tokens ({parseFloat(selectedEscrow.tokenBalance).toLocaleString()})</Label>
+                  <Checkbox id={`withdrawTokens-${factoryAddress}`} checked={withdrawTokens} onCheckedChange={(checked) => setWithdrawTokens(checked === true)} />
+                  <Label htmlFor={`withdrawTokens-${factoryAddress}`} className="font-normal">Tokens ({parseFloat(selectedEscrow.tokenBalance).toLocaleString()})</Label>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <Checkbox id={`withdrawG-${chainId}`} checked={withdrawG} onCheckedChange={(checked) => setWithdrawG(checked === true)} />
-                  <Label htmlFor={`withdrawG-${chainId}`} className="font-normal">{currency} ({parseFloat(selectedEscrow.gBalance).toFixed(4)})</Label>
+                  <Checkbox id={`withdrawG-${factoryAddress}`} checked={withdrawG} onCheckedChange={(checked) => setWithdrawG(checked === true)} />
+                  <Label htmlFor={`withdrawG-${factoryAddress}`} className="font-normal">{currency} ({parseFloat(selectedEscrow.gBalance).toFixed(4)})</Label>
                 </div>
               </div>
               <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-md text-sm text-yellow-600 dark:text-yellow-400">
-                Funds will be sent to your connected wallet (platform owner).
+                Funds will be sent to the platform treasury wallet.
               </div>
             </div>
           )}
@@ -222,16 +236,38 @@ function EscrowTable({
 
 export function LaunchpadEscrowManager() {
   return (
-    <Tabs defaultValue="gravity" className="space-y-4">
+    <Tabs defaultValue="gravity-v3" className="space-y-4">
       <TabsList>
-        <TabsTrigger value="gravity">Gravity</TabsTrigger>
+        <TabsTrigger value="gravity-v3">Gravity V3</TabsTrigger>
+        <TabsTrigger value="gravity-legacy">Gravity Legacy</TabsTrigger>
         <TabsTrigger value="monad">Monad</TabsTrigger>
       </TabsList>
-      <TabsContent value="gravity">
-        <EscrowTable chainId={gravityChain.id} chainName="Gravity" currency="G" explorerBase="https://explorer.gravity.xyz" />
+      <TabsContent value="gravity-v3">
+        <EscrowTable
+          factoryAddress={GRAVITY_LAUNCHPAD_V3}
+          chainId={gravityChain.id}
+          label="Gravity V3"
+          currency="G"
+          explorerBase="https://explorer.gravity.xyz"
+        />
+      </TabsContent>
+      <TabsContent value="gravity-legacy">
+        <EscrowTable
+          factoryAddress={GRAVITY_LAUNCHPAD_LEGACY}
+          chainId={gravityChain.id}
+          label="Gravity Legacy"
+          currency="G"
+          explorerBase="https://explorer.gravity.xyz"
+        />
       </TabsContent>
       <TabsContent value="monad">
-        <EscrowTable chainId={monadChain.id} chainName="Monad" currency="MON" explorerBase="https://explorer.monad.xyz" />
+        <EscrowTable
+          factoryAddress={MONAD_CONTRACTS.LAUNCHPAD}
+          chainId={monadChain.id}
+          label="Monad"
+          currency="MON"
+          explorerBase="https://explorer.monad.xyz"
+        />
       </TabsContent>
     </Tabs>
   );
