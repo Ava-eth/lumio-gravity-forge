@@ -17,21 +17,27 @@ import { format } from "date-fns";
 
 interface LaunchpadChartProps {
   projectId: string;
+  chainProjectId?: number;
   hardCap: number;
   softCap: number;
   currentRaised: number;
 }
 
-export function LaunchpadChart({ projectId, hardCap, softCap, currentRaised }: LaunchpadChartProps) {
+export function LaunchpadChart({ projectId, chainProjectId, hardCap, softCap, currentRaised }: LaunchpadChartProps) {
   const { data: contributions } = useQuery({
-    queryKey: ['launchpad-contributions-chart', projectId],
+    queryKey: ['launchpad-contributions-chart', projectId, chainProjectId ?? null],
     queryFn: async () => {
-      const { data } = await supabase
+      const baseQuery = supabase
         .from('launchpad_contributions')
         .select('amount, created_at')
-        .eq('project_id', projectId)
         .order('created_at', { ascending: true });
-      return data || [];
+
+      let response = await baseQuery.eq('project_id', projectId);
+      if ((!response.data || response.data.length === 0) && chainProjectId != null) {
+        response = await baseQuery.eq('chain_project_id', chainProjectId as any);
+      }
+
+      return response.data || [];
     },
     enabled: !!projectId,
   });

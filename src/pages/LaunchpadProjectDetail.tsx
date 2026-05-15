@@ -62,8 +62,8 @@ import gravityLogo from "@/assets/gravity-logo.png";
 import usdtLogo from "@/assets/usdt-logo.png";
 import CrossChainContribute from "@/components/launchpad/CrossChainContribute";
 import ContributorsTable from "@/components/launchpad/ContributorsTable";
-import { getChainIdFromFactoryAddress, getLaunchpadConfigForChain } from "@/config/contracts";
-import { monadChain, getExplorerUrl } from "@/config/chains";
+import { getChainIdFromFactoryAddress, getLaunchpadConfigForChain, GRAVITY_LAUNCHPAD_LEGACY } from "@/config/contracts";
+import { gravityChain, monadChain, getExplorerUrl } from "@/config/chains";
 
 const LaunchpadProjectDetail = () => {
   const { id } = useParams<{id: string;}>();
@@ -90,6 +90,8 @@ const LaunchpadProjectDetail = () => {
   // Detect which chain this project belongs to from its factory_address
   const projectChainId = useMemo(() => getChainIdFromFactoryAddress(project?.factory_address), [project?.factory_address]);
   const isMonadProject = projectChainId === monadChain.id;
+  const isLegacyGravityProject = !project?.factory_address && projectChainId === gravityChain.id;
+  const projectFactoryAddress = project?.factory_address ?? (isLegacyGravityProject ? GRAVITY_LAUNCHPAD_LEGACY : null);
   const projectCurrency = isMonadProject ? 'MON' : 'G';
   const projectLaunchpadConfig = useMemo(() => getLaunchpadConfigForChain(projectChainId), [projectChainId]);
   const projectExplorerBase = isMonadProject ? 'https://explorer.monad.xyz' : 'https://explorer.gravity.xyz';
@@ -126,7 +128,6 @@ const LaunchpadProjectDetail = () => {
   // Get on-chain presale info and user contribution — pass project's chain ID + factory
   const chainProjectId = project?.chain_project_id;
   const hasChainId = chainProjectId !== undefined && chainProjectId !== null;
-  const projectFactoryAddress = project?.factory_address ?? null;
   const { project: onChainProject } = useLaunchpadProjectOnChain(hasChainId ? Number(chainProjectId) : undefined, projectChainId, projectFactoryAddress);
   const { contribution: onChainContributionStr, refunded: onChainRefunded, refetch: refetchContribution } = useUserContribution(
     hasChainId ? Number(chainProjectId) : undefined,
@@ -1044,6 +1045,7 @@ const LaunchpadProjectDetail = () => {
               <TabsContent value="chart" className="mt-6">
                 <LaunchpadChart
                   projectId={id || ''}
+                    chainProjectId={project?.chain_project_id ?? undefined}
                   hardCap={project?.hard_cap || 0}
                   softCap={project?.soft_cap || 0}
                   currentRaised={effectiveRaised} />
@@ -1053,6 +1055,7 @@ const LaunchpadProjectDetail = () => {
               <TabsContent value="contributors" className="mt-6">
                 <ContributorsTable
                   projectId={id || ''}
+                  chainProjectId={project?.chain_project_id ?? undefined}
                   tokenPrice={project?.token_price || 0}
                   tokenSymbol={project?.token_symbol || 'TOKEN'}
                 />

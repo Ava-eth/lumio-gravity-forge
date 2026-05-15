@@ -42,6 +42,7 @@ interface LaunchpadProject {
   mode: string;
   is_verified: boolean;
   is_featured: boolean;
+  is_hidden?: boolean | null;
   raised_amount: number;
   hard_cap: number;
   participants_count: number;
@@ -161,25 +162,25 @@ export function LaunchpadVerificationManager() {
   // Hide/unhide project using status field
   const toggleHideProject = async (project: LaunchpadProject, reason?: string) => {
     try {
-      const isCurrentlyHidden = project.status === 'hidden';
+      const isCurrentlyHidden = !!project.is_hidden;
       
       if (isCurrentlyHidden) {
-        // Unhide: restore to 'pending' (normalizeProjectStatus will handle live/upcoming)
+        // Unhide: clear the explicit hidden flag
         const { error } = await supabase
           .from('launchpad_projects')
           .update({ 
-            status: 'pending',
+            is_hidden: false,
             updated_at: new Date().toISOString(),
           })
           .eq('id', project.id);
 
         if (error) throw error;
       } else {
-        // Hide: set status to 'hidden'
+        // Hide: keep the real launch status intact, but exclude from public views
         const { error } = await supabase
           .from('launchpad_projects')
           .update({ 
-            status: 'hidden',
+            is_hidden: true,
             updated_at: new Date().toISOString(),
           })
           .eq('id', project.id);
@@ -345,7 +346,7 @@ export function LaunchpadVerificationManager() {
           <div className="p-4 rounded-lg bg-muted/50">
             <p className="text-sm text-muted-foreground">Hidden</p>
             <p className="text-2xl font-bold text-red-500">
-              {projects.filter(p => p.status === 'hidden').length}
+              {projects.filter(p => p.is_hidden).length}
             </p>
           </div>
         </div>
@@ -446,7 +447,7 @@ export function LaunchpadVerificationManager() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {project.status === 'hidden' ? (
+                      {project.is_hidden ? (
                         <Badge className="bg-red-500/20 text-red-400">
                           <EyeOff className="h-3 w-3 mr-1" />
                           Hidden
@@ -486,9 +487,9 @@ export function LaunchpadVerificationManager() {
                         </Button>
                         <Button
                           size="sm"
-                          variant={project.status === 'hidden' ? "default" : "destructive"}
+                          variant={project.is_hidden ? "default" : "destructive"}
                           onClick={() => {
-                            if (project.status === 'hidden') {
+                            if (project.is_hidden) {
                               toggleHideProject(project);
                             } else {
                               setHideDialogProject(project);
@@ -496,7 +497,7 @@ export function LaunchpadVerificationManager() {
                             }
                           }}
                         >
-                          {project.status === 'hidden' ? (
+                          {project.is_hidden ? (
                             <>
                               <Eye className="h-4 w-4 mr-1" />
                               Unhide

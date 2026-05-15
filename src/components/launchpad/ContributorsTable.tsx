@@ -18,6 +18,7 @@ import { useAdminPrivileges } from "@/hooks/useAdminPrivileges";
 
 interface ContributorsTableProps {
   projectId: string;
+  chainProjectId?: number;
   tokenPrice: number;
   tokenSymbol: string;
 }
@@ -32,20 +33,27 @@ interface ContributionRow {
   refunded: boolean | null;
 }
 
-const ContributorsTable = ({ projectId, tokenPrice, tokenSymbol }: ContributorsTableProps) => {
+const ContributorsTable = ({ projectId, chainProjectId, tokenPrice, tokenSymbol }: ContributorsTableProps) => {
   const { isAdmin } = useAdminPrivileges();
   const [page, setPage] = useState(0);
   const pageSize = 20;
 
   const { data, isLoading } = useQuery({
-    queryKey: ["contributors", projectId, page],
+    queryKey: ["contributors", projectId, chainProjectId ?? null, page],
     queryFn: async () => {
-      const { data, error, count } = await supabase
+      const baseQuery = supabase
         .from("launchpad_contributions")
         .select("*", { count: "exact" })
-        .eq("project_id", projectId)
         .order("created_at", { ascending: false })
         .range(page * pageSize, (page + 1) * pageSize - 1);
+
+      let response = await baseQuery.eq("project_id", projectId);
+
+      if ((!response.data || response.data.length === 0) && chainProjectId != null) {
+        response = await baseQuery.eq("chain_project_id", chainProjectId as any);
+      }
+
+      const { data, error, count } = response;
 
       if (error) throw error;
       return {
@@ -77,11 +85,16 @@ const ContributorsTable = ({ projectId, tokenPrice, tokenSymbol }: ContributorsT
 
   const downloadCSV = async () => {
     // Fetch all contributions for CSV
-    const { data: allData, error } = await supabase
+    const baseQuery = supabase
       .from("launchpad_contributions")
-      .select("*")
-      .eq("project_id", projectId)
       .order("created_at", { ascending: false });
+
+    let response = await baseQuery.select("*").eq("project_id", projectId);
+    if ((!response.data || response.data.length === 0) && chainProjectId != null) {
+      response = await baseQuery.select("*").eq("chain_project_id", chainProjectId as any);
+    }
+
+    const { data: allData, error } = response;
 
     if (error || !allData) return;
 

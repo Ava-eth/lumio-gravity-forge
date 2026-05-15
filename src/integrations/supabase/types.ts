@@ -1438,6 +1438,7 @@ export type Database = {
           soft_cap: number
           start_time: string | null
           status: string
+          is_hidden: boolean | null
           telegram_url: string | null
           tge_unlock_percent: number | null
           token_address: string | null
@@ -1484,6 +1485,7 @@ export type Database = {
           soft_cap?: number
           start_time?: string | null
           status?: string
+          is_hidden?: boolean | null
           telegram_url?: string | null
           tge_unlock_percent?: number | null
           token_address?: string | null
@@ -1530,6 +1532,7 @@ export type Database = {
           soft_cap?: number
           start_time?: string | null
           status?: string
+          is_hidden?: boolean | null
           telegram_url?: string | null
           tge_unlock_percent?: number | null
           token_address?: string | null

@@ -69,6 +69,7 @@ export interface LaunchpadProject {
   reputation_score: number;
   is_verified: boolean;
   is_featured: boolean;
+  is_hidden?: boolean | null;
   factory_address: string | null;
   created_at: string;
   updated_at: string;
@@ -154,7 +155,7 @@ export function useLaunchpadProjects(options: UseLaunchpadProjectsOptions = {}) 
 
       // Filter out hidden projects and add computed fields
       return (data || [])
-        .filter(project => project.status !== 'hidden')
+        .filter(project => !project.is_hidden)
         .map(project => ({
           ...project,
           status: normalizeProjectStatus(project),
@@ -232,7 +233,7 @@ export function useLaunchpadSpotlight() {
         return null;
       }
 
-      if (!data || data.status === 'hidden') return null;
+      if (!data || data.is_hidden) return null;
 
       return {
         ...data,
@@ -290,14 +291,14 @@ export function useLaunchpadStats() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("launchpad_projects")
-        .select("status, raised_amount, participants_count, start_time");
+        .select("status, raised_amount, participants_count, start_time, is_hidden");
 
       if (error) {
         console.error("Error fetching stats:", error);
         throw error;
       }
 
-      const projects = (data || []).filter(p => p.status !== 'hidden');
+      const projects = (data || []).filter(p => !(p as any).is_hidden);
       
       // Normalize statuses for counting
       const normalized = projects.map(p => normalizeProjectStatus(p));
