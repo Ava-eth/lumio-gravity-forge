@@ -298,7 +298,7 @@ const LaunchpadProjectDetail = () => {
     }
     try {
       setActiveAction('startPresale');
-      await startPresale(Number(chainProjectId));
+      await startPresale(Number(chainProjectId), projectFactoryAddress);
       toast.success("Presale activated on-chain!");
     } catch (err: any) {
       console.error("Start presale error:", err);
