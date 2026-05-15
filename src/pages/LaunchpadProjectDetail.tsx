@@ -327,7 +327,7 @@ const LaunchpadProjectDetail = () => {
 
     try {
       setActiveAction('claim');
-      await claimTokens(Number(chainProjectId));
+      await claimTokens(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Claim error:", err);
       toast.error(err?.message || "Failed to claim tokens");
