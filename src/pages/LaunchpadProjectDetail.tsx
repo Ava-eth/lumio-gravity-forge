@@ -437,7 +437,7 @@ const LaunchpadProjectDetail = () => {
         address: onChainProject.externalToken as `0x${string}`,
         abi: ERC20_ABI,
         functionName: 'approve',
-        args: [projectLaunchpadConfig.address, approveAmount]
+        args: [(projectFactoryAddress || projectLaunchpadConfig.address) as `0x${string}`, approveAmount]
       });
 
       toast.success("Approval transaction submitted...");
