@@ -278,7 +278,7 @@ const LaunchpadProjectDetail = () => {
         // Check if this is an external token presale
         const isExternal = onChainProject?.isExternalToken || false;
         console.log('[Contribute] isExternalToken:', isExternal, 'projectId:', chainProjectId, 'amount:', contributionAmount);
-        await contribute(Number(chainProjectId), contributionAmount, isExternal);
+        await contribute(Number(chainProjectId), contributionAmount, isExternal, projectFactoryAddress);
       }
     } catch (err: any) {
       console.error("Contribution error:", err);
