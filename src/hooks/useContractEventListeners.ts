@@ -16,9 +16,11 @@ import {
   getFactoryConfigForChain,
   getFactoryV3ConfigForChain,
   getLaunchpadConfigForChain,
+  GRAVITY_LAUNCHPAD_LEGACY,
+  GRAVITY_LAUNCHPAD_V3,
   MONAD_CONTRACTS,
 } from '@/config/contracts';
-import { LAUNCHPAD_FACTORY_ABI } from './useLaunchpadFactory';
+import { LAUNCHPAD_FACTORY_ABI, getLaunchpadProjectReadAbi } from './useLaunchpadFactory';
 import { monadChain, gravityChain } from '@/config/chains';
 import { toast } from 'sonner';
 
@@ -700,10 +702,16 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
   const queryClient = useQueryClient();
   const currentChainId = chain?.id;
   const launchpadAddress = getLaunchpadConfigForChain(currentChainId).address;
+  const launchpadAddresses = currentChainId === monadChain.id
+    ? [MONAD_CONTRACTS.LAUNCHPAD]
+    : [GRAVITY_LAUNCHPAD_V3, GRAVITY_LAUNCHPAD_LEGACY];
 
   useEffect(() => {
     if (!publicClient || !enabled) return;
-    if (!launchpadAddress || launchpadAddress === '0x0000000000000000000000000000000000000000') return;
+    const validLaunchpadAddresses = launchpadAddresses.filter(
+      (address) => address && address !== '0x0000000000000000000000000000000000000000'
+    ) as `0x${string}`[];
+    if (validLaunchpadAddresses.length === 0) return;
 
     // Listen to ProjectCreated events
     const unwatchProjectCreated = publicClient.watchContractEvent({
