@@ -1425,6 +1425,7 @@ export type Database = {
           hard_cap: number
           id: string
           is_featured: boolean | null
+          is_hidden: boolean | null
           is_verified: boolean | null
           liquidity_percent: number | null
           listing_price: number | null
@@ -1438,7 +1439,6 @@ export type Database = {
           soft_cap: number
           start_time: string | null
           status: string
-          is_hidden: boolean | null
           telegram_url: string | null
           tge_unlock_percent: number | null
           token_address: string | null
@@ -1472,6 +1472,7 @@ export type Database = {
           hard_cap?: number
           id?: string
           is_featured?: boolean | null
+          is_hidden?: boolean | null
           is_verified?: boolean | null
           liquidity_percent?: number | null
           listing_price?: number | null
@@ -1485,7 +1486,6 @@ export type Database = {
           soft_cap?: number
           start_time?: string | null
           status?: string
-          is_hidden?: boolean | null
           telegram_url?: string | null
           tge_unlock_percent?: number | null
           token_address?: string | null
@@ -1519,6 +1519,7 @@ export type Database = {
           hard_cap?: number
           id?: string
           is_featured?: boolean | null
+          is_hidden?: boolean | null
           is_verified?: boolean | null
           liquidity_percent?: number | null
           listing_price?: number | null
@@ -1532,7 +1533,6 @@ export type Database = {
           soft_cap?: number
           start_time?: string | null
           status?: string
-          is_hidden?: boolean | null
           telegram_url?: string | null
           tge_unlock_percent?: number | null
           token_address?: string | null
