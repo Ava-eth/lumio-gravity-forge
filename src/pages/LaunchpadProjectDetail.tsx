@@ -315,7 +315,7 @@ const LaunchpadProjectDetail = () => {
     if (!hasChainId) return;
     try {
       setActiveAction('finalize');
-      await finalizePresale(Number(chainProjectId));
+      await finalizePresale(Number(chainProjectId), projectFactoryAddress);
     } catch (err: any) {
       console.error("Finalize error:", err);
       toast.error(err?.message || "Failed to finalize presale");

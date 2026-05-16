@@ -59,6 +59,10 @@ export function resolveLaunchpad(
   return getLaunchpadForChain(chainId);
 }
 
+export function isLegacyLaunchpadFactory(factoryAddress?: string | null): boolean {
+  return Boolean(factoryAddress && factoryAddress.toLowerCase() === LEGACY_LAUNCHPAD_FACTORY_ADDRESS.toLowerCase());
+}
+
 // ============================================================
 // ABI — Generated from the flattened LaunchpadFactory.sol
 // ============================================================
@@ -362,6 +366,18 @@ export const LAUNCHPAD_FACTORY_ABI = [
     name: 'getEscrowsPaginated',
     outputs: [
       { name: 'ids', type: 'uint256[]' },
+      { name: 'escrows', type: 'address[]' },
+      { name: 'tokenBalances', type: 'uint256[]' },
+      { name: 'gBalances', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'getAllEscrows',
+    outputs: [
+      { name: 'projectIds', type: 'uint256[]' },
       { name: 'escrows', type: 'address[]' },
       { name: 'tokenBalances', type: 'uint256[]' },
       { name: 'gBalances', type: 'uint256[]' },
@@ -889,6 +905,56 @@ export const LAUNCHPAD_FACTORY_ABI = [
   },
 ] as const;
 
+export const LEGACY_LAUNCHPAD_PROJECT_READ_ABI = [
+  {
+    inputs: [{ name: 'projectId', type: 'uint256' }],
+    name: 'getProject',
+    outputs: [
+      {
+        components: [
+          { name: 'token', type: 'address' },
+          { name: 'creator', type: 'address' },
+          { name: 'mode', type: 'uint8' },
+          { name: 'status', type: 'uint8' },
+          { name: 'escrow', type: 'address' },
+          { name: 'totalRaised', type: 'uint256' },
+          { name: 'participants', type: 'uint256' },
+          { name: 'createdAt', type: 'uint256' },
+          { name: 'launchedAt', type: 'uint256' },
+          { name: 'reputationScore', type: 'uint256' },
+          {
+            components: [
+              { name: 'softCap', type: 'uint256' },
+              { name: 'hardCap', type: 'uint256' },
+              { name: 'minContribution', type: 'uint256' },
+              { name: 'maxContribution', type: 'uint256' },
+              { name: 'presaleRate', type: 'uint256' },
+              { name: 'listingRate', type: 'uint256' },
+              { name: 'startTime', type: 'uint256' },
+              { name: 'endTime', type: 'uint256' },
+              { name: 'liquidityPercent', type: 'uint256' },
+              { name: 'liquidityLockDays', type: 'uint256' },
+              { name: 'whitelistEnabled', type: 'bool' },
+              { name: 'vestingCliff', type: 'uint256' },
+              { name: 'vestingDuration', type: 'uint256' },
+            ],
+            name: 'presaleConfig',
+            type: 'tuple',
+          },
+        ],
+        name: '',
+        type: 'tuple',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
+
+export function getLaunchpadProjectReadAbi(factoryAddress?: string | null) {
+  return isLegacyLaunchpadFactory(factoryAddress) ? LEGACY_LAUNCHPAD_PROJECT_READ_ABI : LAUNCHPAD_FACTORY_ABI;
+}
+
 // ============================================================
 // TypeScript Interfaces
 // ============================================================
@@ -1037,10 +1103,11 @@ export function useLaunchpadStats(chainId?: number) {
  */
 export function useLaunchpadProject(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
   const launchpad = resolveLaunchpad(factoryAddress, chainId);
+  const projectReadAbi = getLaunchpadProjectReadAbi(factoryAddress);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
-    abi: LAUNCHPAD_FACTORY_ABI,
+    abi: projectReadAbi,
     chainId: launchpad.chainId,
     functionName: 'getProject',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
@@ -1661,13 +1728,14 @@ export function useLaunchpadFactory() {
    * Finalize presale after end time (triggers liquidity add or refund)
    */
   const finalizePresale = useCallback(
-    async (projectId: number) => {
+    async (projectId: number, factoryAddress?: string | null) => {
       if (!address) return null;
       try {
+        const target = resolveLaunchpad(factoryAddress, activeChainId);
         const hash = await writeContractAsync({
-          address: activeAddress,
+          address: target.address,
           abi: LAUNCHPAD_FACTORY_ABI,
-          chainId: activeChainId,
+          chainId: target.chainId,
           functionName: 'finalizePresale',
           args: [BigInt(projectId)],
         });
@@ -1678,7 +1746,7 @@ export function useLaunchpadFactory() {
         return null;
       }
     },
-    [address, writeContractAsync, toast, activeAddress, activeChainId]
+    [address, writeContractAsync, toast, activeChainId]
   );
 
   /**
@@ -1823,13 +1891,14 @@ export function useLaunchpadFactory() {
  */
 export function useLaunchpadEscrows(chainId?: number, factoryAddress?: string | null) {
   const launchpad = resolveLaunchpad(factoryAddress, chainId);
+  const legacyFactory = isLegacyLaunchpadFactory(factoryAddress);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
     chainId: launchpad.chainId,
-    functionName: 'getEscrowsPaginated',
-    args: [BigInt(0), BigInt(1000)],
+    functionName: legacyFactory ? 'getAllEscrows' : 'getEscrowsPaginated',
+    args: legacyFactory ? undefined : [BigInt(0), BigInt(1000)],
     query: {
       enabled: Boolean(launchpad.address),
       refetchInterval: 30000,

@@ -41,17 +41,12 @@ const ContributorsTable = ({ projectId, chainProjectId, tokenPrice, tokenSymbol 
   const { data, isLoading } = useQuery({
     queryKey: ["contributors", projectId, chainProjectId ?? null, page],
     queryFn: async () => {
-      const baseQuery = supabase
+      const response = await supabase
         .from("launchpad_contributions")
         .select("*", { count: "exact" })
+        .eq("project_id", projectId)
         .order("created_at", { ascending: false })
         .range(page * pageSize, (page + 1) * pageSize - 1);
-
-      let response = await baseQuery.eq("project_id", projectId);
-
-      if ((!response.data || response.data.length === 0) && chainProjectId != null) {
-        response = await baseQuery.eq("chain_project_id", chainProjectId as any);
-      }
 
       const { data, error, count } = response;
 
@@ -85,16 +80,11 @@ const ContributorsTable = ({ projectId, chainProjectId, tokenPrice, tokenSymbol 
 
   const downloadCSV = async () => {
     // Fetch all contributions for CSV
-    const baseQuery = supabase
+    const { data: allData, error } = await supabase
       .from("launchpad_contributions")
+      .select("*")
+      .eq("project_id", projectId)
       .order("created_at", { ascending: false });
-
-    let response = await baseQuery.select("*").eq("project_id", projectId);
-    if ((!response.data || response.data.length === 0) && chainProjectId != null) {
-      response = await baseQuery.select("*").eq("chain_project_id", chainProjectId as any);
-    }
-
-    const { data: allData, error } = response;
 
     if (error || !allData) return;
 

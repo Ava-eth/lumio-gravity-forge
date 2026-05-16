@@ -27,17 +27,13 @@ export function LaunchpadChart({ projectId, chainProjectId, hardCap, softCap, cu
   const { data: contributions } = useQuery({
     queryKey: ['launchpad-contributions-chart', projectId, chainProjectId ?? null],
     queryFn: async () => {
-      const baseQuery = supabase
+      const { data } = await supabase
         .from('launchpad_contributions')
         .select('amount, created_at')
+        .eq('project_id', projectId)
         .order('created_at', { ascending: true });
 
-      let response = await baseQuery.eq('project_id', projectId);
-      if ((!response.data || response.data.length === 0) && chainProjectId != null) {
-        response = await baseQuery.eq('chain_project_id', chainProjectId as any);
-      }
-
-      return response.data || [];
+      return data || [];
     },
     enabled: !!projectId,
   });
