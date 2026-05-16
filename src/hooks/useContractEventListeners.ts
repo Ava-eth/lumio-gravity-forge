@@ -715,7 +715,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to ProjectCreated events
     const unwatchProjectCreated = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ProjectCreated',
       onLogs: (logs) => {
@@ -736,7 +736,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to ContributionMade events
     const unwatchContribution = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ContributionMade',
       onLogs: (logs) => {
@@ -798,7 +798,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to TokensClaimed events
     const unwatchTokensClaimed = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'TokensClaimed',
       onLogs: (logs) => {
@@ -818,7 +818,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to RefundProcessed events
     const unwatchRefund = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'RefundProcessed',
       onLogs: (logs) => {
@@ -838,7 +838,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to ProjectLaunched events
     const unwatchProjectLaunched = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'ProjectLaunched',
       onLogs: (logs) => {
@@ -856,7 +856,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to SwapExecuted events
     const unwatchSwap = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'SwapExecuted',
       onLogs: (logs) => {
@@ -876,7 +876,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
     // Listen to PresaleStarted events
     const unwatchPresaleStarted = publicClient.watchContractEvent({
-      address: launchpadAddress as `0x${string}`,
+      address: validLaunchpadAddresses,
       abi: LAUNCHPAD_FACTORY_ABI,
       eventName: 'PresaleStarted',
       onLogs: (logs) => {
