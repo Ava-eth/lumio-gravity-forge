@@ -897,5 +897,5 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
       unwatchSwap();
       unwatchPresaleStarted();
     };
-  }, [publicClient, connectedAddress, queryClient, enabled, launchpadAddress, currentChainId]);
+  }, [publicClient, connectedAddress, queryClient, enabled, currentChainId]);
 }
