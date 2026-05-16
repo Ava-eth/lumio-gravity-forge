@@ -1103,10 +1103,11 @@ export function useLaunchpadStats(chainId?: number) {
  */
 export function useLaunchpadProject(projectId: number | undefined, chainId?: number, factoryAddress?: string | null) {
   const launchpad = resolveLaunchpad(factoryAddress, chainId);
+  const projectReadAbi = getLaunchpadProjectReadAbi(factoryAddress);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
-    abi: LAUNCHPAD_FACTORY_ABI,
+    abi: projectReadAbi,
     chainId: launchpad.chainId,
     functionName: 'getProject',
     args: projectId !== undefined ? [BigInt(projectId)] : undefined,
@@ -1889,13 +1890,14 @@ export function useLaunchpadFactory() {
  */
 export function useLaunchpadEscrows(chainId?: number, factoryAddress?: string | null) {
   const launchpad = resolveLaunchpad(factoryAddress, chainId);
+  const legacyFactory = isLegacyLaunchpadFactory(factoryAddress);
 
   const { data, isLoading, refetch } = useReadContract({
     address: launchpad.address,
     abi: LAUNCHPAD_FACTORY_ABI,
     chainId: launchpad.chainId,
-    functionName: 'getEscrowsPaginated',
-    args: [BigInt(0), BigInt(1000)],
+    functionName: legacyFactory ? 'getAllEscrows' : 'getEscrowsPaginated',
+    args: legacyFactory ? undefined : [BigInt(0), BigInt(1000)],
     query: {
       enabled: Boolean(launchpad.address),
       refetchInterval: 30000,
