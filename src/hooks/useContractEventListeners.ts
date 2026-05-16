@@ -15,7 +15,6 @@ import {
   getMarketplaceConfigForChain,
   getFactoryConfigForChain,
   getFactoryV3ConfigForChain,
-  getLaunchpadConfigForChain,
   GRAVITY_LAUNCHPAD_LEGACY,
   GRAVITY_LAUNCHPAD_V3,
   MONAD_CONTRACTS,
@@ -701,7 +700,6 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
   const { address: connectedAddress, chain } = useAccount();
   const queryClient = useQueryClient();
   const currentChainId = chain?.id;
-  const launchpadAddress = getLaunchpadConfigForChain(currentChainId).address;
   const launchpadAddresses = currentChainId === monadChain.id
     ? [MONAD_CONTRACTS.LAUNCHPAD]
     : [GRAVITY_LAUNCHPAD_V3, GRAVITY_LAUNCHPAD_LEGACY];
