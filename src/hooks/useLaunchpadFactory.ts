@@ -59,6 +59,10 @@ export function resolveLaunchpad(
   return getLaunchpadForChain(chainId);
 }
 
+export function isLegacyLaunchpadFactory(factoryAddress?: string | null): boolean {
+  return Boolean(factoryAddress && factoryAddress.toLowerCase() === LEGACY_LAUNCHPAD_FACTORY_ADDRESS.toLowerCase());
+}
+
 // ============================================================
 // ABI — Generated from the flattened LaunchpadFactory.sol
 // ============================================================
@@ -362,6 +366,18 @@ export const LAUNCHPAD_FACTORY_ABI = [
     name: 'getEscrowsPaginated',
     outputs: [
       { name: 'ids', type: 'uint256[]' },
+      { name: 'escrows', type: 'address[]' },
+      { name: 'tokenBalances', type: 'uint256[]' },
+      { name: 'gBalances', type: 'uint256[]' },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+  {
+    inputs: [],
+    name: 'getAllEscrows',
+    outputs: [
+      { name: 'projectIds', type: 'uint256[]' },
       { name: 'escrows', type: 'address[]' },
       { name: 'tokenBalances', type: 'uint256[]' },
       { name: 'gBalances', type: 'uint256[]' },
@@ -888,6 +904,56 @@ export const LAUNCHPAD_FACTORY_ABI = [
     type: 'event',
   },
 ] as const;
+
+export const LEGACY_LAUNCHPAD_PROJECT_READ_ABI = [
+  {
+    inputs: [{ name: 'projectId', type: 'uint256' }],
+    name: 'getProject',
+    outputs: [
+      {
+        components: [
+          { name: 'token', type: 'address' },
+          { name: 'creator', type: 'address' },
+          { name: 'mode', type: 'uint8' },
+          { name: 'status', type: 'uint8' },
+          { name: 'escrow', type: 'address' },
+          { name: 'totalRaised', type: 'uint256' },
+          { name: 'participants', type: 'uint256' },
+          { name: 'createdAt', type: 'uint256' },
+          { name: 'launchedAt', type: 'uint256' },
+          { name: 'reputationScore', type: 'uint256' },
+          {
+            components: [
+              { name: 'softCap', type: 'uint256' },
+              { name: 'hardCap', type: 'uint256' },
+              { name: 'minContribution', type: 'uint256' },
+              { name: 'maxContribution', type: 'uint256' },
+              { name: 'presaleRate', type: 'uint256' },
+              { name: 'listingRate', type: 'uint256' },
+              { name: 'startTime', type: 'uint256' },
+              { name: 'endTime', type: 'uint256' },
+              { name: 'liquidityPercent', type: 'uint256' },
+              { name: 'liquidityLockDays', type: 'uint256' },
+              { name: 'whitelistEnabled', type: 'bool' },
+              { name: 'vestingCliff', type: 'uint256' },
+              { name: 'vestingDuration', type: 'uint256' },
+            ],
+            name: 'presaleConfig',
+            type: 'tuple',
+          },
+        ],
+        name: '',
+        type: 'tuple',
+      },
+    ],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const;
+
+export function getLaunchpadProjectReadAbi(factoryAddress?: string | null) {
+  return isLegacyLaunchpadFactory(factoryAddress) ? LEGACY_LAUNCHPAD_PROJECT_READ_ABI : LAUNCHPAD_FACTORY_ABI;
+}
 
 // ============================================================
 // TypeScript Interfaces
