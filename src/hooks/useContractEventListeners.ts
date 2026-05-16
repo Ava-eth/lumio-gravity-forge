@@ -740,6 +740,8 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
       onLogs: (logs) => {
         logs.forEach(async (log: any) => {
           const { projectId, contributor, amount, totalRaised } = log.args;
+          const factoryAddress = (log.address as string | undefined)?.toLowerCase();
+          const isLegacyEvent = factoryAddress === GRAVITY_LAUNCHPAD_LEGACY.toLowerCase();
           
           // Only show toast for the connected user's contributions
           if (connectedAddress && contributor?.toLowerCase() === connectedAddress.toLowerCase()) {
@@ -750,20 +752,54 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
 
           // Sync on-chain raised amount to Supabase
           try {
-            const raisedG = Number(formatEther(totalRaised));
-            // Find the project by chain_project_id and update raised_amount
+            let raisedG = Number(formatEther(totalRaised));
+            let participants = 0;
+
+            try {
+              const onChainProject = await publicClient.readContract({
+                address: log.address,
+                abi: getLaunchpadProjectReadAbi(log.address),
+                functionName: 'getProject',
+                args: [projectId],
+              }) as any;
+              raisedG = Number(formatEther(onChainProject.totalRaised));
+              participants = Number(onChainProject.participants);
+            } catch (readErr) {
+              console.warn('[Launchpad] Could not read project participants after contribution:', readErr);
+            }
+
+            const { data: matchingProjects, error: lookupError } = await supabase
+              .from('launchpad_projects')
+              .select('id, factory_address')
+              .eq('chain_project_id', Number(projectId));
+
+            if (lookupError) throw lookupError;
+
+            const dbProject = (matchingProjects || []).find((project: any) => {
+              const dbFactory = project.factory_address?.toLowerCase?.();
+              return dbFactory === factoryAddress || (isLegacyEvent && !dbFactory);
+            });
+
+            if (!dbProject?.id) {
+              console.warn('[Launchpad] No matching DB project for contribution event', { projectId: Number(projectId), factoryAddress });
+              return;
+            }
+
+            const updatePayload: Record<string, any> = {
+              raised_amount: raisedG,
+              updated_at: new Date().toISOString(),
+            };
+            if (participants > 0) updatePayload.participants_count = participants;
+
             const { error } = await supabase
               .from('launchpad_projects')
-              .update({ 
-                raised_amount: raisedG,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('chain_project_id', Number(projectId));
-            
+              .update(updatePayload)
+              .eq('id', dbProject.id);
+
             if (error) {
               console.error('[Launchpad] Failed to sync raised amount to DB:', error);
             } else {
-              console.log(`[Launchpad] Synced raised amount: ${raisedG} G for project #${projectId}`);
+              console.log(`[Launchpad] Synced raised amount + participants for project #${projectId}`);
             }
 
             // Also upsert the contribution record
@@ -771,12 +807,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
             await supabase
               .from('launchpad_contributions')
               .upsert({
-                project_id: (await supabase
-                  .from('launchpad_projects')
-                  .select('id')
-                  .eq('chain_project_id', Number(projectId))
-                  .single()
-                ).data?.id || '',
+                project_id: dbProject.id,
                 contributor_wallet: contributor.toLowerCase(),
                 amount: contribAmountG,
                 tokens_allocated: 0,
