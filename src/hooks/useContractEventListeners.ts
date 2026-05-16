@@ -756,7 +756,7 @@ export function useLaunchpadEventListener(options: EventListenerOptions = {}) {
             let participants = 0;
 
             try {
-              const onChainProject = await publicClient.readContract({
+              const onChainProject = await (publicClient.readContract as any)({
                 address: log.address,
                 abi: getLaunchpadProjectReadAbi(log.address),
                 functionName: 'getProject',
