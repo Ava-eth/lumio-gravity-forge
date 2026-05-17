@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
         exchange_rate: config.exchange_rate,
         token_symbol: config.token_symbol,
         max_claim_per_wallet: config.max_claim_per_wallet,
+        migration_fee_lp: Number(config.migration_fee_lp ?? 0),
         gravity_contract: config.gravity_contract_address,
         monad_contract: config.monad_contract_address,
       });
