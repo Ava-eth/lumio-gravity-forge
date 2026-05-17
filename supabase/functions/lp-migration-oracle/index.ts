@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
         exchange_rate: config.exchange_rate,
         token_symbol: config.token_symbol,
         max_claim_per_wallet: config.max_claim_per_wallet,
+        migration_fee_lp: Number(config.migration_fee_lp ?? 0),
         gravity_contract: config.gravity_contract_address,
         monad_contract: config.monad_contract_address,
       });
@@ -225,8 +226,15 @@ Deno.serve(async (req) => {
       if (lpAmount > availableLP)
         return j({ error: `Insufficient LP. Available: ${availableLP}` }, 400);
 
-      // 6. Per-wallet token cap
-      const tokensReceived = lpAmount * Number(config.exchange_rate);
+      // 6. Apply migration fee — deducted from lpAmount, rest converts to tokens
+      const migrationFee = Math.max(0, Number(config.migration_fee_lp ?? 0));
+      if (lpAmount <= migrationFee)
+        return j({
+          error: `Amount must exceed migration fee of ${migrationFee} LP`,
+        }, 400);
+      const effectiveLp = lpAmount - migrationFee;
+      const tokensReceived = effectiveLp * Number(config.exchange_rate);
+
       if (config.max_claim_per_wallet && Number(config.max_claim_per_wallet) > 0) {
         const tokensClaimed = (openClaims || []).reduce(
           (s: number, c: any) => s + Number(c.tokens_received || 0),
@@ -244,7 +252,8 @@ Deno.serve(async (req) => {
       const nonce = nonceBig.toString();
 
       const chainId = CHAIN_ID[chain];
-      const lpAmountWei = ethers.parseUnits(lpAmount.toString(), 18);
+      // Sign for the EFFECTIVE (post-fee) amount — that's what mints on-chain.
+      const lpAmountWei = ethers.parseUnits(effectiveLp.toString(), 18);
 
       const signer = new ethers.Wallet(signerPrivateKey);
 
@@ -310,6 +319,8 @@ Deno.serve(async (req) => {
         chain_id: chainId,
         contract_address: contractAddress,
         tokens_expected: tokensReceived,
+        migration_fee_lp: migrationFee,
+        effective_lp: effectiveLp,
         expires_at: expiresAt,
       });
     }

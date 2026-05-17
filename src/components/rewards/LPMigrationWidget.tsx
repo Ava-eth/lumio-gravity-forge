@@ -43,7 +43,9 @@ export function LPMigrationWidget() {
   const maxLP = eligibility?.lp_available || 0;
   const rate = eligibility?.exchange_rate || 1;
   const tokenSymbol = eligibility?.token_symbol || "TOKEN";
-  const expectedTokens = Number(lpAmount || 0) * rate;
+  const migrationFee = eligibility?.migration_fee_lp || 0;
+  const effectiveLp = Math.max(0, Number(lpAmount || 0) - migrationFee);
+  const expectedTokens = effectiveLp * rate;
 
   const handleClaim = useCallback(async () => {
     if (!address || !lpAmount || Number(lpAmount) <= 0 || !contractAddress) return;
@@ -212,6 +214,12 @@ export function LPMigrationWidget() {
               <span className="text-muted-foreground">You send</span>
               <span className="font-medium">{Number(lpAmount).toLocaleString()} LP</span>
             </div>
+            {migrationFee > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Migration fee</span>
+                <span className="text-destructive">− {migrationFee.toLocaleString()} LP</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">Rate</span>
               <span>1 LP = {rate} {tokenSymbol}</span>
@@ -224,6 +232,11 @@ export function LPMigrationWidget() {
                 {expectedTokens.toLocaleString()} {tokenSymbol}
               </span>
             </div>
+            {migrationFee > 0 && Number(lpAmount) > 0 && Number(lpAmount) <= migrationFee && (
+              <p className="text-xs text-destructive pt-1">
+                Amount must exceed the {migrationFee} LP fee.
+              </p>
+            )}
           </div>
         )}
 
@@ -252,7 +265,7 @@ export function LPMigrationWidget() {
           disabled={
             step !== "idle" ||
             !lpAmount ||
-            Number(lpAmount) <= 0 ||
+            Number(lpAmount) <= migrationFee ||
             Number(lpAmount) > maxLP ||
             !contractAddress
           }

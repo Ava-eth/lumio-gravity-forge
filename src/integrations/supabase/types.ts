@@ -1734,6 +1734,7 @@ export type Database = {
           id: string
           is_enabled: boolean
           max_claim_per_wallet: number | null
+          migration_fee_lp: number
           monad_contract_address: string | null
           oracle_signer_address: string | null
           presale_project_id: string | null
@@ -1750,6 +1751,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           max_claim_per_wallet?: number | null
+          migration_fee_lp?: number
           monad_contract_address?: string | null
           oracle_signer_address?: string | null
           presale_project_id?: string | null
@@ -1766,6 +1768,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           max_claim_per_wallet?: number | null
+          migration_fee_lp?: number
           monad_contract_address?: string | null
           oracle_signer_address?: string | null
           presale_project_id?: string | null

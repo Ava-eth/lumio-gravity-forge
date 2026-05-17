@@ -61,8 +61,39 @@ export function AdminLPMigrationManager() {
     );
   }
 
+  const truncate = (a?: string | null) =>
+    a ? `${a.slice(0, 6)}…${a.slice(-4)}` : "—";
+
   return (
     <div className="space-y-6">
+      {/* Current saved configuration snapshot */}
+      <Card className="border-primary/20 bg-gradient-to-br from-primary/5 to-transparent">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Shield className="w-4 h-4" />
+            Current Saved Configuration
+            <Badge variant={config?.is_enabled ? "default" : "secondary"} className="ml-2">
+              {config?.is_enabled ? "ACTIVE" : "DISABLED"}
+            </Badge>
+          </CardTitle>
+          <CardDescription>
+            This is what is currently live in the database. Edit below and save to update.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <Stat label="Token" value={`${config?.token_symbol || "—"} (${config?.token_decimals ?? 18}d)`} />
+          <Stat label="Exchange Rate" value={`1 LP = ${config?.exchange_rate ?? 0}`} />
+          <Stat label="Migration Fee" value={`${config?.migration_fee_lp ?? 0} LP`} />
+          <Stat label="Max / Wallet" value={config?.max_claim_per_wallet ? String(config.max_claim_per_wallet) : "Unlimited"} />
+          <Stat label="Gravity Contract" value={truncate(config?.gravity_contract_address)} mono />
+          <Stat label="Monad Contract" value={truncate(config?.monad_contract_address)} mono />
+          <Stat label="Token (Gravity)" value={truncate(config?.token_address_gravity)} mono />
+          <Stat label="Token (Monad)" value={truncate(config?.token_address_monad)} mono />
+          <Stat label="Oracle Signer" value={truncate(config?.oracle_signer_address)} mono />
+          <Stat label="Presale Gate" value={config?.presale_project_id ? "Gated" : "Open to all"} />
+        </CardContent>
+      </Card>
+
       {/* Status Card */}
       <Card>
         <CardHeader>
@@ -167,6 +198,20 @@ export function AdminLPMigrationManager() {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label>Migration Fee (LP)</Label>
+            <Input
+              type="number"
+              min={0}
+              value={getVal("migration_fee_lp")}
+              onChange={(e) => setVal("migration_fee_lp", Number(e.target.value))}
+              placeholder="2000"
+            />
+            <p className="text-xs text-muted-foreground">
+              Flat fee deducted from every claim. e.g. fee=2000, user migrates 2500 LP → only 500 LP converts to tokens.
+            </p>
+          </div>
+
           {/* Contract Addresses */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold flex items-center gap-2">
@@ -251,6 +296,15 @@ export function AdminLPMigrationManager() {
           </Button>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function Stat({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="rounded-md border border-border/50 bg-background/40 p-2">
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={`mt-0.5 text-xs ${mono ? "font-mono" : "font-medium"} truncate`}>{value}</div>
     </div>
   );
 }
