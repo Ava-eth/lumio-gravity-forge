@@ -299,3 +299,12 @@ export function AdminLPMigrationManager() {
     </div>
   );
 }
+
+function Stat({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
+  return (
+    <div className="rounded-md border border-border/50 bg-background/40 p-2">
+      <div className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</div>
+      <div className={`mt-0.5 text-xs ${mono ? "font-mono" : "font-medium"} truncate`}>{value}</div>
+    </div>
+  );
+}
