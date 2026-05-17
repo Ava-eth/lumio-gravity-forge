@@ -43,7 +43,9 @@ export function LPMigrationWidget() {
   const maxLP = eligibility?.lp_available || 0;
   const rate = eligibility?.exchange_rate || 1;
   const tokenSymbol = eligibility?.token_symbol || "TOKEN";
-  const expectedTokens = Number(lpAmount || 0) * rate;
+  const migrationFee = eligibility?.migration_fee_lp || 0;
+  const effectiveLp = Math.max(0, Number(lpAmount || 0) - migrationFee);
+  const expectedTokens = effectiveLp * rate;
 
   const handleClaim = useCallback(async () => {
     if (!address || !lpAmount || Number(lpAmount) <= 0 || !contractAddress) return;
