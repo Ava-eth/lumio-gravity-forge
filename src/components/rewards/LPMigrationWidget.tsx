@@ -265,7 +265,7 @@ export function LPMigrationWidget() {
           disabled={
             step !== "idle" ||
             !lpAmount ||
-            Number(lpAmount) <= 0 ||
+            Number(lpAmount) <= migrationFee ||
             Number(lpAmount) > maxLP ||
             !contractAddress
           }
