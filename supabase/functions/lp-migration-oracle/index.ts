@@ -319,6 +319,8 @@ Deno.serve(async (req) => {
         chain_id: chainId,
         contract_address: contractAddress,
         tokens_expected: tokensReceived,
+        migration_fee_lp: migrationFee,
+        effective_lp: effectiveLp,
         expires_at: expiresAt,
       });
     }
