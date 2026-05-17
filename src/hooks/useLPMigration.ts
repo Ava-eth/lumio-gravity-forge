@@ -13,6 +13,7 @@ export interface LPMigrationConfig {
   token_decimals: number;
   exchange_rate: number;
   max_claim_per_wallet: number;
+  migration_fee_lp: number;
   oracle_signer_address: string | null;
   is_enabled: boolean;
   created_at: string;
