@@ -198,6 +198,20 @@ export function AdminLPMigrationManager() {
             </div>
           </div>
 
+          <div className="space-y-2">
+            <Label>Migration Fee (LP)</Label>
+            <Input
+              type="number"
+              min={0}
+              value={getVal("migration_fee_lp")}
+              onChange={(e) => setVal("migration_fee_lp", Number(e.target.value))}
+              placeholder="2000"
+            />
+            <p className="text-xs text-muted-foreground">
+              Flat fee deducted from every claim. e.g. fee=2000, user migrates 2500 LP → only 500 LP converts to tokens.
+            </p>
+          </div>
+
           {/* Contract Addresses */}
           <div className="space-y-4">
             <h3 className="text-sm font-semibold flex items-center gap-2">
