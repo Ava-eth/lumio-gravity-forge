@@ -87,6 +87,7 @@ export interface LPMigrationEligibility {
   exchange_rate?: number;
   token_symbol?: string;
   max_claim_per_wallet?: number;
+  migration_fee_lp?: number;
   gravity_contract?: string;
   monad_contract?: string;
 }
