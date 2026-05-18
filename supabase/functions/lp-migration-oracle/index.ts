@@ -292,11 +292,11 @@ Deno.serve(async (req) => {
           return j({ error: "Exceeds per-wallet claim cap" }, 400);
       }
 
-      // 7. Crypto-random nonce (uint256-safe via two 64-bit halves)
-      const nonceBig =
-        (BigInt(crypto.getRandomValues(new Uint32Array(2))[0]) << 96n) |
-        (BigInt(crypto.getRandomValues(new Uint32Array(2))[0]) << 64n) |
-        BigInt(Date.now());
+      // 7. Crypto-random nonce (kept within Postgres `bigint` range)
+      // Use a 64-bit-safe construction: Date.now() * 1_000_000 + random(0..999999)
+      // This stays well under 9_223_372_036_854_775_807 while remaining unique.
+      const rv = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
+      const nonceBig = BigInt(Date.now()) * 1000000n + BigInt(rv);
       const nonce = nonceBig.toString();
 
       const chainId = CHAIN_ID[chain];
