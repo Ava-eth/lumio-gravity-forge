@@ -93,7 +93,13 @@ export function LPMigrationWidget() {
     } catch (err: any) {
       console.error("Migration claim error:", err);
       setStep("error");
-      toast.error(err.message || "Claim failed");
+      const errorMessage = String(err?.message || err || "");
+      const revertedOnChain = /revert|simulation failed|transaction reverted/i.test(errorMessage);
+      toast.error(
+        revertedOnChain
+          ? "Migration claim reverted on-chain. This is a contract-side failure, not a wallet issue."
+          : errorMessage || "Claim failed",
+      );
       setTimeout(() => setStep("idle"), 3000);
     }
   }, [address, lpAmount, contractAddress, chain, chainId, writeContractAsync, expectedTokens, tokenSymbol, queryClient, refetch]);
