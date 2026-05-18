@@ -17,6 +17,9 @@ const CHAIN_ID = { gravity: 1625, monad: 143 } as const;
 const LEGACY_LP_BALANCE_API =
   Deno.env.get("LP_BALANCE_FALLBACK_URL") ||
   "https://lumio-bot-production.up.railway.app/api/lp-purchase/balance";
+const LP_PURCHASE_API_BASE =
+  Deno.env.get("LP_PURCHASE_API_BASE") ||
+  "https://lumio-bot-production.up.railway.app/api/lp-purchase";
 
 // Sliding-window rate limit per wallet on /sign
 const RATE_LIMIT_WINDOW_SEC = 60;
@@ -358,12 +361,37 @@ Deno.serve(async (req) => {
         );
       if (lpErr) console.error("LP deduct failed:", lpErr);
 
+      // Create an external LP purchase reservation in the legacy LP backend
+      let externalTxId: string | null = null;
+      try {
+        const initResp = await fetch(`${LP_PURCHASE_API_BASE}/initiate`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            wallet_address: wallet,
+            amount: lpAmount,
+            purchase_type: 'migration',
+            item_id: `migration:${nonce}`,
+            item_name: 'LP Migration',
+          }),
+        });
+        if (initResp.ok) {
+          const initData = await initResp.json();
+          externalTxId = initData?.transaction_id || null;
+        } else {
+          console.warn('LP purchase initiate failed', await initResp.text());
+        }
+      } catch (e) {
+        console.warn('LP purchase initiate error', e);
+      }
+
       await supabase.from("lp_transactions").insert({
         user_wallet: wallet,
         lp_amount: -lpAmount,
         transaction_type: "migration_reserve",
         collection_address: contractAddress,
         status: "pending",
+        external_reference_id: externalTxId,
       });
 
       return j({
@@ -455,6 +483,45 @@ Deno.serve(async (req) => {
         collection_address: claim.contract_address,
         status: "completed",
       });
+
+      // Attempt to confirm the corresponding external LP purchase (if any)
+      try {
+        const { data: reserveTx } = await supabase
+          .from('lp_transactions')
+          .select('external_reference_id')
+          .eq('user_wallet', wallet)
+          .eq('transaction_type', 'migration_reserve')
+          .eq('status', 'pending')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        const externalId = reserveTx?.external_reference_id || null;
+        if (externalId) {
+          try {
+            const confirmResp = await fetch(`${LP_PURCHASE_API_BASE}/confirm`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ transaction_id: externalId, onchain_tx_hash: txHash }),
+            });
+            if (!confirmResp.ok) {
+              console.warn('LP purchase confirm failed', await confirmResp.text());
+            } else {
+              // Optionally invalidate or mark the external-ref on local tx rows
+              await supabase
+                .from('lp_transactions')
+                .update({ status: 'completed' })
+                .eq('user_wallet', wallet)
+                .eq('transaction_type', 'migration_reserve')
+                .eq('status', 'pending');
+            }
+          } catch (e) {
+            console.warn('LP purchase confirm error', e);
+          }
+        }
+      } catch (e) {
+        console.warn('Failed locating reserve tx for external confirm', e);
+      }
 
       return j({ success: true });
     }

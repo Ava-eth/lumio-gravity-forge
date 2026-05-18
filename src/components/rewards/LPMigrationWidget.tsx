@@ -80,6 +80,9 @@ export function LPMigrationWidget() {
       
       // Refresh eligibility
       queryClient.invalidateQueries({ queryKey: ["lp-migration-eligibility", address] });
+      // Refresh global LP balance and history so main UI reflects migration burn
+      queryClient.invalidateQueries({ queryKey: ['lp-balance', address?.toLowerCase()] });
+      queryClient.invalidateQueries({ queryKey: ['lp-full-history', address?.toLowerCase()] });
       
       setTimeout(() => {
         setStep("idle");

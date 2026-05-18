@@ -87,6 +87,12 @@ const SOURCE_CONFIG: Record<string, { label: string; icon: React.ReactNode; colo
     color: 'text-green-400',
     bgColor: 'bg-green-500/20',
   },
+  migration: {
+    label: 'LP Migration',
+    icon: <TrendingUp className="w-4 h-4" />,
+    color: 'text-yellow-400',
+    bgColor: 'bg-yellow-500/20',
+  },
   other: {
     label: 'Other',
     icon: <Crown className="w-4 h-4" />,
@@ -118,6 +124,9 @@ function determineSource(rewardType: string, itemId?: string, title?: string): L
   }
   if (type.includes('mint') || id.includes('mint')) {
     return 'lp_mint';
+  }
+  if (type.includes('migration') || id.includes('migration')) {
+    return 'migration';
   }
   if (type.includes('reward') || type.includes('card')) {
     return 'reward_card';
@@ -219,19 +228,25 @@ function useLPHistory(walletAddress: string | null) {
               tx.external_reference_id?.includes(e.id.split('-').pop() || '')
             );
             
-            if (!alreadyExists && tx.status === 'confirmed') {
+            // Include local migration transactions (pending/completed) and other non-cancelled entries
+            if (!alreadyExists && tx.status !== 'cancelled') {
               const source = determineSource(tx.transaction_type, tx.collection_address || '', '');
               const config = SOURCE_CONFIG[source];
-              
+              const isEarn = tx.transaction_type === 'reward' || tx.transaction_type === 'game_win';
+              const amount = isEarn ? tx.lp_amount : -tx.lp_amount;
+              const title = tx.transaction_type?.startsWith('migration')
+                ? `LP Migration${tx.status === 'pending' ? ' (reserved)' : ' (burned)'}`
+                : (tx.transaction_type === 'mint' ? 'LP Mint Purchase' : config.label);
+
               earnings.push({
                 id: `local-${tx.id}`,
-                amount: tx.transaction_type === 'reward' ? tx.lp_amount : -tx.lp_amount,
+                amount,
                 source,
                 sourceLabel: config.label,
                 sourceIcon: config.icon,
-                title: tx.transaction_type === 'mint' ? 'LP Mint Purchase' : config.label,
+                title,
                 timestamp: tx.created_at,
-                type: tx.transaction_type === 'reward' ? 'earn' : 'spend',
+                type: isEarn ? 'earn' : 'spend',
               });
             }
           }
