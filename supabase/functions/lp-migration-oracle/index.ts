@@ -14,6 +14,10 @@ const RPC = {
 
 const CHAIN_ID = { gravity: 1625, monad: 143 } as const;
 
+const LEGACY_LP_BALANCE_API =
+  Deno.env.get("LP_BALANCE_FALLBACK_URL") ||
+  "https://lumio-bot-production.up.railway.app/api/lp-purchase/balance";
+
 // Sliding-window rate limit per wallet on /sign
 const RATE_LIMIT_WINDOW_SEC = 60;
 const RATE_LIMIT_MAX = 5;
@@ -22,6 +26,21 @@ const RESERVATION_TTL_MIN = 30;
 
 // Minimal ABI for Claimed event + paused/usedNonces
 const CLAIMED_TOPIC = ethers.id("Claimed(address,uint256,uint256,uint256)");
+
+async function getFallbackLPBalance(wallet: string): Promise<number | null> {
+  try {
+    const res = await fetch(`${LEGACY_LP_BALANCE_API}/${wallet.toLowerCase()}`);
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    const balance = Number(data?.balance);
+    if (!Number.isFinite(balance) || balance < 0) return null;
+
+    return Math.trunc(balance);
+  } catch {
+    return null;
+  }
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -99,7 +118,15 @@ Deno.serve(async (req) => {
         .select("balance")
         .eq("user_wallet", wallet)
         .maybeSingle();
-      const lpBalance = lpData?.balance || 0;
+      let lpBalance = Number(lpData?.balance || 0);
+
+      // Fallback: if local cache is empty/zero, read from legacy LP API source.
+      if (lpBalance <= 0) {
+        const fallbackBalance = await getFallbackLPBalance(wallet);
+        if (fallbackBalance !== null) {
+          lpBalance = fallbackBalance;
+        }
+      }
 
       const { data: claims } = await supabase
         .from("lp_migration_claims")
@@ -211,7 +238,28 @@ Deno.serve(async (req) => {
         .select("balance, total_spent")
         .eq("user_wallet", wallet)
         .maybeSingle();
-      const lpBalance = lpData?.balance || 0;
+      let lpBalance = Number(lpData?.balance || 0);
+
+      // Fallback: align migration source with the LP source used in the UI badge.
+      if (lpBalance <= 0) {
+        const fallbackBalance = await getFallbackLPBalance(wallet);
+        if (fallbackBalance !== null) {
+          lpBalance = fallbackBalance;
+
+          // Seed local cache row so future reserve deductions are persisted.
+          await supabase.from("lp_balances").upsert(
+            {
+              user_wallet: wallet,
+              balance: fallbackBalance,
+              total_earned: 0,
+              total_spent: Number(lpData?.total_spent || 0),
+              last_synced_at: new Date().toISOString(),
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_wallet" },
+          );
+        }
+      }
 
       const { data: openClaims } = await supabase
         .from("lp_migration_claims")
@@ -297,11 +345,17 @@ Deno.serve(async (req) => {
 
       const { error: lpErr } = await supabase
         .from("lp_balances")
-        .update({
-          balance: Math.max(0, lpBalance - lpAmount),
-          total_spent: (lpData?.total_spent || 0) + lpAmount,
-        })
-        .eq("user_wallet", wallet);
+        .upsert(
+          {
+            user_wallet: wallet,
+            balance: Math.max(0, lpBalance - lpAmount),
+            total_earned: 0,
+            total_spent: Number(lpData?.total_spent || 0) + lpAmount,
+            last_synced_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_wallet" },
+        );
       if (lpErr) console.error("LP deduct failed:", lpErr);
 
       await supabase.from("lp_transactions").insert({
