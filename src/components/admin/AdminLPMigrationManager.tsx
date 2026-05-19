@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, ArrowRightLeft, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { LPMigrationContractDiagnostics } from "./LPMigrationContractDiagnostics";
 
 export function AdminLPMigrationManager() {
   const { data: config, isLoading } = useLPMigrationConfig();
