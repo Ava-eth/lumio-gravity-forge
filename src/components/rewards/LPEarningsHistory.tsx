@@ -126,7 +126,7 @@ function determineSource(rewardType: string, itemId?: string, title?: string): L
     return 'lp_mint';
   }
   if (type.includes('migration') || id.includes('migration')) {
-    return 'migration';
+    return 'other';
   }
   if (type.includes('reward') || type.includes('card')) {
     return 'reward_card';
