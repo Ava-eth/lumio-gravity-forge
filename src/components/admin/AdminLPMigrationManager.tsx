@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Save, ArrowRightLeft, Shield } from "lucide-react";
 import { toast } from "sonner";
+import { LPMigrationContractDiagnostics } from "./LPMigrationContractDiagnostics";
 
 export function AdminLPMigrationManager() {
   const { data: config, isLoading } = useLPMigrationConfig();
@@ -93,6 +94,19 @@ export function AdminLPMigrationManager() {
           <Stat label="Presale Gate" value={config?.presale_project_id ? "Gated" : "Open to all"} />
         </CardContent>
       </Card>
+      {/* Live on-chain diagnostics + emergency withdraw */}
+      {config?.gravity_contract_address && (
+        <LPMigrationContractDiagnostics
+          contractAddress={config.gravity_contract_address}
+          tokenAddress={config.token_address_gravity}
+          tokenDecimals={config.token_decimals}
+          tokenSymbol={config.token_symbol}
+          expectedOracle={config.oracle_signer_address}
+          expectedRate={Number(config.exchange_rate || 1)}
+          chainId={1625}
+        />
+      )}
+
 
       {/* Status Card */}
       <Card>
