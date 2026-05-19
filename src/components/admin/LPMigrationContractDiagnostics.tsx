@@ -37,7 +37,7 @@ export function LPMigrationContractDiagnostics({
   const { data, isLoading, refetch } = useReadContracts({
     allowFailure: true,
     contracts: valid
-      ? [
+      ? ([
           { ...baseContract, functionName: "paused" },
           { ...baseContract, functionName: "oracleSigner" },
           { ...baseContract, functionName: "exchangeRate" },
@@ -46,10 +46,10 @@ export function LPMigrationContractDiagnostics({
           { ...baseContract, functionName: "rewardToken" },
           { ...baseContract, functionName: "totalClaimed" },
           { ...baseContract, functionName: "maxClaimPerWallet" },
-        ]
+        ] as any)
       : [],
     query: { enabled: valid, refetchInterval: 15000 },
-  });
+  }) as any;
 
   const paused = data?.[0]?.result as boolean | undefined;
   const oracleSigner = data?.[1]?.result as string | undefined;
