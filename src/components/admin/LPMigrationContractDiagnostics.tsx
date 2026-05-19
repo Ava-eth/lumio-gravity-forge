@@ -33,19 +33,20 @@ export function LPMigrationContractDiagnostics({
   const { address: connectedAddress } = useAccount();
   const valid = !!contractAddress && isAddress(contractAddress);
 
+  const baseContract = { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI as any, chainId };
   const { data, isLoading, refetch } = useReadContracts({
     allowFailure: true,
     contracts: valid
-      ? ([
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "paused", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "oracleSigner", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "exchangeRate", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "getContractTokenBalance", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "owner", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "rewardToken", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "totalClaimed", chainId },
-          { address: contractAddress as `0x${string}`, abi: LP_MIGRATION_ABI, functionName: "maxClaimPerWallet", chainId },
-        ] as const)
+      ? [
+          { ...baseContract, functionName: "paused" },
+          { ...baseContract, functionName: "oracleSigner" },
+          { ...baseContract, functionName: "exchangeRate" },
+          { ...baseContract, functionName: "getContractTokenBalance" },
+          { ...baseContract, functionName: "owner" },
+          { ...baseContract, functionName: "rewardToken" },
+          { ...baseContract, functionName: "totalClaimed" },
+          { ...baseContract, functionName: "maxClaimPerWallet" },
+        ]
       : [],
     query: { enabled: valid, refetchInterval: 15000 },
   });
