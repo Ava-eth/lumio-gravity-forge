@@ -30,7 +30,7 @@ const RESERVATION_TTL_MIN = 30;
 // Minimal ABI for Claimed event + paused/usedNonces
 const CLAIMED_TOPIC = ethers.id("Claimed(address,uint256,uint256,uint256)");
 
-async function getFallbackLPBalance(wallet: string): Promise<number | null> {
+async function getRailwayLPBalance(wallet: string): Promise<number | null> {
   try {
     const res = await fetch(`${LEGACY_LP_BALANCE_API}/${wallet.toLowerCase()}`);
     if (!res.ok) return null;
@@ -42,6 +42,46 @@ async function getFallbackLPBalance(wallet: string): Promise<number | null> {
     return Math.trunc(balance);
   } catch {
     return null;
+  }
+}
+
+// Minimal ABI fragments for preflight simulation
+const CLAIM_IFACE = new ethers.Interface([
+  "function claim(uint256 lpAmount, uint256 nonce, bytes signature)",
+  "function paused() view returns (bool)",
+  "function oracleSigner() view returns (address)",
+  "function exchangeRate() view returns (uint256)",
+  "function getContractTokenBalance() view returns (uint256)",
+  "error InvalidSignature()",
+  "error NonceAlreadyUsed(uint256 nonce)",
+  "error ExceedsMaxClaim(uint256 requested, uint256 max, uint256 alreadyClaimed)",
+  "error InsufficientTokenBalance(uint256 requested, uint256 available)",
+  "error InvalidAmount()",
+  "error EnforcedPause()",
+]);
+
+async function preflightClaim(
+  rpc: string,
+  contractAddress: string,
+  user: string,
+  lpAmountWei: bigint,
+  nonce: string,
+  signature: string,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    const provider = new ethers.JsonRpcProvider(rpc);
+    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), signature]);
+    await provider.call({ to: contractAddress, from: user, data });
+    return { ok: true };
+  } catch (e: any) {
+    const errData = e?.data || e?.error?.data || e?.info?.error?.data;
+    if (errData && typeof errData === "string") {
+      try {
+        const parsed = CLAIM_IFACE.parseError(errData);
+        if (parsed) return { ok: false, reason: parsed.name };
+      } catch {}
+    }
+    return { ok: false, reason: e?.shortMessage || e?.message || "Unknown revert" };
   }
 }
 
