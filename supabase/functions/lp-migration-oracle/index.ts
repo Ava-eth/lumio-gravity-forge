@@ -273,34 +273,34 @@ Deno.serve(async (req) => {
           return j({ error: "Not eligible - no presale participation" }, 403);
       }
 
-      // 5. Available LP (excludes pending reservations)
+      // 5. Available LP — Railway is the AUTHORITATIVE source. Local
+      //    `lp_balances` row is only consulted for `total_spent` accounting and
+      //    used as a last-resort fallback if Railway is unreachable.
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance, total_spent")
         .eq("user_wallet", wallet)
         .maybeSingle();
-      let lpBalance = Number(lpData?.balance || 0);
 
-      // Fallback: align migration source with the LP source used in the UI badge.
-      if (lpBalance <= 0) {
-        const fallbackBalance = await getFallbackLPBalance(wallet);
-        if (fallbackBalance !== null) {
-          lpBalance = fallbackBalance;
+      const railwayBalance = await getRailwayLPBalance(wallet);
+      const lpBalance =
+        railwayBalance !== null ? railwayBalance : Number(lpData?.balance || 0);
 
-          // Seed local cache row so future reserve deductions are persisted.
-          await supabase.from("lp_balances").upsert(
-            {
-              user_wallet: wallet,
-              balance: fallbackBalance,
-              total_earned: 0,
-              total_spent: Number(lpData?.total_spent || 0),
-              last_synced_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "user_wallet" },
-          );
-        }
+      // Mirror Railway into local cache so other widgets converge.
+      if (railwayBalance !== null && Number(lpData?.balance || 0) !== railwayBalance) {
+        await supabase.from("lp_balances").upsert(
+          {
+            user_wallet: wallet,
+            balance: railwayBalance,
+            total_earned: 0,
+            total_spent: Number(lpData?.total_spent || 0),
+            last_synced_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_wallet" },
+        );
       }
+
 
       const { data: openClaims } = await supabase
         .from("lp_migration_claims")
