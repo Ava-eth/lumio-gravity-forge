@@ -49,6 +49,7 @@ import {
   useBridgeExecute,
   useBridgeStatus,
 } from '@/hooks/useBridge';
+import { BridgeHistory } from '@/components/bridge/BridgeHistory';
 
 // ── Constants ─────────────────────────────────────────────────────
 
@@ -858,6 +859,11 @@ export default function Bridge() {
             )}
           </CardContent>
         </Card>
+
+        {/* Bridge history with earned LP */}
+        <div className="mt-6">
+          <BridgeHistory walletAddress={address} />
+        </div>
 
         {/* Info footer */}
         <div className="mt-4 text-center space-y-2">

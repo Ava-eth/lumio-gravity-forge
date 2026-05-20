@@ -14,6 +14,7 @@ import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/lay
 import { getChainById } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
 import { rewardSwapBridge } from '@/lib/swapBridgeRewards';
+import { BridgeHistory } from '@/components/bridge/BridgeHistory';
 
 // Deployed OFT contracts per chain
 const OFT_CONTRACTS: Record<number, `0x${string}`> = {
@@ -510,6 +511,10 @@ setPeer(${LZ_ENDPOINTS.gravity.eid}, bytes32(gravity_contract_address))`}
             </div>
           </CardContent>
         </Card>
+
+        <div className="mt-6 max-w-2xl mx-auto">
+          <BridgeHistory walletAddress={address} kind="oft_bridge" />
+        </div>
       </div>
     </div>
   );
