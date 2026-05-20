@@ -860,6 +860,11 @@ export default function Bridge() {
           </CardContent>
         </Card>
 
+        {/* Bridge history with earned LP */}
+        <div className="mt-6">
+          <BridgeHistory walletAddress={address} />
+        </div>
+
         {/* Info footer */}
         <div className="mt-4 text-center space-y-2">
           <p className="text-xs text-muted-foreground flex items-center justify-center gap-1">
