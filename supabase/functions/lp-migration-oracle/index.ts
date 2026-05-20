@@ -161,15 +161,13 @@ Deno.serve(async (req) => {
         .select("balance")
         .eq("user_wallet", wallet)
         .maybeSingle();
-      let lpBalance = Number(lpData?.balance || 0);
 
-      // Fallback: if local cache is empty/zero, read from legacy LP API source.
-      if (lpBalance <= 0) {
-        const fallbackBalance = await getFallbackLPBalance(wallet);
-        if (fallbackBalance !== null) {
-          lpBalance = fallbackBalance;
-        }
-      }
+      // Railway is the SOURCE OF TRUTH for LP. Local cache is only a fallback
+      // if Railway is unreachable.
+      const railwayBalance = await getRailwayLPBalance(wallet);
+      const lpBalance =
+        railwayBalance !== null ? railwayBalance : Number(lpData?.balance || 0);
+
 
       const { data: claims } = await supabase
         .from("lp_migration_claims")
