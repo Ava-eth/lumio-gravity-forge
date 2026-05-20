@@ -174,11 +174,16 @@ Deno.serve(async (req) => {
         .select("lp_spent,status")
         .eq("wallet_address", wallet)
         .in("status", ["reserved", "confirmed"]);
-      const totalClaimed = (claims || []).reduce(
-        (s: number, c: any) => s + Number(c.lp_spent),
-        0,
-      );
-      const availableLP = Math.max(0, lpBalance - totalClaimed);
+      const totalConfirmed = (claims || [])
+        .filter((c: any) => c.status === "confirmed")
+        .reduce((s: number, c: any) => s + Number(c.lp_spent), 0);
+      const totalReserved = (claims || [])
+        .filter((c: any) => c.status === "reserved")
+        .reduce((s: number, c: any) => s + Number(c.lp_spent), 0);
+      // Railway already debits confirmed claims, so only subtract live reservations.
+      const availableLP = Math.max(0, lpBalance - totalReserved);
+      const totalClaimed = totalConfirmed + totalReserved;
+
 
       return j({
         eligible: true,
