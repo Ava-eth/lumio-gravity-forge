@@ -30,7 +30,7 @@ const RESERVATION_TTL_MIN = 30;
 // Minimal ABI for Claimed event + paused/usedNonces
 const CLAIMED_TOPIC = ethers.id("Claimed(address,uint256,uint256,uint256)");
 
-async function getFallbackLPBalance(wallet: string): Promise<number | null> {
+async function getRailwayLPBalance(wallet: string): Promise<number | null> {
   try {
     const res = await fetch(`${LEGACY_LP_BALANCE_API}/${wallet.toLowerCase()}`);
     if (!res.ok) return null;
@@ -42,6 +42,46 @@ async function getFallbackLPBalance(wallet: string): Promise<number | null> {
     return Math.trunc(balance);
   } catch {
     return null;
+  }
+}
+
+// Minimal ABI fragments for preflight simulation
+const CLAIM_IFACE = new ethers.Interface([
+  "function claim(uint256 lpAmount, uint256 nonce, bytes signature)",
+  "function paused() view returns (bool)",
+  "function oracleSigner() view returns (address)",
+  "function exchangeRate() view returns (uint256)",
+  "function getContractTokenBalance() view returns (uint256)",
+  "error InvalidSignature()",
+  "error NonceAlreadyUsed(uint256 nonce)",
+  "error ExceedsMaxClaim(uint256 requested, uint256 max, uint256 alreadyClaimed)",
+  "error InsufficientTokenBalance(uint256 requested, uint256 available)",
+  "error InvalidAmount()",
+  "error EnforcedPause()",
+]);
+
+async function preflightClaim(
+  rpc: string,
+  contractAddress: string,
+  user: string,
+  lpAmountWei: bigint,
+  nonce: string,
+  signature: string,
+): Promise<{ ok: true } | { ok: false; reason: string }> {
+  try {
+    const provider = new ethers.JsonRpcProvider(rpc);
+    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), signature]);
+    await provider.call({ to: contractAddress, from: user, data });
+    return { ok: true };
+  } catch (e: any) {
+    const errData = e?.data || e?.error?.data || e?.info?.error?.data;
+    if (errData && typeof errData === "string") {
+      try {
+        const parsed = CLAIM_IFACE.parseError(errData);
+        if (parsed) return { ok: false, reason: parsed.name };
+      } catch {}
+    }
+    return { ok: false, reason: e?.shortMessage || e?.message || "Unknown revert" };
   }
 }
 
@@ -121,26 +161,29 @@ Deno.serve(async (req) => {
         .select("balance")
         .eq("user_wallet", wallet)
         .maybeSingle();
-      let lpBalance = Number(lpData?.balance || 0);
 
-      // Fallback: if local cache is empty/zero, read from legacy LP API source.
-      if (lpBalance <= 0) {
-        const fallbackBalance = await getFallbackLPBalance(wallet);
-        if (fallbackBalance !== null) {
-          lpBalance = fallbackBalance;
-        }
-      }
+      // Railway is the SOURCE OF TRUTH for LP. Local cache is only a fallback
+      // if Railway is unreachable.
+      const railwayBalance = await getRailwayLPBalance(wallet);
+      const lpBalance =
+        railwayBalance !== null ? railwayBalance : Number(lpData?.balance || 0);
+
 
       const { data: claims } = await supabase
         .from("lp_migration_claims")
         .select("lp_spent,status")
         .eq("wallet_address", wallet)
         .in("status", ["reserved", "confirmed"]);
-      const totalClaimed = (claims || []).reduce(
-        (s: number, c: any) => s + Number(c.lp_spent),
-        0,
-      );
-      const availableLP = Math.max(0, lpBalance - totalClaimed);
+      const totalConfirmed = (claims || [])
+        .filter((c: any) => c.status === "confirmed")
+        .reduce((s: number, c: any) => s + Number(c.lp_spent), 0);
+      const totalReserved = (claims || [])
+        .filter((c: any) => c.status === "reserved")
+        .reduce((s: number, c: any) => s + Number(c.lp_spent), 0);
+      // Railway already debits confirmed claims, so only subtract live reservations.
+      const availableLP = Math.max(0, lpBalance - totalReserved);
+      const totalClaimed = totalConfirmed + totalReserved;
+
 
       return j({
         eligible: true,
@@ -235,47 +278,49 @@ Deno.serve(async (req) => {
           return j({ error: "Not eligible - no presale participation" }, 403);
       }
 
-      // 5. Available LP (excludes pending reservations)
+      // 5. Available LP — Railway is the AUTHORITATIVE source. Local
+      //    `lp_balances` row is only consulted for `total_spent` accounting and
+      //    used as a last-resort fallback if Railway is unreachable.
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance, total_spent")
         .eq("user_wallet", wallet)
         .maybeSingle();
-      let lpBalance = Number(lpData?.balance || 0);
 
-      // Fallback: align migration source with the LP source used in the UI badge.
-      if (lpBalance <= 0) {
-        const fallbackBalance = await getFallbackLPBalance(wallet);
-        if (fallbackBalance !== null) {
-          lpBalance = fallbackBalance;
+      const railwayBalance = await getRailwayLPBalance(wallet);
+      const lpBalance =
+        railwayBalance !== null ? railwayBalance : Number(lpData?.balance || 0);
 
-          // Seed local cache row so future reserve deductions are persisted.
-          await supabase.from("lp_balances").upsert(
-            {
-              user_wallet: wallet,
-              balance: fallbackBalance,
-              total_earned: 0,
-              total_spent: Number(lpData?.total_spent || 0),
-              last_synced_at: new Date().toISOString(),
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "user_wallet" },
-          );
-        }
+      // Mirror Railway into local cache so other widgets converge.
+      if (railwayBalance !== null && Number(lpData?.balance || 0) !== railwayBalance) {
+        await supabase.from("lp_balances").upsert(
+          {
+            user_wallet: wallet,
+            balance: railwayBalance,
+            total_earned: 0,
+            total_spent: Number(lpData?.total_spent || 0),
+            last_synced_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_wallet" },
+        );
       }
 
+
+      // Only subtract un-confirmed reservations — confirmed claims are already
+      // reflected in Railway's balance (it debits on /confirm).
       const { data: openClaims } = await supabase
         .from("lp_migration_claims")
         .select("lp_spent,tokens_received,status")
         .eq("wallet_address", wallet)
         .in("status", ["reserved", "confirmed"]);
-      const reservedOrSpent = (openClaims || []).reduce(
-        (s: number, c: any) => s + Number(c.lp_spent),
-        0,
-      );
-      const availableLP = Math.max(0, lpBalance - reservedOrSpent);
+      const reservedOnly = (openClaims || [])
+        .filter((c: any) => c.status === "reserved")
+        .reduce((s: number, c: any) => s + Number(c.lp_spent), 0);
+      const availableLP = Math.max(0, lpBalance - reservedOnly);
       if (lpAmount > availableLP)
         return j({ error: `Insufficient LP. Available: ${availableLP}` }, 400);
+
 
       // 6. Apply migration fee — deducted from lpAmount, rest converts to tokens
       const migrationFee = Math.max(0, Number(config.migration_fee_lp ?? 0));
@@ -321,6 +366,30 @@ Deno.serve(async (req) => {
         [wallet, lpAmountWei, nonce, chainId, contractAddress],
       );
       const signature = await signer.signMessage(ethers.getBytes(messageHash));
+
+      // 7b. Preflight: simulate the on-chain claim() before committing the
+      //     reservation so we surface the real revert reason (instead of the
+      //     wallet showing an opaque "simulation error #39000").
+      const preflight = await preflightClaim(
+        RPC[chain],
+        contractAddress,
+        wallet,
+        lpAmountWei,
+        nonce,
+        signature,
+      );
+      if (!preflight.ok) {
+        return j(
+          {
+            error: `Claim would revert on-chain: ${preflight.reason}`,
+            preflight_reason: preflight.reason,
+            hint:
+              "Check the LP Migration Diagnostics in the admin panel — usually a paused contract, wrong exchangeRate (must be rate × 1e18), oracleSigner mismatch, or empty contract token balance.",
+          },
+          400,
+        );
+      }
+
 
       // 8. Atomically: mark challenge used, insert reservation, deduct LP
       const { error: chErr } = await supabase
