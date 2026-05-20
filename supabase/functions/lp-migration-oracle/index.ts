@@ -302,18 +302,20 @@ Deno.serve(async (req) => {
       }
 
 
+      // Only subtract un-confirmed reservations — confirmed claims are already
+      // reflected in Railway's balance (it debits on /confirm).
       const { data: openClaims } = await supabase
         .from("lp_migration_claims")
         .select("lp_spent,tokens_received,status")
         .eq("wallet_address", wallet)
         .in("status", ["reserved", "confirmed"]);
-      const reservedOrSpent = (openClaims || []).reduce(
-        (s: number, c: any) => s + Number(c.lp_spent),
-        0,
-      );
-      const availableLP = Math.max(0, lpBalance - reservedOrSpent);
+      const reservedOnly = (openClaims || [])
+        .filter((c: any) => c.status === "reserved")
+        .reduce((s: number, c: any) => s + Number(c.lp_spent), 0);
+      const availableLP = Math.max(0, lpBalance - reservedOnly);
       if (lpAmount > availableLP)
         return j({ error: `Insufficient LP. Available: ${availableLP}` }, 400);
+
 
       // 6. Apply migration fee — deducted from lpAmount, rest converts to tokens
       const migrationFee = Math.max(0, Number(config.migration_fee_lp ?? 0));
