@@ -14,6 +14,7 @@ import { LZ_DESTINATION_CHAINS, LZ_ENDPOINTS, LUMIO_OFT_ABI } from '@/config/lay
 import { getChainById } from '@/config/chains';
 import { Navbar } from '@/components/layout/navbar';
 import { rewardSwapBridge } from '@/lib/swapBridgeRewards';
+import { BridgeHistory } from '@/components/bridge/BridgeHistory';
 
 // Deployed OFT contracts per chain
 const OFT_CONTRACTS: Record<number, `0x${string}`> = {
