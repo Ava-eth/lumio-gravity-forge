@@ -49,6 +49,7 @@ import {
   useBridgeExecute,
   useBridgeStatus,
 } from '@/hooks/useBridge';
+import { BridgeHistory } from '@/components/bridge/BridgeHistory';
 
 // ── Constants ─────────────────────────────────────────────────────
 
