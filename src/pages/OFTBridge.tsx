@@ -511,6 +511,10 @@ setPeer(${LZ_ENDPOINTS.gravity.eid}, bytes32(gravity_contract_address))`}
             </div>
           </CardContent>
         </Card>
+
+        <div className="mt-6 max-w-2xl mx-auto">
+          <BridgeHistory walletAddress={address} kind="oft_bridge" />
+        </div>
       </div>
     </div>
   );
