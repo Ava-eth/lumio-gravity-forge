@@ -162,11 +162,13 @@ Deno.serve(async (req) => {
         .eq("user_wallet", wallet)
         .maybeSingle();
 
-      // Railway is the SOURCE OF TRUTH for LP. Local cache is only a fallback
-      // if Railway is unreachable.
+      // Railway is the SOURCE OF TRUTH for LP — require it. If unreachable,
+      // return an explicit ineligible response so migrations are not allowed
+      // based on stale local data.
       const railwayBalance = await getRailwayLPBalance(wallet);
-      const lpBalance =
-        railwayBalance !== null ? railwayBalance : Number(lpData?.balance || 0);
+      if (railwayBalance === null)
+        return j({ eligible: false, reason: "LP balance service unavailable" }, 503);
+      const lpBalance = railwayBalance;
 
 
       const { data: claims } = await supabase
@@ -278,9 +280,8 @@ Deno.serve(async (req) => {
           return j({ error: "Not eligible - no presale participation" }, 403);
       }
 
-      // 5. Available LP — Railway is the AUTHORITATIVE source. Local
-      //    `lp_balances` row is only consulted for `total_spent` accounting and
-      //    used as a last-resort fallback if Railway is unreachable.
+      // 5. Available LP — Railway is the AUTHORITATIVE source. Require Railway
+      //    to be reachable for signing; do not fall back to local cache.
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance, total_spent")
@@ -288,8 +289,9 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       const railwayBalance = await getRailwayLPBalance(wallet);
-      const lpBalance =
-        railwayBalance !== null ? railwayBalance : Number(lpData?.balance || 0);
+      if (railwayBalance === null)
+        return j({ error: "LP balance service unavailable" }, 503);
+      const lpBalance = railwayBalance;
 
       // Mirror Railway into local cache so other widgets converge.
       if (railwayBalance !== null && Number(lpData?.balance || 0) !== railwayBalance) {
