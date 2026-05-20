@@ -367,6 +367,30 @@ Deno.serve(async (req) => {
       );
       const signature = await signer.signMessage(ethers.getBytes(messageHash));
 
+      // 7b. Preflight: simulate the on-chain claim() before committing the
+      //     reservation so we surface the real revert reason (instead of the
+      //     wallet showing an opaque "simulation error #39000").
+      const preflight = await preflightClaim(
+        RPC[chain],
+        contractAddress,
+        wallet,
+        lpAmountWei,
+        nonce,
+        signature,
+      );
+      if (!preflight.ok) {
+        return j(
+          {
+            error: `Claim would revert on-chain: ${preflight.reason}`,
+            preflight_reason: preflight.reason,
+            hint:
+              "Check the LP Migration Diagnostics in the admin panel — usually a paused contract, wrong exchangeRate (must be rate × 1e18), oracleSigner mismatch, or empty contract token balance.",
+          },
+          400,
+        );
+      }
+
+
       // 8. Atomically: mark challenge used, insert reservation, deduct LP
       const { error: chErr } = await supabase
         .from("lp_migration_challenges")
