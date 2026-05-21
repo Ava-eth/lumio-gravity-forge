@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useLPMigrationEligibility, requestMigrationSignature, confirmMigrationClaim } from "@/hooks/useLPMigration";
+import { useLPBalance } from "@/hooks/useLPPurchase";
 import { LP_MIGRATION_ABI } from "@/config/lp-migration-abi";
 import { useWriteContract, useWaitForTransactionReceipt, useSignMessage } from "wagmi";
 import { parseUnits } from "viem";
@@ -15,6 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, ArrowRightLeft, Coins, AlertCircle, CheckCircle2, Wallet, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import gravityLogo from "@/assets/gravity-logo.png";
 
 const MONAD_LOGO = "https://imagedelivery.net/BXluQx4ige9GuW0Ia56BHw/e4f52d39-f5f7-4a26-7a498a5b7200/original";
 
