@@ -4,7 +4,7 @@ export const LP_MIGRATION_ABI = [
       { internalType: "uint256", name: "lpAmount", type: "uint256" },
       { internalType: "uint256", name: "nonce", type: "uint256" },
       { internalType: "uint256", name: "deadline", type: "uint256" },
-      { internalType: "uint256", name: "tokenAmount", type: "uint256" },
+      { internalType: "uint256", name: "signedRate", type: "uint256" },
       { internalType: "bytes", name: "signature", type: "bytes" },
     ],
     name: "claim",

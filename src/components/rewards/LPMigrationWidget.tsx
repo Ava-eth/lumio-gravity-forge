@@ -76,7 +76,7 @@ export function LPMigrationWidget() {
           BigInt(sigData.lp_amount_wei),
           BigInt(sigData.nonce),
           BigInt(sigData.deadline),
-          BigInt(sigData.token_amount_wei),
+          BigInt(sigData.signed_rate),
           sigData.signature as `0x${string}`,
         ],
       } as any);
