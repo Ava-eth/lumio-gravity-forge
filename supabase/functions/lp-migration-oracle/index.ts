@@ -457,6 +457,7 @@ Deno.serve(async (req) => {
           {
             error: `Claim would revert on-chain: ${preflight.reason}`,
             preflight_reason: preflight.reason,
+            signature_mode_tested: signatureMode || signatureCandidates.map((c) => c.mode).join(","),
             hint:
               "Check the LP Migration Diagnostics in the admin panel — usually a paused contract, wrong exchangeRate (must be rate × 1e18), oracleSigner mismatch, or empty contract token balance.",
           },
@@ -481,6 +482,7 @@ Deno.serve(async (req) => {
         chain,
         nonce,
         signature,
+        signature_mode: signatureMode,
         lp_amount_wei: lpAmountWei.toString(),
         contract_address: contractAddress,
         chain_id: chainId,
