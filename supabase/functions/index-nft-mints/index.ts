@@ -87,25 +87,80 @@ async function ensureUserExists(walletAddress: string): Promise<string | null> {
 }
 
 // Process a single mint event
-async function processMintEvent(
-  log: any,
-  collectionAddress: string,
-  collectionName: string,
-  transactionHash: string
-): Promise<{ success: boolean; error?: string }> {
+type MintRecord = {
+  collectionAddress: string;
+  collectionName: string;
+  minter: string;
+  tokenId: bigint;
+  mintPrice: bigint;
+  transactionHash: string;
+  blockNumber?: bigint;
+  logIndex?: number;
+};
+
+type MintBacklogRow = {
+  id: string;
+  collection_address: string;
+  collection_name: string | null;
+  minter_address: string;
+  token_id: string;
+  mint_price: string | null;
+  transaction_hash: string;
+  block_number: string | null;
+  log_index: number | null;
+  retry_count: number;
+};
+
+async function recordMintBacklog(record: MintRecord, errorMessage: string) {
+  const { error } = await supabaseClient
+    .from('mint_backlog')
+    .upsert({
+      collection_address: record.collectionAddress.toLowerCase(),
+      collection_name: record.collectionName,
+      minter_address: record.minter.toLowerCase(),
+      token_id: Number(record.tokenId),
+      mint_price: record.mintPrice.toString(),
+      transaction_hash: record.transactionHash,
+      block_number: record.blockNumber ? record.blockNumber.toString() : null,
+      log_index: record.logIndex ?? null,
+      status: 'pending',
+      error_message: errorMessage,
+      next_retry_at: new Date().toISOString(),
+      last_attempt_at: new Date().toISOString(),
+    }, {
+      onConflict: 'collection_address,token_id,transaction_hash',
+    });
+
+  if (error) {
+    console.error('  ⚠️ Failed to record mint backlog entry:', error);
+  }
+}
+
+async function markMintBacklogComplete(record: MintRecord) {
+  const { error } = await supabaseClient
+    .from('mint_backlog')
+    .update({
+      status: 'completed',
+      error_message: null,
+      last_attempt_at: new Date().toISOString(),
+    })
+    .eq('collection_address', record.collectionAddress.toLowerCase())
+    .eq('token_id', Number(record.tokenId))
+    .eq('transaction_hash', record.transactionHash);
+
+  if (error) {
+    console.error('  ⚠️ Failed to mark mint backlog entry complete:', error);
+  }
+}
+
+async function processMintRecord(record: MintRecord): Promise<{ success: boolean; error?: string }> {
   try {
-    const { minter, tokenId, mintPrice } = log.args as { 
-      minter: string; 
-      tokenId: bigint; 
-      mintPrice: bigint;
-    };
-    
-    const tokenIdNum = Number(tokenId);
-    
-    console.log(`  📝 Processing mint: ${collectionName} #${tokenIdNum} by ${minter.slice(0, 6)}...`);
+    const tokenIdNum = Number(record.tokenId);
+
+    console.log(`  📝 Processing mint: ${record.collectionName} #${tokenIdNum} by ${record.minter.slice(0, 6)}...`);
     
     // 1. Ensure user exists (auto-create if needed)
-    const userId = await ensureUserExists(minter);
+    const userId = await ensureUserExists(record.minter);
     if (!userId) {
       return { success: false, error: 'Failed to create/find user' };
     }
@@ -114,11 +169,11 @@ async function processMintEvent(
     const { error: metadataError } = await supabaseClient
       .from('nft_metadata')
       .upsert({
-        collection_address: collectionAddress.toLowerCase(),
+        collection_address: record.collectionAddress.toLowerCase(),
         token_id: tokenIdNum,
-        owner_address: minter.toLowerCase(),
-        name: `${collectionName} #${tokenIdNum}`,
-        description: `NFT from ${collectionName} collection`,
+        owner_address: record.minter.toLowerCase(),
+        name: `${record.collectionName} #${tokenIdNum}`,
+        description: `NFT from ${record.collectionName} collection`,
         is_listed: false,
         last_synced_at: new Date().toISOString(),
       }, {
@@ -134,7 +189,7 @@ async function processMintEvent(
     const { data: existingActivity } = await supabaseClient
       .from('activities')
       .select('id')
-      .eq('transaction_hash', transactionHash)
+      .eq('transaction_hash', record.transactionHash)
       .eq('activity_type', 'mint')
       .maybeSingle();
     
@@ -144,13 +199,13 @@ async function processMintEvent(
         .insert({
           user_id: userId,
           activity_type: 'mint',
-          from_address: minter.toLowerCase(),
-          nft_name: `${collectionName} #${tokenIdNum}`,
-          collection_address: collectionAddress.toLowerCase(),
+          from_address: record.minter.toLowerCase(),
+          nft_name: `${record.collectionName} #${tokenIdNum}`,
+          collection_address: record.collectionAddress.toLowerCase(),
           token_id: tokenIdNum,
-          transaction_hash: transactionHash,
+          transaction_hash: record.transactionHash,
           currency: 'G',
-          amount: mintPrice.toString(),
+          amount: record.mintPrice.toString(),
           created_at: new Date().toISOString(),
         });
       
@@ -161,13 +216,15 @@ async function processMintEvent(
     
     // 4. Update collection_wallet_mints counter
     const { error: mintCountError } = await supabaseClient.rpc('increment_mint_count', {
-      p_collection_address: collectionAddress.toLowerCase(),
-      p_wallet_address: minter.toLowerCase(),
+      p_collection_address: record.collectionAddress.toLowerCase(),
+      p_wallet_address: record.minter.toLowerCase(),
     });
     
     if (mintCountError) {
       console.error(`  ⚠️  Failed to update mint count (non-critical):`, mintCountError);
     }
+
+    await markMintBacklogComplete(record);
     
     console.log(`  ✅ Successfully processed mint #${tokenIdNum}`);
     return { success: true };
@@ -176,6 +233,101 @@ async function processMintEvent(
     console.error(`  ❌ Error processing mint event:`, error);
     return { success: false, error: error.message };
   }
+}
+
+async function processMintEvent(
+  log: any,
+  collectionAddress: string,
+  collectionName: string,
+  transactionHash: string
+): Promise<{ success: boolean; error?: string }> {
+  const { minter, tokenId, mintPrice } = log.args as {
+    minter: string;
+    tokenId: bigint;
+    mintPrice: bigint;
+  };
+
+  const record: MintRecord = {
+    collectionAddress,
+    collectionName,
+    minter,
+    tokenId,
+    mintPrice,
+    transactionHash,
+    blockNumber: log.blockNumber,
+    logIndex: typeof log.logIndex === 'number' ? log.logIndex : undefined,
+  };
+
+  const result = await processMintRecord(record);
+  if (!result.success && result.error) {
+    await recordMintBacklog(record, result.error);
+  }
+
+  return result;
+}
+
+async function drainMintBacklog(limit = 200): Promise<{ processed: number; failed: number }> {
+  const summary = { processed: 0, failed: 0 };
+  let iterations = 0;
+
+  while (iterations < 10) {
+    iterations++;
+
+    const { data: backlogRows, error } = await supabaseClient
+      .from('mint_backlog')
+      .select('id, collection_address, collection_name, minter_address, token_id, mint_price, transaction_hash, block_number, log_index, retry_count')
+      .in('status', ['pending', 'failed'])
+      .lte('next_retry_at', new Date().toISOString())
+      .order('created_at', { ascending: true })
+      .limit(limit);
+
+    if (error) {
+      console.error('⚠️ Failed to read mint backlog:', error);
+      break;
+    }
+
+    if (!backlogRows || backlogRows.length === 0) break;
+
+    console.log(`📥 Draining ${backlogRows.length} pending mint backlog entries...`);
+
+    for (const row of backlogRows as MintBacklogRow[]) {
+      const record: MintRecord = {
+        collectionAddress: row.collection_address,
+        collectionName: row.collection_name || 'Unknown Collection',
+        minter: row.minter_address,
+        tokenId: BigInt(row.token_id),
+        mintPrice: BigInt(row.mint_price || '0'),
+        transactionHash: row.transaction_hash,
+        blockNumber: row.block_number ? BigInt(row.block_number) : undefined,
+        logIndex: row.log_index ?? undefined,
+      };
+
+      const { success, error: processError } = await processMintRecord(record);
+
+      if (success) {
+        summary.processed++;
+        continue;
+      }
+
+      summary.failed++;
+      const retryCount = row.retry_count + 1;
+      const delayMinutes = Math.min(240, 5 * Math.pow(2, Math.min(retryCount, 5)));
+      const nextRetryAt = new Date(Date.now() + delayMinutes * 60_000).toISOString();
+
+      await supabaseClient
+        .from('mint_backlog')
+        .update({
+          status: 'failed',
+          error_message: processError || 'Unknown backlog processing error',
+          retry_count: retryCount,
+          last_attempt_at: new Date().toISOString(),
+          next_retry_at: nextRetryAt,
+        })
+        .eq('id', row.id);
+    }
+  }
+
+  return summary;
 }
 
 Deno.serve(async (req) => {
@@ -187,12 +339,18 @@ Deno.serve(async (req) => {
   const stats = {
     collectionsScanned: 0,
     mintsProcessed: 0,
+    backlogProcessed: 0,
+    backlogFailed: 0,
     errors: 0,
     blocksProcessed: 0,
   };
 
   try {
     console.log('🚀 Starting NFT mint indexer...\n');
+
+    const backlog = await drainMintBacklog();
+    stats.backlogProcessed = backlog.processed;
+    stats.backlogFailed = backlog.failed;
     
     // Get all factory-deployed collections
     const { data: collections, error: collectionsError } = await supabaseClient
@@ -289,6 +447,8 @@ Deno.serve(async (req) => {
     console.log(`\n✅ Indexing complete!`);
     console.log(`📊 Stats:`);
     console.log(`   Collections scanned: ${stats.collectionsScanned}`);
+    console.log(`   Backlog processed: ${stats.backlogProcessed}`);
+    console.log(`   Backlog failed: ${stats.backlogFailed}`);
     console.log(`   Mints processed: ${stats.mintsProcessed}`);
     console.log(`   Blocks processed: ${stats.blocksProcessed}`);
     console.log(`   Errors: ${stats.errors}`);
