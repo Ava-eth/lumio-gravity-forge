@@ -47,21 +47,22 @@ async function getRailwayLPBalance(wallet: string): Promise<number | null> {
 
 // Minimal ABI fragments for preflight simulation
 const CLAIM_IFACE = new ethers.Interface([
-  "function claim(uint256 lpAmount, uint256 nonce, uint256 deadline, uint256 tokenAmount, bytes signature)",
+  "function claim(uint256 lpAmount, uint256 nonce, uint256 deadline, uint256 signedRate, bytes signature)",
   "function paused() view returns (bool)",
   "function oracleSigner() view returns (address)",
   "function exchangeRate() view returns (uint256)",
   "function getContractTokenBalance() view returns (uint256)",
   "function getNextNonce(address user) view returns (uint256)",
+  "function maxDeadlineDuration() view returns (uint256)",
   "error InvalidSignature()",
-  "error NonceAlreadyUsed(uint256 nonce)",
+  "error NonceOutOfOrder(uint256 got, uint256 expected)",
   "error ExceedsMaxClaim(uint256 requested, uint256 max, uint256 alreadyClaimed)",
+  "error ExceedsTotalSupplyCap(uint256 requested, uint256 remaining)",
   "error InsufficientTokenBalance(uint256 requested, uint256 available)",
-  "error InvalidAmount()",
+  "error AmountTooSmall()",
   "error EnforcedPause()",
   "error SignatureExpired(uint256 deadline)",
   "error DeadlineTooFar(uint256 deadline, uint256 maxAllowed)",
-  "error NonceOutOfOrder(uint256 provided, uint256 expected)",
 ]);
 
 async function preflightClaim(
@@ -71,6 +72,7 @@ async function preflightClaim(
   lpAmountWei: bigint,
   nonce: string,
   deadline: bigint,
+  signedRate: bigint,
   tokenAmount: bigint,
   signature: string,
   expectedSigner: string,
@@ -99,6 +101,12 @@ async function preflightClaim(
     if (BigInt(exchangeRate) === 0n) {
       return { ok: false, reason: "On-chain exchangeRate is 0 — call setExchangeRate first" };
     }
+    if (BigInt(exchangeRate) !== signedRate) {
+      return {
+        ok: false,
+        reason: `signedRate mismatch — on-chain exchangeRate is ${exchangeRate}, edge function signed ${signedRate}. Update lp_migration_config.exchange_rate to match (rate × 1e18).`,
+      };
+    }
 
     if (tokenAmount === 0n) {
       return { ok: false, reason: "Computed tokenAmount is 0 (lpAmount × exchangeRate too small)" };
@@ -115,7 +123,7 @@ async function preflightClaim(
 
   // Final: simulate the actual claim
   try {
-    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), deadline, tokenAmount, signature]);
+    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), deadline, signedRate, signature]);
     await provider.call({ to: contractAddress, from: user, data });
     return { ok: true };
   } catch (e: any) {
@@ -393,13 +401,24 @@ Deno.serve(async (req) => {
       const chainId = CHAIN_ID[chain];
       // Sign for the EFFECTIVE (post-fee) amount — that's what mints on-chain.
       const lpAmountWei = ethers.parseUnits(effectiveLp.toString(), 18);
-      const exchangeRateWei = ethers.parseUnits(String(config.exchange_rate), 18);
-      const tokenAmountWei = (lpAmountWei * exchangeRateWei) / 10n ** 18n;
-      const deadline = BigInt(Math.floor(Date.now() / 1000) + 30 * 60);
 
       const provider = new ethers.JsonRpcProvider(RPC[chain]);
       const migrationContract = new ethers.Contract(contractAddress, CLAIM_IFACE, provider);
-      const nonceBig = await migrationContract.getNextNonce(wallet);
+
+      // Read live contract state — signedRate MUST equal on-chain exchangeRate
+      // (audited v2 contract enforces this; the 4th claim() arg is signedRate,
+      // not tokenAmount). Pull deadline window from the contract too.
+      const [onchainRate, nonceBig, maxDeadline] = await Promise.all([
+        migrationContract.exchangeRate(),
+        migrationContract.getNextNonce(wallet),
+        migrationContract.maxDeadlineDuration().catch(() => 7n * 24n * 60n * 60n),
+      ]);
+      const signedRate: bigint = BigInt(onchainRate);
+      const tokenAmountWei = (lpAmountWei * signedRate) / 10n ** 18n;
+      const nowSec = BigInt(Math.floor(Date.now() / 1000));
+      // Stay safely under maxDeadlineDuration (default 7 days) — cap to 30min or window-30s.
+      const windowSec = maxDeadline > 60n ? (maxDeadline - 60n) : maxDeadline;
+      const deadline = nowSec + (windowSec < 30n * 60n ? windowSec : 30n * 60n);
       const nonce = nonceBig.toString();
 
       const signer = new ethers.Wallet(signerPrivateKey);
@@ -412,58 +431,36 @@ Deno.serve(async (req) => {
         return j({ error: "Oracle signer mismatch with config" }, 500);
       }
 
-      const signatureCandidates = [
-        {
-          mode: "live-v2:user-lp-nonce-deadline-token-chain-contract",
-          hash: ethers.solidityPackedKeccak256(
-            ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
-            [wallet, lpAmountWei, nonceBig, deadline, tokenAmountWei, chainId, contractAddress],
-          ),
-        },
-        {
-          mode: "legacy-v2:user-lp-token-nonce-deadline-chain-contract",
-          hash: ethers.solidityPackedKeccak256(
-            ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
-            [wallet, lpAmountWei, tokenAmountWei, nonceBig, deadline, chainId, contractAddress],
-          ),
-        },
-      ];
+      const messageHash = ethers.solidityPackedKeccak256(
+        ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
+        [wallet, lpAmountWei, nonceBig, deadline, signedRate, chainId, contractAddress],
+      );
+      const signature = await signer.signMessage(ethers.getBytes(messageHash));
 
-      let signature = "";
-      let signatureMode = "";
-      let preflight: Awaited<ReturnType<typeof preflightClaim>> = { ok: false, reason: "No signature candidate tested" };
-      for (const candidate of signatureCandidates) {
-        const candidateSignature = await signer.signMessage(ethers.getBytes(candidate.hash));
-        preflight = await preflightClaim(
-          RPC[chain],
-          contractAddress,
-          wallet,
-          lpAmountWei,
-          nonce,
-          deadline,
-          tokenAmountWei,
-          candidateSignature,
-          signer.address,
-        );
-        if (preflight.ok) {
-          signature = candidateSignature;
-          signatureMode = candidate.mode;
-          break;
-        }
-        if (preflight.reason !== "InvalidSignature") break;
-      }
+      const preflight = await preflightClaim(
+        RPC[chain],
+        contractAddress,
+        wallet,
+        lpAmountWei,
+        nonce,
+        deadline,
+        signedRate,
+        tokenAmountWei,
+        signature,
+        signer.address,
+      );
       if (!preflight.ok) {
         return j(
           {
             error: `Claim would revert on-chain: ${preflight.reason}`,
             preflight_reason: preflight.reason,
-            signature_mode_tested: signatureMode || signatureCandidates.map((c) => c.mode).join(","),
             hint:
               "Check the LP Migration Diagnostics in the admin panel — usually a paused contract, wrong exchangeRate (must be rate × 1e18), oracleSigner mismatch, or empty contract token balance.",
           },
           400,
         );
       }
+
 
 
       // 8. Atomically: mark challenge used, insert reservation, deduct LP
@@ -482,7 +479,6 @@ Deno.serve(async (req) => {
         chain,
         nonce,
         signature,
-        signature_mode: signatureMode,
         lp_amount_wei: lpAmountWei.toString(),
         contract_address: contractAddress,
         chain_id: chainId,
@@ -544,6 +540,7 @@ Deno.serve(async (req) => {
         nonce,
         deadline: deadline.toString(),
         lp_amount_wei: lpAmountWei.toString(),
+        signed_rate: signedRate.toString(),
         token_amount_wei: tokenAmountWei.toString(),
         chain_id: chainId,
         contract_address: contractAddress,
