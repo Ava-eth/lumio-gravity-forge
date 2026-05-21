@@ -550,6 +550,38 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Admin debug endpoint (secure): POST /debug { wallet, nonce }
+    // Returns claim, transactions, balances and burn audit rows for investigation.
+    // Protected by x-admin-key header matching ADMIN_API_KEY.
+    if (action === "debug" && req.method === "POST") {
+      const adminKey = req.headers.get("x-admin-key") || "";
+      if (!ADMIN_API_KEY || adminKey !== ADMIN_API_KEY) return j({ error: "unauthorized" }, 403);
+      const body = await req.json().catch(() => ({}));
+      const wallet = (body.wallet || "").toLowerCase();
+      const nonce = body.nonce ? String(body.nonce) : null;
+      if (!ethers.isAddress(wallet)) return j({ error: "invalid wallet" }, 400);
+
+      try {
+        const claimQ = await supabase.from("lp_migration_claims").select("*").eq("wallet_address", wallet).maybeSingle();
+        const txQ = await supabase.from("lp_transactions").select("*").eq("user_wallet", wallet).order("created_at", { ascending: false }).limit(20);
+        const balQ = await supabase.from("lp_balances").select("*").eq("user_wallet", wallet).maybeSingle();
+        const burnsQ = await supabase.from("lp_burns").select("*").eq("wallet_address", wallet).order("created_at", { ascending: false }).limit(20);
+
+        return j({
+          claim: claimQ.data ?? null,
+          claim_error: claimQ.error ? String(claimQ.error.message || claimQ.error) : null,
+          transactions: txQ.data ?? [],
+          transactions_error: txQ.error ? String(txQ.error.message || txQ.error) : null,
+          balance: balQ.data ?? null,
+          balance_error: balQ.error ? String(balQ.error.message || balQ.error) : null,
+          burns: burnsQ.data ?? [],
+          burns_error: burnsQ.error ? String(burnsQ.error.message || burnsQ.error) : null,
+        });
+      } catch (e) {
+        return j({ error: String(e?.message || e) }, 500);
+      }
+    }
+
     // ──────────────────────────────────────────────────────
     // POST /confirm  { wallet, nonce, tx_hash }
     // Verifies the on-chain receipt before marking confirmed.
