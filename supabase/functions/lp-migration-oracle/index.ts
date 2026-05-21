@@ -47,21 +47,22 @@ async function getRailwayLPBalance(wallet: string): Promise<number | null> {
 
 // Minimal ABI fragments for preflight simulation
 const CLAIM_IFACE = new ethers.Interface([
-  "function claim(uint256 lpAmount, uint256 nonce, uint256 deadline, uint256 tokenAmount, bytes signature)",
+  "function claim(uint256 lpAmount, uint256 nonce, uint256 deadline, uint256 signedRate, bytes signature)",
   "function paused() view returns (bool)",
   "function oracleSigner() view returns (address)",
   "function exchangeRate() view returns (uint256)",
   "function getContractTokenBalance() view returns (uint256)",
   "function getNextNonce(address user) view returns (uint256)",
+  "function maxDeadlineDuration() view returns (uint256)",
   "error InvalidSignature()",
-  "error NonceAlreadyUsed(uint256 nonce)",
+  "error NonceOutOfOrder(uint256 got, uint256 expected)",
   "error ExceedsMaxClaim(uint256 requested, uint256 max, uint256 alreadyClaimed)",
+  "error ExceedsTotalSupplyCap(uint256 requested, uint256 remaining)",
   "error InsufficientTokenBalance(uint256 requested, uint256 available)",
-  "error InvalidAmount()",
+  "error AmountTooSmall()",
   "error EnforcedPause()",
   "error SignatureExpired(uint256 deadline)",
   "error DeadlineTooFar(uint256 deadline, uint256 maxAllowed)",
-  "error NonceOutOfOrder(uint256 provided, uint256 expected)",
 ]);
 
 async function preflightClaim(
