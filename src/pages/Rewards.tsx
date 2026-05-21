@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
 import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, RewardSection } from '@/hooks/useRewards';
-import { useLPBalance } from '@/hooks/useLPMint';
+import { useLPBalance, useLPMint } from '@/hooks/useLPMint';
 import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
 import { useWalletHasDiscordRole, checkWalletHasRole } from '@/hooks/useDiscordRoles';
 import { awardLP } from '@/services/lpPurchaseApi';
