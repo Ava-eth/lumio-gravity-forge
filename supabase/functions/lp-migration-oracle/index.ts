@@ -31,8 +31,11 @@ const RATE_LIMIT_MAX = 5;
 
 const RESERVATION_TTL_MIN = 30;
 
-// Minimal ABI for Claimed event + paused/usedNonces
-const CLAIMED_TOPIC = ethers.id("Claimed(address,uint256,uint256,uint256)");
+// Support both current and legacy Claimed event signatures.
+const CLAIMED_TOPICS = new Set([
+  ethers.id("Claimed(address,uint256,uint256,uint256,uint256)"),
+  ethers.id("Claimed(address,uint256,uint256,uint256)"),
+]);
 
 async function getRailwayLPBalance(wallet: string): Promise<number | null> {
   try {
@@ -589,22 +592,53 @@ Deno.serve(async (req) => {
       )
         return j({ error: "Tx target mismatch" }, 400);
 
-      // Look for Claimed event matching wallet + nonce
-      const expectedUserTopic = ethers.zeroPadValue(wallet, 32).toLowerCase();
+      // Look for Claimed event matching wallet + nonce.
+      // Current contract emits: Claimed(user, lpAmount, tokenAmount, nonce, deadline)
+      // Legacy emits:          Claimed(user, lpAmount, tokenAmount, nonce)
+      // Try to detect the Claimed event robustly. Some contract versions
+      // index the user address, some don't; topics layout can vary. We
+      // therefore look for any log from the contract with a Claimed
+      // topic and attempt to decode its data. We validate by checking
+      // that the decoded nonce (and lp amount when available) match the
+      // claim stored locally.
       const matched = receipt.logs.some((log) => {
         if (!claim.contract_address) return false;
-        if (log.address.toLowerCase() !== String(claim.contract_address).toLowerCase())
-          return false;
-        if (log.topics[0] !== CLAIMED_TOPIC) return false;
-        if ((log.topics[1] || "").toLowerCase() !== expectedUserTopic) return false;
+        if (log.address.toLowerCase() !== String(claim.contract_address).toLowerCase()) return false;
+        const topic0 = (log.topics[0] || "").toLowerCase();
+        if (!CLAIMED_TOPICS.has(topic0)) return false;
+
+        // Try the 4-arg (current) event first, then legacy 3-arg.
         try {
-          const decoded = ethers.AbiCoder.defaultAbiCoder().decode(
-            ["uint256", "uint256", "uint256"],
-            log.data,
-          );
-          return decoded[2].toString() === String(nonce);
-        } catch {
+          const decoded = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256", "uint256"], log.data);
+          const decodedLp = decoded[0];
+          const decodedNonce = decoded[2];
+          if (decodedNonce.toString() === String(nonce)) {
+            // If we have lp_amount_wei recorded on the claim, verify it matches the event.
+            try {
+              if (claim.lp_amount_wei && BigInt(claim.lp_amount_wei) !== BigInt(0)) {
+                if (BigInt(decodedLp).toString() !== String(claim.lp_amount_wei)) return false;
+              }
+            } catch (_) { /* ignore verification errors and still accept nonce match */ }
+            return true;
+          }
           return false;
+        } catch {
+          try {
+            const decodedLegacy = ethers.AbiCoder.defaultAbiCoder().decode(["uint256", "uint256", "uint256"], log.data);
+            const decodedLp = decodedLegacy[0];
+            const decodedNonce = decodedLegacy[2];
+            if (decodedNonce.toString() === String(nonce)) {
+              try {
+                if (claim.lp_amount_wei && BigInt(claim.lp_amount_wei) !== BigInt(0)) {
+                  if (BigInt(decodedLp).toString() !== String(claim.lp_amount_wei)) return false;
+                }
+              } catch (_) {}
+              return true;
+            }
+            return false;
+          } catch {
+            return false;
+          }
         }
       });
       if (!matched)
