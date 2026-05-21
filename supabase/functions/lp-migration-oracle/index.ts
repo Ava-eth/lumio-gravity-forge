@@ -59,6 +59,9 @@ const CLAIM_IFACE = new ethers.Interface([
   "error InsufficientTokenBalance(uint256 requested, uint256 available)",
   "error InvalidAmount()",
   "error EnforcedPause()",
+  "error SignatureExpired(uint256 deadline)",
+  "error DeadlineTooFar(uint256 deadline, uint256 maxAllowed)",
+  "error NonceOutOfOrder(uint256 provided, uint256 expected)",
 ]);
 
 async function preflightClaim(
@@ -424,6 +427,8 @@ Deno.serve(async (req) => {
         wallet,
         lpAmountWei,
         nonce,
+        deadline,
+        tokenAmountWei,
         signature,
         signer.address,
       );
@@ -515,7 +520,9 @@ Deno.serve(async (req) => {
       return j({
         signature,
         nonce,
+        deadline: deadline.toString(),
         lp_amount_wei: lpAmountWei.toString(),
+        token_amount_wei: tokenAmountWei.toString(),
         chain_id: chainId,
         contract_address: contractAddress,
         tokens_expected: tokensReceived,
