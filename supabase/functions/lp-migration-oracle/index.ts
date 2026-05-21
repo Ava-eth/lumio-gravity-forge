@@ -47,17 +47,21 @@ async function getRailwayLPBalance(wallet: string): Promise<number | null> {
 
 // Minimal ABI fragments for preflight simulation
 const CLAIM_IFACE = new ethers.Interface([
-  "function claim(uint256 lpAmount, uint256 nonce, bytes signature)",
+  "function claim(uint256 lpAmount, uint256 nonce, uint256 deadline, uint256 tokenAmount, bytes signature)",
   "function paused() view returns (bool)",
   "function oracleSigner() view returns (address)",
   "function exchangeRate() view returns (uint256)",
   "function getContractTokenBalance() view returns (uint256)",
+  "function getNextNonce(address user) view returns (uint256)",
   "error InvalidSignature()",
   "error NonceAlreadyUsed(uint256 nonce)",
   "error ExceedsMaxClaim(uint256 requested, uint256 max, uint256 alreadyClaimed)",
   "error InsufficientTokenBalance(uint256 requested, uint256 available)",
   "error InvalidAmount()",
   "error EnforcedPause()",
+  "error SignatureExpired(uint256 deadline)",
+  "error DeadlineTooFar(uint256 deadline, uint256 maxAllowed)",
+  "error NonceOutOfOrder(uint256 provided, uint256 expected)",
 ]);
 
 async function preflightClaim(
@@ -66,6 +70,8 @@ async function preflightClaim(
   user: string,
   lpAmountWei: bigint,
   nonce: string,
+  deadline: bigint,
+  tokenAmount: bigint,
   signature: string,
   expectedSigner: string,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
@@ -94,7 +100,6 @@ async function preflightClaim(
       return { ok: false, reason: "On-chain exchangeRate is 0 — call setExchangeRate first" };
     }
 
-    const tokenAmount = (lpAmountWei * BigInt(exchangeRate)) / 10n ** 18n;
     if (tokenAmount === 0n) {
       return { ok: false, reason: "Computed tokenAmount is 0 (lpAmount × exchangeRate too small)" };
     }
@@ -110,7 +115,7 @@ async function preflightClaim(
 
   // Final: simulate the actual claim
   try {
-    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), signature]);
+    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), deadline, tokenAmount, signature]);
     await provider.call({ to: contractAddress, from: user, data });
     return { ok: true };
   } catch (e: any) {
@@ -385,16 +390,17 @@ Deno.serve(async (req) => {
           return j({ error: "Exceeds per-wallet claim cap" }, 400);
       }
 
-      // 7. Crypto-random nonce (kept within Postgres `bigint` range)
-      // Use a 64-bit-safe construction: Date.now() * 1_000_000 + random(0..999999)
-      // This stays well under 9_223_372_036_854_775_807 while remaining unique.
-      const rv = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
-      const nonceBig = BigInt(Date.now()) * 1000000n + BigInt(rv);
-      const nonce = nonceBig.toString();
-
       const chainId = CHAIN_ID[chain];
       // Sign for the EFFECTIVE (post-fee) amount — that's what mints on-chain.
       const lpAmountWei = ethers.parseUnits(effectiveLp.toString(), 18);
+      const exchangeRateWei = ethers.parseUnits(String(config.exchange_rate), 18);
+      const tokenAmountWei = (lpAmountWei * exchangeRateWei) / 10n ** 18n;
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 30 * 60);
+
+      const provider = new ethers.JsonRpcProvider(RPC[chain]);
+      const migrationContract = new ethers.Contract(contractAddress, CLAIM_IFACE, provider);
+      const nonceBig = await migrationContract.getNextNonce(wallet);
+      const nonce = nonceBig.toString();
 
       const signer = new ethers.Wallet(signerPrivateKey);
 
@@ -407,8 +413,8 @@ Deno.serve(async (req) => {
       }
 
       const messageHash = ethers.solidityPackedKeccak256(
-        ["address", "uint256", "uint256", "uint256", "address"],
-        [wallet, lpAmountWei, nonce, chainId, contractAddress],
+        ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
+        [wallet, lpAmountWei, nonceBig, deadline, tokenAmountWei, chainId, contractAddress],
       );
       const signature = await signer.signMessage(ethers.getBytes(messageHash));
 
@@ -421,6 +427,8 @@ Deno.serve(async (req) => {
         wallet,
         lpAmountWei,
         nonce,
+        deadline,
+        tokenAmountWei,
         signature,
         signer.address,
       );
@@ -512,7 +520,9 @@ Deno.serve(async (req) => {
       return j({
         signature,
         nonce,
+        deadline: deadline.toString(),
         lp_amount_wei: lpAmountWei.toString(),
+        token_amount_wei: tokenAmountWei.toString(),
         chain_id: chainId,
         contract_address: contractAddress,
         tokens_expected: tokensReceived,

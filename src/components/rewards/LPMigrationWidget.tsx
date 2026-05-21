@@ -72,7 +72,13 @@ export function LPMigrationWidget() {
         address: contractAddress as `0x${string}`,
         abi: LP_MIGRATION_ABI,
         functionName: "claim",
-        args: [BigInt(sigData.lp_amount_wei), BigInt(sigData.nonce), sigData.signature as `0x${string}`],
+        args: [
+          BigInt(sigData.lp_amount_wei),
+          BigInt(sigData.nonce),
+          BigInt(sigData.deadline),
+          BigInt(sigData.token_amount_wei),
+          sigData.signature as `0x${string}`,
+        ],
       } as any);
 
       setTxHash(hash);
