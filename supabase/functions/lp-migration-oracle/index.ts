@@ -67,21 +67,64 @@ async function preflightClaim(
   lpAmountWei: bigint,
   nonce: string,
   signature: string,
+  expectedSigner: string,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const provider = new ethers.JsonRpcProvider(rpc);
+  const contract = new ethers.Contract(contractAddress, CLAIM_IFACE, provider);
+
+  // Step-by-step diagnostic reads to surface a precise reason
   try {
-    const provider = new ethers.JsonRpcProvider(rpc);
+    const [paused, onchainSigner, exchangeRate, tokenBalance] = await Promise.all([
+      contract.paused().catch(() => false),
+      contract.oracleSigner().catch(() => null),
+      contract.exchangeRate().catch(() => 0n),
+      contract.getContractTokenBalance().catch(() => 0n),
+    ]);
+
+    if (paused) return { ok: false, reason: "Contract is paused (EnforcedPause)" };
+
+    if (!onchainSigner || String(onchainSigner).toLowerCase() !== expectedSigner.toLowerCase()) {
+      return {
+        ok: false,
+        reason: `Oracle signer mismatch — contract expects ${onchainSigner}, edge function signs as ${expectedSigner}. Call setOracleSigner on the contract.`,
+      };
+    }
+
+    if (BigInt(exchangeRate) === 0n) {
+      return { ok: false, reason: "On-chain exchangeRate is 0 — call setExchangeRate first" };
+    }
+
+    const tokenAmount = (lpAmountWei * BigInt(exchangeRate)) / 10n ** 18n;
+    if (tokenAmount === 0n) {
+      return { ok: false, reason: "Computed tokenAmount is 0 (lpAmount × exchangeRate too small)" };
+    }
+    if (BigInt(tokenBalance) < tokenAmount) {
+      return {
+        ok: false,
+        reason: `Contract token balance too low — needs ${tokenAmount}, has ${tokenBalance}. Fund the migration contract.`,
+      };
+    }
+  } catch (e: any) {
+    console.error("[preflight] diagnostic read failed:", e?.message || e);
+  }
+
+  // Final: simulate the actual claim
+  try {
     const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), signature]);
     await provider.call({ to: contractAddress, from: user, data });
     return { ok: true };
   } catch (e: any) {
     const errData = e?.data || e?.error?.data || e?.info?.error?.data;
-    if (errData && typeof errData === "string") {
+    if (errData && typeof errData === "string" && errData !== "0x") {
       try {
         const parsed = CLAIM_IFACE.parseError(errData);
         if (parsed) return { ok: false, reason: parsed.name };
       } catch {}
     }
-    return { ok: false, reason: e?.shortMessage || e?.message || "Unknown revert" };
+    return {
+      ok: false,
+      reason: `${e?.shortMessage || e?.message || "Unknown revert"} — likely InvalidSignature (signer/chainId/contract mismatch)`,
+    };
   }
 }
 
