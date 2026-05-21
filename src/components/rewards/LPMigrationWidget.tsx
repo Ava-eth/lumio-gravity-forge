@@ -1,6 +1,7 @@
 import { useState, useCallback } from "react";
 import { useWallet } from "@/hooks/useWallet";
 import { useLPMigrationEligibility, requestMigrationSignature, confirmMigrationClaim } from "@/hooks/useLPMigration";
+import { useLPBalance } from "@/hooks/useLPPurchase";
 import { LP_MIGRATION_ABI } from "@/config/lp-migration-abi";
 import { useWriteContract, useWaitForTransactionReceipt, useSignMessage } from "wagmi";
 import { parseUnits } from "viem";
@@ -15,6 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, ArrowRightLeft, Coins, AlertCircle, CheckCircle2, Wallet, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
+import gravityLogo from "@/assets/gravity-logo.png";
 
 const MONAD_LOGO = "https://imagedelivery.net/BXluQx4ige9GuW0Ia56BHw/e4f52d39-f5f7-4a26-7a498a5b7200/original";
 
@@ -24,6 +26,9 @@ export function LPMigrationWidget() {
   const { address, isConnected } = useWallet();
   const { data: eligibility, isLoading, refetch } = useLPMigrationEligibility(address);
   const queryClient = useQueryClient();
+
+  // Unified LP balance source — same as "Your LP Balance" card (Railway).
+  const { data: lpBalanceData } = useLPBalance(address);
 
   const [chain, setChain] = useState<"gravity" | "monad">("gravity");
   const [lpAmount, setLpAmount] = useState("");
@@ -40,7 +45,8 @@ export function LPMigrationWidget() {
 
   const chainId = chain === "gravity" ? 1625 : 143;
 
-  const maxLP = eligibility?.lp_available || 0;
+  // Use the unified Railway balance; eligibility.lp_available is only a fallback.
+  const maxLP = Math.floor(Number(lpBalanceData?.balance ?? eligibility?.lp_available ?? 0));
   const rate = eligibility?.exchange_rate || 1;
   const tokenSymbol = eligibility?.token_symbol || "TOKEN";
   const migrationFee = eligibility?.migration_fee_lp || 0;
@@ -176,7 +182,7 @@ export function LPMigrationWidget() {
               {eligibility.gravity_contract && (
                 <SelectItem value="gravity">
                   <span className="flex items-center gap-2">
-                    <img src="/lovable-uploads/647cd42e-4160-4164-9e33-a21e0903a043.png" className="w-4 h-4 rounded-full" alt="" />
+                    <img src={gravityLogo} className="w-4 h-4 rounded-full" alt="Gravity" />
                     Gravity Chain
                   </span>
                 </SelectItem>
