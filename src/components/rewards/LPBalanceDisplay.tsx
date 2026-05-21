@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Coins, TrendingUp, TrendingDown, Wallet } from 'lucide-react';
-import { useLPMint } from '@/hooks/useLPMint';
+import { useLPBalance } from '@/hooks/useLPMint';
 import { cn } from '@/lib/utils';
 
 interface LPBalanceDisplayProps {
@@ -12,13 +12,7 @@ interface LPBalanceDisplayProps {
 }
 
 export function LPBalanceDisplay({ walletAddress, className, compact = false }: LPBalanceDisplayProps) {
-  const { lpBalance, isLoadingBalance, fetchLPBalance } = useLPMint();
-
-  useEffect(() => {
-    if (walletAddress) {
-      fetchLPBalance(walletAddress);
-    }
-  }, [walletAddress, fetchLPBalance]);
+  const { data: lpBalance, isLoading: isLoadingBalance } = useLPBalance(walletAddress);
 
   if (!walletAddress) return null;
 

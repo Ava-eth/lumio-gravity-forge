@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Coins, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useLPMint } from '@/hooks/useLPMint';
+import { useLPBalance, useLPMint } from '@/hooks/useLPMint';
 import { cn } from '@/lib/utils';
 
 interface LPMintButtonProps {
@@ -39,26 +39,16 @@ export function LPMintButton({
   const [isLPMinting, setIsLPMinting] = useState(false);
   const [currentReferenceId, setCurrentReferenceId] = useState<string | null>(null);
   
+  const { data: lpBalance, isLoading: isLoadingBalance } = useLPBalance(walletAddress);
   const {
-    lpBalance,
-    isLoadingBalance,
     isPurchasing,
-    fetchLPBalance,
     initiatePurchase,
     confirmPurchase,
     cancelPurchase,
-    checkSufficientBalance,
   } = useLPMint();
 
-  // Fetch LP balance on mount
-  useEffect(() => {
-    if (walletAddress && lpEnabled) {
-      fetchLPBalance(walletAddress);
-    }
-  }, [walletAddress, lpEnabled, fetchLPBalance]);
-
   const totalLPCost = lpPrice * quantity;
-  const hasSufficientLP = checkSufficientBalance(totalLPCost);
+  const hasSufficientLP = (lpBalance?.balance || 0) >= totalLPCost;
 
   const handleLPMint = async () => {
     if (!walletAddress || !lpEnabled) return;

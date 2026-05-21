@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
-import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive, History } from 'lucide-react';
+import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive, History, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -12,11 +12,10 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { useWallet } from '@/hooks/useWallet';
 import { useRewardSections, useClaimReward, useUserCooldowns, RewardCard, RewardSection } from '@/hooks/useRewards';
-import { useLPMint } from '@/hooks/useLPMint';
+import { useLPBalance } from '@/hooks/useLPMint';
 import { useNFTOwnershipCheck } from '@/hooks/useNFTOwnership';
 import { useWalletHasDiscordRole, checkWalletHasRole } from '@/hooks/useDiscordRoles';
 import { awardLP } from '@/services/lpPurchaseApi';
-import { LPBalanceDisplay } from '@/components/rewards/LPBalanceDisplay';
 import { LPCollectionsGrid } from '@/components/rewards/LPCollectionsGrid';
 import { LumioDollGame } from '@/components/rewards/LumioDollGame';
 import { RaffleSectionV2 } from '@/components/rewards/RaffleSectionV2';
@@ -72,17 +71,10 @@ export default function Rewards() {
     data: cooldowns
   } = useUserCooldowns(address);
   const {
-    lpBalance,
-    isLoadingBalance,
-    fetchLPBalance
-  } = useLPMint();
-
-  // Refresh LP balance on mount
-  useEffect(() => {
-    if (address) {
-      fetchLPBalance(address);
-    }
-  }, [address, fetchLPBalance]);
+    data: lpBalance,
+    isLoading: isLoadingBalance,
+    refetch: refetchLPBalance
+  } = useLPBalance(address);
 
   // Find the active section
   const activeSection = useMemo(() => {
@@ -157,7 +149,17 @@ export default function Rewards() {
       
       {/* LP Balance Banner - Top Right */}
       {address && <div className="fixed top-20 right-4 z-40">
-          <LPBalanceDisplay walletAddress={address} compact />
+          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-lumio-primary/10 border border-lumio-primary/20">
+            <Coins className="w-4 h-4 text-lumio-primary" />
+            {isLoadingBalance ? (
+              <Loader2 className="w-4 h-4 animate-spin text-lumio-primary" />
+            ) : (
+              <>
+                <span className="font-bold text-lumio-primary">{lpBalance?.balance || 0}</span>
+                <Badge variant="secondary" className="text-xs">LP</Badge>
+              </>
+            )}
+          </div>
         </div>}
       
       <div className="container mx-auto px-4 py-8">
@@ -207,7 +209,7 @@ export default function Rewards() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-6">
                   {[1, 2, 3, 4, 5, 6].map(i => <Skeleton key={i} className="h-48" />)}
                 </div>
-              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} onLPAwarded={() => address && fetchLPBalance(address)} /> : <Card className="p-8 text-center">
+              </div> : activeSection ? <SectionContent section={activeSection} cooldowns={cooldowns || {}} walletAddress={address} discordId={user?.discord_id} isConnected={isConnected} onLPAwarded={() => refetchLPBalance()} /> : <Card className="p-8 text-center">
                 <Gift className="w-16 h-16 mx-auto mb-4 text-muted-foreground opacity-50" />
                 <h2 className="text-xl font-semibold mb-2">No Rewards Available</h2>
                 <p className="text-muted-foreground">Check back later for new rewards!</p>
@@ -667,8 +669,51 @@ function OverviewSection() {
       {/* LP Migration Widget */}
       <LPMigrationWidget />
 
-      {/* LP Balance Card */}
-      <LPBalanceDisplay walletAddress={address} />
+      {/* LP Balance Card - Now using single source of truth from useLPMint() */}
+      <Card className="bg-card/50 backdrop-blur border-lumio-primary/30">
+        <CardHeader className="pb-2">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Wallet className="w-5 h-5 text-lumio-primary" />
+            Your LP Balance
+            <Badge variant="secondary" className="text-xs ml-auto">Beta</Badge>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {isLoadingBalance ? (
+            <div className="flex items-center justify-center py-4">
+              <Loader2 className="w-8 h-8 animate-spin text-lumio-primary" />
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Coins className="w-8 h-8 text-lumio-primary" />
+                  <div>
+                    <span className="text-3xl font-bold">{lpBalance?.balance || 0}</span>
+                    <span className="text-lg text-muted-foreground ml-2">LP</span>
+                  </div>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <div className="flex items-center gap-2 p-3 bg-green-500/10 rounded-lg">
+                  <TrendingUp className="w-4 h-4 text-green-500" />
+                  <div>
+                    <div className="text-xs text-muted-foreground">Campaigns</div>
+                    <div className="font-semibold text-green-500">{lpBalance?.campaignsCompleted || 0} completed</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 p-3 bg-purple-500/10 rounded-lg">
+                  <Wallet className="w-4 h-4 text-purple-500" />
+                  <div>
+                    <div className="text-xs text-muted-foreground">Discord</div>
+                    <div className="font-semibold text-purple-500">{lpBalance?.displayName || 'Connected'}</div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Quick Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">

@@ -16,7 +16,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { useLPMint } from '@/hooks/useLPMint';
+import { useLPBalance } from '@/hooks/useLPMint';
+import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '@/lib/utils';
 import confetti from 'canvas-confetti';
 import { useLumioDollConfig, DollLayer } from '@/hooks/useLumioDoll';
@@ -45,7 +46,8 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [animatingLayer, setAnimatingLayer] = useState<number | null>(null);
   
-  const { lpBalance, isLoadingBalance, fetchLPBalance, checkSufficientBalance } = useLPMint();
+  const queryClient = useQueryClient();
+  const { data: lpBalance, isLoading: isLoadingBalance } = useLPBalance(walletAddress);
   const { data: dbLayers, isLoading: isLoadingConfig, refetch: refetchConfig } = useLumioDollConfig();
 
   // Use database layers if available, otherwise fall back to defaults
@@ -95,7 +97,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
     if (!walletAddress || isProcessing) return;
     
     const layer = dollLayers[layerIndex];
-    if (!checkSufficientBalance(layer.lp_cost)) {
+    if ((lpBalance?.balance || 0) < layer.lp_cost) {
       toast({
         title: 'Insufficient LP',
         description: `You need ${layer.lp_cost} LP to attempt this layer`,
@@ -160,7 +162,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
       setIsProcessing(false);
       setAnimatingLayer(null);
     }
-  }, [walletAddress, isProcessing, checkSufficientBalance, accumulatedReward, toast, dollLayers]);
+  }, [walletAddress, isProcessing, lpBalance, accumulatedReward, toast, dollLayers]);
 
   const startGame = useCallback(() => {
     resetGame();
@@ -318,7 +320,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
           <Button 
             onClick={startGame}
             className="w-full h-14 text-lg font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90"
-            disabled={isLoadingConfig || !dollLayers[0] || !checkSufficientBalance(dollLayers[0].lp_cost)}
+            disabled={isLoadingConfig || !dollLayers[0] || (lpBalance?.balance || 0) < dollLayers[0].lp_cost}
           >
             <Gift className="w-5 h-5 mr-2" />
             Start Game ({dollLayers[0]?.lp_cost || 10} LP)
@@ -344,7 +346,7 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
                 "flex-1 h-14 text-lg font-bold bg-gradient-to-r from-lumio-primary to-lumio-secondary hover:opacity-90",
                 currentLayer === 0 && "w-full"
               )}
-              disabled={isProcessing || !dollLayers[currentLayer] || !checkSufficientBalance(dollLayers[currentLayer].lp_cost)}
+              disabled={isProcessing || !dollLayers[currentLayer] || (lpBalance?.balance || 0) < dollLayers[currentLayer].lp_cost}
             >
               {isProcessing ? (
                 <>

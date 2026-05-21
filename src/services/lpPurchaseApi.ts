@@ -522,11 +522,13 @@ export async function getLPAwardHistory(
   walletAddress: string,
   limit: number = 50
 ): Promise<LPAwardHistoryResponse> {
-  const response = await fetch(
-    `${LP_AWARD_API_BASE}/award-history/${walletAddress.toLowerCase()}?limit=${limit}`
-  );
+  const url = `${LP_AWARD_API_BASE}/award-history/${walletAddress.toLowerCase()}?limit=${limit}`;
+  console.log('[getLPAwardHistory] Fetching:', url);
   
+  const response = await fetch(url);
   const data = await response.json();
+  
+  console.log('[getLPAwardHistory] Response:', { status: response.status, data });
   
   if (!response.ok || !data.success) {
     throw new Error(data.message || data.error || 'Failed to fetch LP award history');

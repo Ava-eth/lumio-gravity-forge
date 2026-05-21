@@ -20,6 +20,10 @@ const LEGACY_LP_BALANCE_API =
 const LP_PURCHASE_API_BASE =
   Deno.env.get("LP_PURCHASE_API_BASE") ||
   "https://lumio-bot-production.up.railway.app/api/lp-purchase";
+const LP_BURN_API_PROXY =
+  Deno.env.get("LP_BURN_API_PROXY") ||
+  "https://lumio-bot-production.up.railway.app/api/internal/marketplace/burn-request";
+const ADMIN_API_KEY = Deno.env.get("ADMIN_API_KEY") || "";
 
 // Sliding-window rate limit per wallet on /sign
 const RATE_LIMIT_WINDOW_SEC = 60;
@@ -39,7 +43,9 @@ async function getRailwayLPBalance(wallet: string): Promise<number | null> {
     const balance = Number(data?.balance);
     if (!Number.isFinite(balance) || balance < 0) return null;
 
-    return Math.trunc(balance);
+    // Use rounding to avoid systematic off-by-one truncation errors
+    // when Railway reports fractional values.
+    return Math.round(balance);
   } catch {
     return null;
   }
@@ -487,20 +493,10 @@ Deno.serve(async (req) => {
       });
       if (insErr) return j({ error: insErr.message }, 500);
 
-      const { error: lpErr } = await supabase
-        .from("lp_balances")
-        .upsert(
-          {
-            user_wallet: wallet,
-            balance: Math.max(0, lpBalance - lpAmount),
-            total_earned: 0,
-            total_spent: Number(lpData?.total_spent || 0) + lpAmount,
-            last_synced_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_wallet" },
-        );
-      if (lpErr) console.error("LP deduct failed:", lpErr);
+      // NOTE: Do not update `lp_balances` here. We defer authoritative
+      // balance updates until after Railway `/confirm` (in the `confirm`
+      // action) to avoid optimistic drift. Local DB will reflect a
+      // reservation via `lp_migration_claims` and `lp_transactions`.
 
       // Create an external LP purchase reservation in the legacy LP backend
       let externalTxId: string | null = null;
@@ -651,7 +647,30 @@ Deno.serve(async (req) => {
             if (!confirmResp.ok) {
               console.warn('LP purchase confirm failed', await confirmResp.text());
             } else {
-              // Optionally invalidate or mark the external-ref on local tx rows
+              // Parse authoritative response from Railway and sync local cache
+              let confirmData: any = null;
+              try {
+                confirmData = await confirmResp.json();
+              } catch (e) {
+                console.warn('Failed parsing confirm response JSON', e);
+              }
+
+              // If Railway returns a new_balance field, use it as the single source
+              // of truth and upsert our local lp_balances to match exactly.
+              if (confirmData && (confirmData.new_balance !== undefined || confirmData.balance !== undefined)) {
+                const newBalance = Number(confirmData.new_balance ?? confirmData.balance);
+                if (Number.isFinite(newBalance)) {
+                  try {
+                    await supabase
+                      .from('lp_balances')
+                      .upsert({ user_wallet: wallet, balance: Math.max(0, Math.round(newBalance)), updated_at: new Date().toISOString() }, { onConflict: ['user_wallet'] });
+                  } catch (e) {
+                    console.warn('Failed syncing lp_balances from confirm response', e);
+                  }
+                }
+              }
+
+              // Mark the reservation as completed locally
               await supabase
                 .from('lp_transactions')
                 .update({ status: 'completed' })
@@ -665,6 +684,49 @@ Deno.serve(async (req) => {
         }
       } catch (e) {
         console.warn('Failed locating reserve tx for external confirm', e);
+      }
+
+      // Burn the LP via bot API to record audit trail + permanent destruction
+      if (ADMIN_API_KEY) {
+        try {
+          const burnResp = await fetch(`https://lumio-bot-production.up.railway.app/api/lp/burn`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-key': ADMIN_API_KEY,
+            },
+            body: JSON.stringify({
+              wallet_address: wallet,
+              amount: Number(claim.lp_spent),
+              reason: `migration:${claim.nonce}`,
+            }),
+          });
+          if (!burnResp.ok) {
+            console.warn('LP burn audit failed', await burnResp.text());
+          } else {
+            let burnData: any = null;
+            try {
+              burnData = await burnResp.json();
+            } catch (e) {
+              console.warn('Failed parsing burn response JSON', e);
+            }
+            // Sync new_balance from burn response if present
+            if (burnData && (burnData.new_balance !== undefined || burnData.balance !== undefined)) {
+              const newBalance = Number(burnData.new_balance ?? burnData.balance);
+              if (Number.isFinite(newBalance)) {
+                try {
+                  await supabase
+                    .from('lp_balances')
+                    .upsert({ user_wallet: wallet, balance: Math.max(0, Math.round(newBalance)), updated_at: new Date().toISOString() }, { onConflict: ['user_wallet'] });
+                } catch (e) {
+                  console.warn('Failed syncing lp_balances from burn response', e);
+                }
+              }
+            }
+          }
+        } catch (e) {
+          console.warn('LP burn audit call error', e);
+        }
       }
 
       return j({ success: true });

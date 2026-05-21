@@ -45,6 +45,14 @@ export function BridgeHistory({
     refetchInterval: 60_000,
   });
 
+  // Debug logging
+  if (error) {
+    console.error('[BridgeHistory] Error fetching awards:', error);
+  }
+  if (data) {
+    console.log('[BridgeHistory] Data received:', { walletAddress, data });
+  }
+
   const items = (data?.awards || [])
     .filter((a) =>
       kind

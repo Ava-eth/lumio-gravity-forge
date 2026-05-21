@@ -71,50 +71,13 @@ export function useLPBalance(walletAddress: string | null | undefined) {
 
 /**
  * Hook for the complete LP minting flow
- * Handles: balance check → initiate → await tx → confirm/cancel
+ * Handles: initiate → await tx → confirm/cancel
+ * ⚠️  For balance display, use useLPBalance() instead (React Query)
  */
 export function useLPMint() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<LPPurchaseStatus>({ state: 'idle' });
-  const [lpBalance, setLPBalance] = useState<LPBalance | null>(null);
-  const [isLoadingBalance, setIsLoadingBalance] = useState(false);
-
-  // Fetch LP balance
-  const fetchLPBalance = useCallback(async (walletAddress: string): Promise<LPBalance | null> => {
-    if (!walletAddress) return null;
-    
-    setIsLoadingBalance(true);
-    try {
-      const response = await getLPBalance(walletAddress);
-      const balance: LPBalance = {
-        balance: response.balance,
-        discordId: response.discord_id,
-        displayName: response.display_name,
-        campaignsCompleted: response.campaigns_completed,
-      };
-      setLPBalance(balance);
-      return balance;
-    } catch (error: any) {
-      console.error('Error fetching LP balance:', error);
-      // Check if wallet not linked
-      if (error.message?.includes('not linked')) {
-        toast({
-          title: 'Discord Not Connected',
-          description: 'Please connect your Discord account in Settings to use LP features.',
-          variant: 'destructive',
-        });
-      }
-      return null;
-    } finally {
-      setIsLoadingBalance(false);
-    }
-  }, [toast]);
-
-  // Check sufficient balance
-  const checkSufficientBalance = useCallback((required: number): boolean => {
-    return (lpBalance?.balance || 0) >= required;
-  }, [lpBalance]);
 
   // Initiate LP purchase
   const initiatePurchase = useCallback(async (params: {
@@ -286,20 +249,14 @@ export function useLPMint() {
 
   return {
     // State
-    lpBalance,
-    isLoadingBalance,
     status,
     isPurchasing: ['initiating', 'awaiting-tx', 'confirming'].includes(status.state),
     
     // Actions
-    fetchLPBalance,
     initiatePurchase,
     confirmPurchase,
     cancelPurchase,
     reset,
-    
-    // Helpers
-    checkSufficientBalance,
   };
 }
 
