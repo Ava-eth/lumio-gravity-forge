@@ -27,6 +27,9 @@ export function LPMigrationWidget() {
   const { data: eligibility, isLoading, refetch } = useLPMigrationEligibility(address);
   const queryClient = useQueryClient();
 
+  // Unified LP balance source — same as "Your LP Balance" card (Railway).
+  const { data: lpBalanceData } = useLPBalance(address);
+
   const [chain, setChain] = useState<"gravity" | "monad">("gravity");
   const [lpAmount, setLpAmount] = useState("");
   const [step, setStep] = useState<ClaimStep>("idle");
@@ -42,7 +45,8 @@ export function LPMigrationWidget() {
 
   const chainId = chain === "gravity" ? 1625 : 143;
 
-  const maxLP = eligibility?.lp_available || 0;
+  // Use the unified Railway balance; eligibility.lp_available is only a fallback.
+  const maxLP = Math.floor(Number(lpBalanceData?.balance ?? eligibility?.lp_available ?? 0));
   const rate = eligibility?.exchange_rate || 1;
   const tokenSymbol = eligibility?.token_symbol || "TOKEN";
   const migrationFee = eligibility?.migration_fee_lp || 0;
