@@ -182,7 +182,7 @@ export function LPMigrationWidget() {
               {eligibility.gravity_contract && (
                 <SelectItem value="gravity">
                   <span className="flex items-center gap-2">
-                    <img src="/lovable-uploads/647cd42e-4160-4164-9e33-a21e0903a043.png" className="w-4 h-4 rounded-full" alt="" />
+                    <img src={gravityLogo} className="w-4 h-4 rounded-full" alt="Gravity" />
                     Gravity Chain
                   </span>
                 </SelectItem>
