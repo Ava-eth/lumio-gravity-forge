@@ -72,6 +72,7 @@ async function preflightClaim(
   lpAmountWei: bigint,
   nonce: string,
   deadline: bigint,
+  signedRate: bigint,
   tokenAmount: bigint,
   signature: string,
   expectedSigner: string,
@@ -100,6 +101,12 @@ async function preflightClaim(
     if (BigInt(exchangeRate) === 0n) {
       return { ok: false, reason: "On-chain exchangeRate is 0 — call setExchangeRate first" };
     }
+    if (BigInt(exchangeRate) !== signedRate) {
+      return {
+        ok: false,
+        reason: `signedRate mismatch — on-chain exchangeRate is ${exchangeRate}, edge function signed ${signedRate}. Update lp_migration_config.exchange_rate to match (rate × 1e18).`,
+      };
+    }
 
     if (tokenAmount === 0n) {
       return { ok: false, reason: "Computed tokenAmount is 0 (lpAmount × exchangeRate too small)" };
@@ -116,7 +123,7 @@ async function preflightClaim(
 
   // Final: simulate the actual claim
   try {
-    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), deadline, tokenAmount, signature]);
+    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), deadline, signedRate, signature]);
     await provider.call({ to: contractAddress, from: user, data });
     return { ok: true };
   } catch (e: any) {
