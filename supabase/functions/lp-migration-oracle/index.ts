@@ -52,6 +52,7 @@ const CLAIM_IFACE = new ethers.Interface([
   "function oracleSigner() view returns (address)",
   "function exchangeRate() view returns (uint256)",
   "function getContractTokenBalance() view returns (uint256)",
+  "function getNextNonce(address user) view returns (uint256)",
   "error InvalidSignature()",
   "error NonceAlreadyUsed(uint256 nonce)",
   "error ExceedsMaxClaim(uint256 requested, uint256 max, uint256 alreadyClaimed)",
@@ -386,16 +387,17 @@ Deno.serve(async (req) => {
           return j({ error: "Exceeds per-wallet claim cap" }, 400);
       }
 
-      // 7. Crypto-random nonce (kept within Postgres `bigint` range)
-      // Use a 64-bit-safe construction: Date.now() * 1_000_000 + random(0..999999)
-      // This stays well under 9_223_372_036_854_775_807 while remaining unique.
-      const rv = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
-      const nonceBig = BigInt(Date.now()) * 1000000n + BigInt(rv);
-      const nonce = nonceBig.toString();
-
       const chainId = CHAIN_ID[chain];
       // Sign for the EFFECTIVE (post-fee) amount — that's what mints on-chain.
       const lpAmountWei = ethers.parseUnits(effectiveLp.toString(), 18);
+      const exchangeRateWei = ethers.parseUnits(String(config.exchange_rate), 18);
+      const tokenAmountWei = (lpAmountWei * exchangeRateWei) / 10n ** 18n;
+      const deadline = BigInt(Math.floor(Date.now() / 1000) + 30 * 60);
+
+      const provider = new ethers.JsonRpcProvider(RPC[chain]);
+      const migrationContract = new ethers.Contract(contractAddress, CLAIM_IFACE, provider);
+      const nonceBig = await migrationContract.getNextNonce(wallet);
+      const nonce = nonceBig.toString();
 
       const signer = new ethers.Wallet(signerPrivateKey);
 
@@ -408,8 +410,8 @@ Deno.serve(async (req) => {
       }
 
       const messageHash = ethers.solidityPackedKeccak256(
-        ["address", "uint256", "uint256", "uint256", "address"],
-        [wallet, lpAmountWei, nonce, chainId, contractAddress],
+        ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
+        [wallet, lpAmountWei, nonceBig, deadline, tokenAmountWei, chainId, contractAddress],
       );
       const signature = await signer.signMessage(ethers.getBytes(messageHash));
 
