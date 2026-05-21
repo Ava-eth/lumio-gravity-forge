@@ -47,7 +47,7 @@ async function getRailwayLPBalance(wallet: string): Promise<number | null> {
 
 // Minimal ABI fragments for preflight simulation
 const CLAIM_IFACE = new ethers.Interface([
-  "function claim(uint256 lpAmount, uint256 nonce, bytes signature)",
+  "function claim(uint256 lpAmount, uint256 nonce, uint256 deadline, uint256 tokenAmount, bytes signature)",
   "function paused() view returns (bool)",
   "function oracleSigner() view returns (address)",
   "function exchangeRate() view returns (uint256)",
@@ -66,6 +66,8 @@ async function preflightClaim(
   user: string,
   lpAmountWei: bigint,
   nonce: string,
+  deadline: bigint,
+  tokenAmount: bigint,
   signature: string,
   expectedSigner: string,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
@@ -94,7 +96,6 @@ async function preflightClaim(
       return { ok: false, reason: "On-chain exchangeRate is 0 — call setExchangeRate first" };
     }
 
-    const tokenAmount = (lpAmountWei * BigInt(exchangeRate)) / 10n ** 18n;
     if (tokenAmount === 0n) {
       return { ok: false, reason: "Computed tokenAmount is 0 (lpAmount × exchangeRate too small)" };
     }
@@ -110,7 +111,7 @@ async function preflightClaim(
 
   // Final: simulate the actual claim
   try {
-    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), signature]);
+    const data = CLAIM_IFACE.encodeFunctionData("claim", [lpAmountWei, BigInt(nonce), deadline, tokenAmount, signature]);
     await provider.call({ to: contractAddress, from: user, data });
     return { ok: true };
   } catch (e: any) {
