@@ -562,7 +562,10 @@ Deno.serve(async (req) => {
       if (!ethers.isAddress(wallet)) return j({ error: "invalid wallet" }, 400);
 
       try {
-        const claimQ = await supabase.from("lp_migration_claims").select("*").eq("wallet_address", wallet).maybeSingle();
+        const listClaims = !!body.listClaims;
+        const claimQ = listClaims
+          ? await supabase.from("lp_migration_claims").select("*").eq("wallet_address", wallet).order("created_at", { ascending: false }).limit(20)
+          : await supabase.from("lp_migration_claims").select("*").eq("wallet_address", wallet).maybeSingle();
         const txQ = await supabase.from("lp_transactions").select("*").eq("user_wallet", wallet).order("created_at", { ascending: false }).limit(20);
         const balQ = await supabase.from("lp_balances").select("*").eq("user_wallet", wallet).maybeSingle();
         const burnsQ = await supabase.from("lp_burns").select("*").eq("wallet_address", wallet).order("created_at", { ascending: false }).limit(20);
