@@ -422,6 +422,7 @@ Deno.serve(async (req) => {
         lpAmountWei,
         nonce,
         signature,
+        signer.address,
       );
       if (!preflight.ok) {
         return j(
