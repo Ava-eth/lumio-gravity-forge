@@ -412,31 +412,52 @@ Deno.serve(async (req) => {
         return j({ error: "Oracle signer mismatch with config" }, 500);
       }
 
-      const messageHash = ethers.solidityPackedKeccak256(
-        ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
-        [wallet, lpAmountWei, nonceBig, deadline, tokenAmountWei, chainId, contractAddress],
-      );
-      const signature = await signer.signMessage(ethers.getBytes(messageHash));
+      const signatureCandidates = [
+        {
+          mode: "live-v2:user-lp-nonce-deadline-token-chain-contract",
+          hash: ethers.solidityPackedKeccak256(
+            ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
+            [wallet, lpAmountWei, nonceBig, deadline, tokenAmountWei, chainId, contractAddress],
+          ),
+        },
+        {
+          mode: "legacy-v2:user-lp-token-nonce-deadline-chain-contract",
+          hash: ethers.solidityPackedKeccak256(
+            ["address", "uint256", "uint256", "uint256", "uint256", "uint256", "address"],
+            [wallet, lpAmountWei, tokenAmountWei, nonceBig, deadline, chainId, contractAddress],
+          ),
+        },
+      ];
 
-      // 7b. Preflight: simulate the on-chain claim() before committing the
-      //     reservation so we surface the real revert reason (instead of the
-      //     wallet showing an opaque "simulation error #39000").
-      const preflight = await preflightClaim(
-        RPC[chain],
-        contractAddress,
-        wallet,
-        lpAmountWei,
-        nonce,
-        deadline,
-        tokenAmountWei,
-        signature,
-        signer.address,
-      );
+      let signature = "";
+      let signatureMode = "";
+      let preflight: Awaited<ReturnType<typeof preflightClaim>> = { ok: false, reason: "No signature candidate tested" };
+      for (const candidate of signatureCandidates) {
+        const candidateSignature = await signer.signMessage(ethers.getBytes(candidate.hash));
+        preflight = await preflightClaim(
+          RPC[chain],
+          contractAddress,
+          wallet,
+          lpAmountWei,
+          nonce,
+          deadline,
+          tokenAmountWei,
+          candidateSignature,
+          signer.address,
+        );
+        if (preflight.ok) {
+          signature = candidateSignature;
+          signatureMode = candidate.mode;
+          break;
+        }
+        if (preflight.reason !== "InvalidSignature") break;
+      }
       if (!preflight.ok) {
         return j(
           {
             error: `Claim would revert on-chain: ${preflight.reason}`,
             preflight_reason: preflight.reason,
+            signature_mode_tested: signatureMode || signatureCandidates.map((c) => c.mode).join(","),
             hint:
               "Check the LP Migration Diagnostics in the admin panel — usually a paused contract, wrong exchangeRate (must be rate × 1e18), oracleSigner mismatch, or empty contract token balance.",
           },
@@ -461,6 +482,7 @@ Deno.serve(async (req) => {
         chain,
         nonce,
         signature,
+        signature_mode: signatureMode,
         lp_amount_wei: lpAmountWei.toString(),
         contract_address: contractAddress,
         chain_id: chainId,
