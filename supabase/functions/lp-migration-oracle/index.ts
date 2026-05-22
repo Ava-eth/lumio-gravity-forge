@@ -698,10 +698,12 @@ Deno.serve(async (req) => {
       await supabase.from("lp_transactions").insert({
         user_wallet: wallet,
         lp_amount: -Number(claim.lp_spent),
-        transaction_type: "migration_burn",
+        transaction_type: "migration",
         collection_address: claim.contract_address,
-        status: "completed",
+        status: "confirmed",
+        tx_hash: txHash,
       });
+
 
       // Attempt to confirm the corresponding external LP purchase (if any)
       try {
