@@ -537,11 +537,12 @@ Deno.serve(async (req) => {
       await supabase.from("lp_transactions").insert({
         user_wallet: wallet,
         lp_amount: -lpAmount,
-        transaction_type: "migration_reserve",
+        transaction_type: "migration",
         collection_address: contractAddress,
         status: "pending",
         external_reference_id: externalTxId,
       });
+
 
       return j({
         signature,
