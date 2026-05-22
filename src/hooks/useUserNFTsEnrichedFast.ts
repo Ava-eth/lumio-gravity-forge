@@ -61,10 +61,11 @@ export const useUserNFTsEnrichedFast = (
       const selectFields = 'collection_address, token_id, name, description, image_url, attributes, owner_address, nft_price, marketplace_id, marketplace_price, listing_type, listing_status, seller_address, marketplace_is_active, marketplace_tx_hash, marketplace_block, has_active_listing, effective_price, created_at, is_listed';
 
       // Query the optimized view first. If DB rows are missing, sync factory NFTs from-chain once and requery.
+      // IMPORTANT: For listed NFTs, owner_address = marketplace contract, so we need to check seller_address too
       let { data, error } = await supabase
         .from('nft_enriched_view')
         .select(selectFields)
-        .eq('owner_address', walletAddress.toLowerCase())
+        .or(`owner_address.eq.${walletAddress.toLowerCase()},seller_address.eq.${walletAddress.toLowerCase()}`)
         .order('created_at', { ascending: false });
 
       if (error) {
@@ -84,7 +85,7 @@ export const useUserNFTsEnrichedFast = (
         const refreshed = await supabase
           .from('nft_enriched_view')
           .select(selectFields)
-          .eq('owner_address', walletAddress.toLowerCase())
+          .or(`owner_address.eq.${walletAddress.toLowerCase()},seller_address.eq.${walletAddress.toLowerCase()}`)
           .order('created_at', { ascending: false });
         if (!refreshed.error) data = refreshed.data;
         const refreshedChain = await supabase
