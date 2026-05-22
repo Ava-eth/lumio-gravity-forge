@@ -107,8 +107,8 @@ export function useLPClaimSystems() {
   return useQuery({
     queryKey: ['lp-claim-systems'],
     queryFn: fetchLPClaimSystems,
-    staleTime: 3500000,
-    refetchInterval: 3600000, // 1 hour
+    staleTime: 60_000,
+    refetchInterval: 120_000,
   });
 }
 
@@ -118,8 +118,8 @@ export function useLPClaimStatus(systemId: number | null, discordId: string | nu
     queryKey: ['lp-claim-status', systemId, discordId],
     queryFn: () => checkClaimStatus(systemId!, discordId!),
     enabled: !!systemId && !!discordId,
-    staleTime: 3500000,
-    refetchInterval: 3600000, // 1 hour
+    staleTime: 30_000,
+    refetchInterval: 60_000,
   });
 }
 
