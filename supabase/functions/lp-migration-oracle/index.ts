@@ -481,19 +481,28 @@ Deno.serve(async (req) => {
       if (chErr) return j({ error: "Challenge state error" }, 500);
 
       const expiresAt = new Date(Date.now() + RESERVATION_TTL_MIN * 60_000).toISOString();
-      const { error: insErr } = await supabase.from("lp_migration_claims").insert({
-        wallet_address: wallet,
-        lp_spent: lpAmount,
-        tokens_received: tokensReceived,
-        chain,
-        nonce,
-        signature,
-        lp_amount_wei: lpAmountWei.toString(),
-        contract_address: contractAddress,
-        chain_id: chainId,
-        status: "reserved",
-        expires_at: expiresAt,
-      });
+      // Upsert because the on-chain getNextNonce(wallet) returns the same nonce
+      // until a previous claim is confirmed — retries for the same wallet+nonce
+      // must overwrite the prior reservation rather than collide on the unique
+      // (wallet_address, nonce) index.
+      const { error: insErr } = await supabase
+        .from("lp_migration_claims")
+        .upsert(
+          {
+            wallet_address: wallet,
+            lp_spent: lpAmount,
+            tokens_received: tokensReceived,
+            chain,
+            nonce,
+            signature,
+            lp_amount_wei: lpAmountWei.toString(),
+            contract_address: contractAddress,
+            chain_id: chainId,
+            status: "reserved",
+            expires_at: expiresAt,
+          },
+          { onConflict: "wallet_address,nonce" },
+        );
       if (insErr) return j({ error: insErr.message }, 500);
 
       // NOTE: Do not update `lp_balances` here. We defer authoritative
