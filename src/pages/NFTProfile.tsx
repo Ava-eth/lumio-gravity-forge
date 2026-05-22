@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useReadContract, usePublicClient, useWriteContract, useSwitchChain, useChainId } from "wagmi";
 import { debug } from "@/lib/debug";
 import { useQuery } from "@tanstack/react-query";
+import { useNFTApproval } from "@/hooks/useNFTApproval";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Navbar } from "@/components/layout/navbar";
@@ -126,6 +127,18 @@ export default function NFTProfile() {
   const isPending = isLumioCollection ? lumioIsPending : openMarketplace.isPending;
   
   const activeOpenMarket = getOpenMarketConfigForChain(collectionChainId);
+  
+  // Determine marketplace address for approval
+  const marketplaceAddress = (isLumioCollection 
+    ? (collectionChainId === 143 ? MONAD_CONTRACTS.MARKETPLACE : MARKETPLACE_CONTRACT_ADDRESS)
+    : activeOpenMarket.address) as `0x${string}`;
+  
+  // NFT Approval hook - checks if marketplace is approved
+  const { isApprovedForAll, approveAll, isPending: isApprovePending, refetchApproval } = useNFTApproval(
+    collectionAddress as `0x${string}`,
+    address as `0x${string}`,
+    marketplaceAddress
+  );
   
   // Check verification status for external collections
   const { data: isVerifiedOnChain } = useReadContract({
@@ -574,32 +587,30 @@ export default function NFTProfile() {
         await switchChainAsync({ chainId: collectionChainId });
       }
 
-      // Step 1: Approve NFT
-      setApprovalStep('approving');
-      toast({
-        title: "Step 1/2: Approve NFT",
-        description: `Approving ${chainName} marketplace to transfer your NFT...`,
-      });
+      // Step 1: Approve NFT if not already approved
+      await refetchApproval(); // Refresh approval status
+      
+      if (!isApprovedForAll) {
+        setApprovalStep('approving');
+        toast({
+          title: "Step 1/2: Approve NFT",
+          description: `Approving ${chainName} marketplace to transfer your NFTs...`,
+        });
 
-      await writeContractAsync({
-        address: collectionAddress as `0x${string}`,
-        abi: ERC721_APPROVE_ABI,
-        functionName: "approve",
-        args: [
-          (isLumioCollection ? MARKETPLACE_CONTRACT_ADDRESS : activeOpenMarket.address) as `0x${string}`, 
-          tokenIdBigInt
-        ],
-        account: address as `0x${string}`,
-        chain: collectionChain as any,
-      });
+        await approveAll();
+        await new Promise(resolve => setTimeout(resolve, 3000));
 
-      await new Promise(resolve => setTimeout(resolve, 3000));
-
-      setApprovalStep('approved');
-      toast({
-        title: "Approval Confirmed",
-        description: "Now listing your NFT on the marketplace...",
-      });
+        setApprovalStep('approved');
+        toast({
+          title: "Approval Confirmed",
+          description: "Now listing your NFT on the marketplace...",
+        });
+      } else {
+        toast({
+          title: "Already Approved",
+          description: "Marketplace already has approval. Proceeding to list...",
+        });
+      }
 
       // Step 2: List the NFT
       setApprovalStep('listing');
