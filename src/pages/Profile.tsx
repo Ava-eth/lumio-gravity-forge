@@ -1916,23 +1916,47 @@ export default function Profile() {
                               variant={gridSize === "list" ? "list" : "grid"}
                               onUpdate={() => {}}
                             />
-                            {/* Price overlay - only show on grid view */}
+                            {/* Price overlay with delist button - grid view */}
                             {gridSize !== "list" && (
-                            <div className="absolute bottom-0 left-0 right-0 bg-black/70 px-2 py-1 text-xs">
-                              <div className="flex items-center justify-between">
-                                <span className="text-white/60">Price</span>
-                                <span className="font-semibold text-lumio-primary">{formatGAmount(priceG)}</span>
+                            <div className="absolute bottom-0 left-0 right-0 bg-black/80 px-2 py-1.5 text-xs">
+                              <div className="flex items-center justify-between gap-2">
+                                <div className="flex-1 min-w-0">
+                                  <div className="text-white/60 text-[10px]">Price</div>
+                                  <div className="font-semibold text-lumio-primary truncate">{formatGAmount(priceG)}</div>
+                                </div>
+                                {/* Always visible delist button for owner */}
+                                {(isOwnProfile || isOwner) && (
+                                  <Button
+                                    variant="destructive"
+                                    size="sm"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleDelist(listing.collection, listing.tokenId);
+                                    }}
+                                    disabled={delistingSet[key]}
+                                    className="text-[10px] h-6 px-2 shrink-0"
+                                  >
+                                    {delistingSet[key] ? "..." : "Delist"}
+                                  </Button>
+                                )}
                               </div>
                             </div>
                             )}
 
-                            {/* Delist button on hover for owner - only on grid view */}
-                            {gridSize !== "list" && (isOwnProfile || isOwner) && (
-                              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            {/* List view - show price and delist button inline */}
+                            {gridSize === "list" && (isOwnProfile || isOwner) && (
+                              <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                                <div className="text-right">
+                                  <div className="text-xs text-white/60">Price</div>
+                                  <div className="text-sm font-semibold text-lumio-primary">{formatGAmount(priceG)}</div>
+                                </div>
                                 <Button
                                   variant="destructive"
                                   size="sm"
-                                  onClick={() => handleDelist(listing.collection, listing.tokenId)}
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDelist(listing.collection, listing.tokenId);
+                                  }}
                                   disabled={delistingSet[key]}
                                   className="text-xs"
                                 >

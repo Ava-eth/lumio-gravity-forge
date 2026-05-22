@@ -260,6 +260,7 @@ export const useMarketplace = () => {
         isV1: marketplace.isV1,
         usingMarketplace: marketplace.address,
         chain: marketplace.chain.name,
+        chainId: marketplace.chain.id,
       })
       
       const txHash = await writeContractAsync({
@@ -275,6 +276,7 @@ export const useMarketplace = () => {
       if (userAddress) {
         const { supabase } = await import('@/integrations/supabase/client')
         
+        // Update nft_metadata
         await supabase
           .from('nft_metadata')
           .update({ 
@@ -282,15 +284,52 @@ export const useMarketplace = () => {
             is_listed: false,
             price: null,
             marketplace_contract: null,
+            seller_address: null,
             last_synced_at: new Date().toISOString(),
           })
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
         
+        // Deactivate marketplace_items entry
+        await supabase
+          .from('marketplace_items')
+          .update({
+            is_active: false,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('contract_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+        
+        // Deactivate external_marketplace_items entry if exists
+        await supabase
+          .from('external_marketplace_items')
+          .update({
+            is_active: false,
+            listing_status: 'cancelled',
+            updated_at: new Date().toISOString(),
+          })
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', String(tokenId))
+        
+        // Invalidate caches
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', userAddress.toLowerCase()] 
         })
+        queryClient.invalidateQueries({ 
+          queryKey: ['user-nfts-enriched-fast', userAddress.toLowerCase()] 
+        })
+        queryClient.invalidateQueries({ 
+          queryKey: ['user-marketplace-listings', userAddress.toLowerCase()] 
+        })
+        queryClient.invalidateQueries({ 
+          queryKey: ['all-marketplace-listings-optimized'] 
+        })
+        queryClient.invalidateQueries({ 
+          queryKey: ['recent-listings-v3-multichain'] 
+        })
         await nftCache.invalidateWallet(userAddress)
+        
+        DEBUG && console.log('✅ Delist complete - updated nft_metadata and marketplace_items')
       }
       
       toast({
