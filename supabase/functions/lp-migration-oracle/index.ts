@@ -754,9 +754,9 @@ Deno.serve(async (req) => {
               // Mark the reservation as completed locally
               await supabase
                 .from('lp_transactions')
-                .update({ status: 'completed' })
+                .update({ status: 'confirmed' })
                 .eq('user_wallet', wallet)
-                .eq('transaction_type', 'migration_reserve')
+                .eq('transaction_type', 'migration')
                 .eq('status', 'pending');
             }
           } catch (e) {
