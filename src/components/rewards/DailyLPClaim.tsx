@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Sparkles, Gift, Zap } from 'lucide-react';
+import { Diamond, Clock, CheckCircle2, Loader2, AlertCircle, ExternalLink, Coins, Gift, Zap } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -253,22 +253,22 @@ function ClaimSystemRow({
             canClaim && "bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 shadow-lg shadow-cyan-500/25"
           )}
         >
-          {claiming ? (
-            <>
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Claiming...
-            </>
-          ) : canClaim ? (
-            <>
-              <Sparkles className="w-4 h-4 mr-2" />
-              Claim Now
-            </>
-          ) : (
-            <>
-              <CheckCircle2 className="w-4 h-4 mr-2" />
-              Claimed
-            </>
-          )}
+            {claiming ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                Claiming...
+              </>
+            ) : canClaim ? (
+              <>
+                <Coins className="w-4 h-4 mr-2" />
+                Claim Now
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                Claimed
+              </>
+            )}
         </Button>
       </div>
     </motion.div>

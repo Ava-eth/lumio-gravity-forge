@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Loader2, Sparkles, Clock, CheckCircle2, Zap, Gift } from 'lucide-react';
+import { Loader2, Clock, CheckCircle2, Zap, Gift, Coins } from 'lucide-react';
 import Confetti from 'react-confetti';
 import { useWindowSize } from 'react-use';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -40,13 +40,13 @@ export function MysteryBoxSection({ walletAddress }: MysteryBoxSectionProps) {
       {walletAddress && (
         <div className="flex flex-wrap gap-4">
           <Card className="px-4 py-2 bg-gradient-to-r from-lumio-primary/10 to-transparent">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-lumio-primary" />
-              <span className="text-sm text-muted-foreground">Your LP:</span>
-              <span className="font-bold text-lumio-primary">
-                {lpBalance?.balance?.toLocaleString() ?? '...'} LP
-              </span>
-            </div>
+              <div className="flex items-center gap-2">
+                <Coins className="w-4 h-4 text-lumio-primary" />
+                <span className="text-sm text-muted-foreground">Your LP:</span>
+                <span className="font-bold text-lumio-primary">
+                  {lpBalance?.balance?.toLocaleString() ?? '...'} LP
+                </span>
+              </div>
           </Card>
           {activeBoost?.has_boost && (
             <Card className="px-4 py-2 bg-gradient-to-r from-green-500/10 to-transparent">
@@ -189,10 +189,10 @@ function MysteryBoxCard({
       <div className="absolute inset-0 bg-gradient-to-br from-lumio-primary/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
       
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-lg">{box.name}</CardTitle>
-          <Sparkles className="w-5 h-5 text-lumio-primary" />
-        </div>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-lg">{box.name}</CardTitle>
+            <Gift className="w-5 h-5 text-lumio-primary" />
+          </div>
         {box.description && (
           <CardDescription>{box.description}</CardDescription>
         )}

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Trophy, Clock, Ticket, Users, ExternalLink, Sparkles, Crown, RefreshCw, Loader2 } from 'lucide-react';
+import { Trophy, Clock, Ticket, Users, ExternalLink, Crown, RefreshCw, Loader2, Gift } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -206,7 +206,7 @@ export function RaffleSection({ walletAddress }: RaffleSectionProps) {
             <Card className="bg-card/50">
               <CardContent className="p-6">
                 <div className="flex items-center gap-3 mb-2">
-                  <Sparkles className="w-5 h-5 text-yellow-500" />
+                  <Gift className="w-5 h-5 text-yellow-500" />
                   <h4 className="font-semibold">Prize</h4>
                 </div>
                 <p className="text-sm font-medium">{raffle.prize_description}</p>
@@ -255,7 +255,7 @@ export function RaffleSection({ walletAddress }: RaffleSectionProps) {
             {raffle.galxe_quest_link && (
               <Button variant="outline" className="w-full" asChild>
                 <a href={raffle.galxe_quest_link} target="_blank" rel="noopener noreferrer">
-                  <Sparkles className="w-4 h-4 mr-2" />
+                  <Ticket className="w-4 h-4 mr-2" />
                   Galxe Quest
                   <ExternalLink className="w-4 h-4 ml-2" />
                 </a>

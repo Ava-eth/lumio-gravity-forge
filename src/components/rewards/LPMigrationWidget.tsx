@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, ArrowRightLeft, Coins, AlertCircle, CheckCircle2, Wallet, Sparkles } from "lucide-react";
+import { Loader2, ArrowRightLeft, Coins, AlertCircle, CheckCircle2, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { useQueryClient } from "@tanstack/react-query";
 import gravityLogo from "@/assets/gravity-logo.png";
@@ -168,7 +168,7 @@ export function LPMigrationWidget() {
       
       <CardHeader className="pb-3">
         <CardTitle className="text-lg flex items-center gap-2">
-          <Sparkles className="w-5 h-5 text-primary" />
+          <ArrowRightLeft className="w-5 h-5 text-primary" />
           LP → {tokenSymbol} Migration
           <Badge variant="outline" className="ml-auto text-xs">
             {chain === "gravity" ? "Gravity" : "Monad"}

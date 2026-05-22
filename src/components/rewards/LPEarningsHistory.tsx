@@ -8,7 +8,7 @@ import {
   Ticket, 
   Gamepad2, 
   Diamond, 
-  Sparkles, 
+  Coins, 
   Crown,
   ChevronDown,
   ChevronUp,
@@ -83,7 +83,7 @@ const SOURCE_CONFIG: Record<string, { label: string; icon: React.ReactNode; colo
   },
   lp_mint: {
     label: 'LP Mint',
-    icon: <Sparkles className="w-4 h-4" />,
+    icon: <Coins className="w-4 h-4" />,
     color: 'text-green-400',
     bgColor: 'bg-green-500/20',
   },

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Navbar } from '@/components/layout/navbar';
 import { Footer } from '@/components/layout/footer';
-import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive, History, TrendingUp } from 'lucide-react';
+import { Gift, ShoppingBag, Crown, Users, Palette, Gamepad2, Ticket, Handshake, LayoutDashboard, Star, Trophy, Medal, Zap, Heart, Shield, Gem, Package, Coins, Wallet, Award, Loader2, Clock, CheckCircle2, Lock, AlertCircle, ExternalLink, Archive, History, TrendingUp, ArrowRightLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -37,7 +37,10 @@ const ICON_MAP: Record<string, React.ReactNode> = {
   Gamepad2: <Gamepad2 className="w-5 h-5" />,
   Ticket: <Ticket className="w-5 h-5" />,
   Handshake: <Handshake className="w-5 h-5" />,
-  Sparkles: <Archive className="w-5 h-5" />,
+  // Use coin icon for generic "sparkles" sections (better matches claim/LP visuals)
+  Sparkles: <Coins className="w-5 h-5 text-lumio-primary" />,
+  // Explicit mapping for LP migration/forward-back visuals
+  ArrowRightLeft: <ArrowRightLeft className="w-5 h-5" />,
   LayoutDashboard: <LayoutDashboard className="w-5 h-5" />,
   Star: <Star className="w-5 h-5" />,
   Trophy: <Trophy className="w-5 h-5" />,
