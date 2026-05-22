@@ -537,11 +537,12 @@ Deno.serve(async (req) => {
       await supabase.from("lp_transactions").insert({
         user_wallet: wallet,
         lp_amount: -lpAmount,
-        transaction_type: "migration_reserve",
+        transaction_type: "migration",
         collection_address: contractAddress,
         status: "pending",
         external_reference_id: externalTxId,
       });
+
 
       return j({
         signature,
@@ -697,10 +698,12 @@ Deno.serve(async (req) => {
       await supabase.from("lp_transactions").insert({
         user_wallet: wallet,
         lp_amount: -Number(claim.lp_spent),
-        transaction_type: "migration_burn",
+        transaction_type: "migration",
         collection_address: claim.contract_address,
-        status: "completed",
+        status: "confirmed",
+        tx_hash: txHash,
       });
+
 
       // Attempt to confirm the corresponding external LP purchase (if any)
       try {
@@ -708,7 +711,7 @@ Deno.serve(async (req) => {
           .from('lp_transactions')
           .select('external_reference_id')
           .eq('user_wallet', wallet)
-          .eq('transaction_type', 'migration_reserve')
+          .eq('transaction_type', 'migration')
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
           .limit(1)
@@ -751,9 +754,9 @@ Deno.serve(async (req) => {
               // Mark the reservation as completed locally
               await supabase
                 .from('lp_transactions')
-                .update({ status: 'completed' })
+                .update({ status: 'confirmed' })
                 .eq('user_wallet', wallet)
-                .eq('transaction_type', 'migration_reserve')
+                .eq('transaction_type', 'migration')
                 .eq('status', 'pending');
             }
           } catch (e) {

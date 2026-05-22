@@ -65,11 +65,8 @@ export function LumioDollGame({ walletAddress }: LumioDollGameProps) {
     return DEFAULT_DOLL_LAYERS;
   }, [dbLayers]);
 
-  useEffect(() => {
-    if (walletAddress) {
-      fetchLPBalance(walletAddress);
-    }
-  }, [walletAddress, fetchLPBalance]);
+  // LP balance auto-refreshes via useLPBalance React Query (refetchInterval)
+
 
   const resetGame = useCallback(() => {
     setGameState('idle');

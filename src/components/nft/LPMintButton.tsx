@@ -121,10 +121,7 @@ export function LPMintButton({
       if (currentReferenceId) {
         const success = await confirmPurchase(txHash);
         if (success) {
-          // Refresh LP balance
-          if (walletAddress) {
-            fetchLPBalance(walletAddress);
-          }
+          // Balance auto-refreshes via React Query invalidation in useLPMint
           onMintSuccess?.();
         }
         setCurrentReferenceId(null);
@@ -134,7 +131,8 @@ export function LPMintButton({
 
     // This would need to be triggered by the parent component when mint succeeds
     // For now, we'll expose the confirm function
-  }, [currentReferenceId, confirmPurchase, walletAddress, fetchLPBalance, onMintSuccess]);
+  }, [currentReferenceId, confirmPurchase, walletAddress, onMintSuccess]);
+
 
   if (!lpEnabled) return null;
 
