@@ -645,14 +645,29 @@ function RewardCardComponent({
 
 // Overview Section
 function OverviewSection() {
-  const {
-    user,
-    address
-  } = useWallet();
-  const {
-    lpBalance,
-    isLoadingBalance
-  } = useLPMint();
+  const { address } = useWallet();
+  const { data: lpBalance, isLoading: isLoadingBalance } = useLPBalance(address);
+
+  // Pull total earned/spent directly from lp_balances (single source of truth)
+  const { data: balanceStats } = useQuery({
+    queryKey: ['lp-balance-stats', address?.toLowerCase()],
+    queryFn: async () => {
+      if (!address) return null;
+      const { data } = await (supabase as any)
+        .from('lp_balances')
+        .select('balance, total_earned, total_spent')
+        .ilike('user_wallet', address)
+        .maybeSingle();
+      return data as { balance: number; total_earned: number; total_spent: number } | null;
+    },
+    enabled: !!address,
+    staleTime: 30_000,
+    refetchInterval: 60_000,
+  });
+
+  const totalEarned = balanceStats?.total_earned ?? 0;
+  const totalSpent = balanceStats?.total_spent ?? 0;
+
   return <div className="space-y-6">
       <div>
         <h1 className="text-3xl font-bold mb-2 bg-gradient-to-r from-lumio-primary to-lumio-secondary bg-clip-text text-transparent">
@@ -669,7 +684,7 @@ function OverviewSection() {
       {/* LP Migration Widget */}
       <LPMigrationWidget />
 
-      {/* LP Balance Card - Now using single source of truth from useLPMint() */}
+      {/* LP Balance Card - Now using single source of truth from useLPBalance() */}
       <Card className="bg-card/50 backdrop-blur border-lumio-primary/30">
         <CardHeader className="pb-2">
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -689,7 +704,7 @@ function OverviewSection() {
                 <div className="flex items-center gap-2">
                   <Coins className="w-8 h-8 text-lumio-primary" />
                   <div>
-                    <span className="text-3xl font-bold">{lpBalance?.balance || 0}</span>
+                    <span className="text-3xl font-bold">{lpBalance?.balance ?? 0}</span>
                     <span className="text-lg text-muted-foreground ml-2">LP</span>
                   </div>
                 </div>
@@ -699,7 +714,7 @@ function OverviewSection() {
                   <TrendingUp className="w-4 h-4 text-green-500" />
                   <div>
                     <div className="text-xs text-muted-foreground">Campaigns</div>
-                    <div className="font-semibold text-green-500">{lpBalance?.campaignsCompleted || 0} completed</div>
+                    <div className="font-semibold text-green-500">{lpBalance?.campaignsCompleted ?? 0} completed</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 p-3 bg-purple-500/10 rounded-lg">
@@ -725,7 +740,7 @@ function OverviewSection() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Current Balance</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.balance || 0} LP</p>
+                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : lpBalance?.balance ?? 0} LP</p>
               </div>
             </div>
           </CardContent>
@@ -739,7 +754,7 @@ function OverviewSection() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Earned</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : 0} LP</p>
+                <p className="text-2xl font-bold">{totalEarned} LP</p>
               </div>
             </div>
           </CardContent>
@@ -753,12 +768,13 @@ function OverviewSection() {
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Total Spent</p>
-                <p className="text-2xl font-bold">{isLoadingBalance ? '...' : 0} LP</p>
+                <p className="text-2xl font-bold">{totalSpent} LP</p>
               </div>
             </div>
           </CardContent>
         </Card>
       </div>
+
 
       {/* Getting Started */}
       <Card>
