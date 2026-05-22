@@ -160,11 +160,8 @@ export function useLPMint() {
       // Clear localStorage
       localStorage.removeItem('lp_pending_tx');
       
-      // Update balance
-      setLPBalance(prev => prev ? {
-        ...prev,
-        balance: response.new_balance,
-      } : null);
+      // Balance refresh handled by React Query invalidation below
+
       
       // Invalidate queries
       queryClient.invalidateQueries({ queryKey: ['lp-balance'] });
