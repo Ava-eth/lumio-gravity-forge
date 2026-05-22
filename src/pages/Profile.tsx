@@ -485,9 +485,15 @@ export default function Profile() {
 
     // Add Lumio NFTs first (highest priority). Keep Monad rows even without metadata images
     // so freshly minted on-chain NFTs are still visible with the card fallback.
+    // ⚠️ IMPORTANT: Filter out listed NFTs (has_active_listing = true)
     for (const nft of lumioNFTs) {
       const imageUrl = (nft as any).image_url;
       const chainId = (nft as any).chain_id ?? 1625;
+      const hasActiveListing = (nft as any).has_active_listing === true;
+      
+      // Skip listed NFTs - they should appear in "Listed" tab, not wallet
+      if (hasActiveListing) continue;
+      
       if ((!imageUrl || imageUrl.trim() === '') && chainId !== 143) continue;
       
       const key = `${(nft as any).contract_address?.toLowerCase() || nft.collection_address?.toLowerCase()}-${nft.token_id}`;

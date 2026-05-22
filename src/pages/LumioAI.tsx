@@ -11,6 +11,7 @@ import lumioLogo from "@/assets/lumio-ai-logo.svg";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { generateLocalResponse } from "@/lib/localAgentEngine";
+import { generateEnhancedResponse } from "@/lib/enhancedAgentEngine";
 import { useNavigate } from "react-router-dom";
 import { useWallet } from "@/hooks/useWallet";
 import { WalletSwitcher } from "@/components/ui/wallet-switcher";
@@ -22,6 +23,7 @@ import { AIActionGroup } from "@/components/ai/AIActionCard";
 import { AIArtGallery } from "@/components/ai/AIArtGallery";
 import type { GeneratedImage } from "@/components/ai/AIArtGallery";
 import { AIMetadataBuilder } from "@/components/ai/AIMetadataBuilder";
+import { AIMetadataUploader } from "@/components/ai/AIMetadataUploader";
 import { useMarketplace } from "@/hooks/useMarketplace";
 import { useOpenMarketplace } from "@/hooks/useOpenMarketplace";
 import { useLaunchpadFactory, type TokenConfig } from "@/hooks/useLaunchpadFactory";
@@ -589,11 +591,11 @@ export default function LumioAI() {
 
 
     try {
-      // Local agent engine — no API calls needed
-      const localResponse = generateLocalResponse(trimmed, walletAddr);
+      // Enhanced agent engine with real-time market data
+      const enhancedResponse = await generateEnhancedResponse(trimmed, walletAddr);
 
-      const rawReply = localResponse.reply || "Hmm, I couldn't process that. Try again?";
-      const data = localResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };
+      const rawReply = enhancedResponse.reply || "Hmm, I couldn't process that. Try again?";
+      const data = enhancedResponse as { reply: string; actions?: any[]; images?: any[]; metadata?: any[] };
 
       // Parse executable actions from the AI response
       let actions: AIAction[] = [];
@@ -2045,12 +2047,36 @@ if (data.actions?.length) {
               <div className="max-w-3xl mx-auto px-3 md:px-6 py-2 md:py-3">
                 {/* Folder builder: shows when agent has accumulated images/metadata */}
                 {(imageFolder.length > 0 || metadataFolder.length > 0) && (
-                  <div className="mb-3">
+                  <div className="mb-3 space-y-3">
                     <AIMetadataBuilder
                       metadata={metadataFolder}
                       images={imageFolder}
                       onClearFolder={() => { setImageFolder([]); setMetadataFolder([]); }}
                     />
+                    {metadataFolder.length > 0 && (
+                      <AIMetadataUploader
+                        metadata={metadataFolder}
+                        images={imageFolder.map(img => ({ id: img.id, name: img.name, svg: img.svg }))}
+                        collectionName="My Collection"
+                        onUploadComplete={(cid, url) => {
+                          // Add a success message to chat
+                          setMessages(prev => [...prev, {
+                            id: crypto.randomUUID(),
+                            role: 'assistant',
+                            content: `✅ **Upload successful!**\n\nYour metadata has been uploaded to IPFS.\n\n**Base URI:** \`${url}\`\n\n**Next steps:**\n1. Go to your collection page\n2. Click "Set Base URI"\n3. Paste the URI above\n4. Confirm the transaction\n\nYour NFTs will now load metadata from IPFS!`,
+                            actions: [{
+                              type: 'navigate',
+                              label: 'Go to My Collections',
+                              description: 'Set base URI on your contract',
+                              params: { path: '/profile' },
+                              id: crypto.randomUUID(),
+                              requiresWallet: false,
+                              status: 'pending' as const,
+                            }],
+                          }]);
+                        }}
+                      />
+                    )}
                   </div>
                 )}
                 {renderInputBar(false)}
