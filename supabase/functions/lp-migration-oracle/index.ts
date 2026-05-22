@@ -711,7 +711,7 @@ Deno.serve(async (req) => {
           .from('lp_transactions')
           .select('external_reference_id')
           .eq('user_wallet', wallet)
-          .eq('transaction_type', 'migration_reserve')
+          .eq('transaction_type', 'migration')
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
           .limit(1)
