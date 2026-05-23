@@ -35,6 +35,7 @@ const TopTraders = lazy(() => import("./pages/TopTraders"));
 const Rewards = lazy(() => import("./pages/Rewards"));
 const Guide = lazy(() => import("./pages/Guide"));
 const FloorDebug = lazy(() => import("./pages/FloorDebug"));
+const MonadDebug = lazy(() => import("./pages/MonadDebug"));
 const Launchpad = lazy(() => import("./pages/Launchpad"));
 const LaunchpadProjectDetail = lazy(() => import("./pages/LaunchpadProjectDetail"));
 const LumioAI = lazy(() => import("./pages/LumioAI"));
@@ -115,6 +116,7 @@ const App = () => {
                 <Route path="/lumio-bot" element={<LumioBot />} />
                 <Route path="/marketplace-debug" element={<MarketplaceListenerDebug />} />
                 <Route path="/floor-debug" element={<FloorDebug />} />
+                <Route path="/monad-debug" element={<MonadDebug />} />
                 <Route path="/top-traders" element={<TopTraders />} />
                 <Route path="/rewards" element={<Rewards />} />
                 <Route path="/launchpad" element={<Launchpad />} />
