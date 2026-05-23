@@ -263,6 +263,84 @@ export const useMarketplace = () => {
         chainId: marketplace.chain.id,
       })
       
+      // ✅ VALIDATION: Check on-chain state before calling delist
+      const { readContract } = await import('wagmi/actions')
+      const { config } = await import('@/config/wagmi')
+      const { supabase } = await import('@/integrations/supabase/client')
+      
+      try {
+        // Check if NFT is actually in marketplace contract
+        const nftOwner = await readContract(config, {
+          address: collectionAddress as `0x${string}`,
+          abi: [{
+            inputs: [{ name: 'tokenId', type: 'uint256' }],
+            name: 'ownerOf',
+            outputs: [{ name: '', type: 'address' }],
+            stateMutability: 'view',
+            type: 'function'
+          }],
+          functionName: 'ownerOf',
+          args: [tokenId],
+          chainId: marketplace.chain.id,
+        })
+        
+        // Get seller from database (real owner)
+        const { data: nftData } = await supabase
+          .from('nft_metadata')
+          .select('seller_address, owner_address, is_listed')
+          .eq('collection_address', collectionAddress.toLowerCase())
+          .eq('token_id', Number(tokenId))
+          .maybeSingle()
+        
+        DEBUG && console.log('🔍 Delist Validation:', {
+          nftOwner,
+          marketplaceAddress: marketplace.address,
+          isInMarketplace: nftOwner.toLowerCase() === marketplace.address.toLowerCase(),
+          dbSellerAddress: nftData?.seller_address,
+          dbOwnerAddress: nftData?.owner_address,
+          dbIsListed: nftData?.is_listed,
+          currentUser: userAddress?.toLowerCase(),
+        })
+        
+        // Check if NFT is in marketplace contract
+        if (nftOwner.toLowerCase() !== marketplace.address.toLowerCase()) {
+          // NFT is not in marketplace - sync database
+          await supabase
+            .from('nft_metadata')
+            .update({ 
+              is_listed: false,
+              seller_address: null,
+              marketplace_contract: null,
+              owner_address: nftOwner.toLowerCase(),
+              last_synced_at: new Date().toISOString(),
+            })
+            .eq('collection_address', collectionAddress.toLowerCase())
+            .eq('token_id', Number(tokenId))
+          
+          // Also update marketplace_items
+          await supabase
+            .from('marketplace_items')
+            .update({
+              is_active: false,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('contract_address', collectionAddress.toLowerCase())
+            .eq('token_id', Number(tokenId))
+          
+          throw new Error('NFT is not listed on the marketplace. Database has been synced.')
+        }
+        
+        // Check if current user is the seller (real owner)
+        if (nftData?.seller_address && userAddress) {
+          if (nftData.seller_address.toLowerCase() !== userAddress.toLowerCase()) {
+            throw new Error(`You are not the seller of this NFT. Seller: ${nftData.seller_address}`)
+          }
+        }
+      } catch (validationError: any) {
+        DEBUG && console.error('❌ Delist validation failed:', validationError)
+        throw validationError
+      }
+      
       const txHash = await writeContractAsync({
         abi: marketplace.abi,
         address: marketplace.address,
