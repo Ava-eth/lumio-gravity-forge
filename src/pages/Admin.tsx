@@ -53,6 +53,7 @@ import { CollectionPriorityManager } from '@/components/admin/CollectionPriority
 import { CreatorPriorityManager } from '@/components/admin/CreatorPriorityManager';
 import { CollectionsPriorityManager } from '@/components/admin/CollectionsPriorityManager';
 import { HomepagePriorityManager } from '@/components/admin/HomepagePriorityManager';
+import { HeroSlidesManager } from '@/components/admin/HeroSlidesManager';
 import { AdminNFTClaims } from '@/components/admin/AdminNFTClaims';
 import { AdminLPRaffleManager } from '@/components/admin/AdminLPRaffleManager';
 import { AdminMysteryBoxManagerV2 } from '@/components/admin/AdminMysteryBoxManagerV2';
@@ -73,6 +74,7 @@ type AdminView =
   | 'live-mint-spotlight'
   | 'collection-priority'
   | 'homepage-priority'
+  | 'hero-slides'
   | 'creator-priority'
   | 'collections-priority'
   | 'bootcamp'
@@ -165,6 +167,7 @@ export default function Admin() {
     { id: 'live-mint-spotlight' as AdminView, label: 'Live Mint Spotlight', icon: Star },
     { id: 'collection-priority' as AdminView, label: 'Live Collections Priority', icon: BarChart3 },
     { id: 'homepage-priority' as AdminView, label: 'Homepage Priority', icon: Home },
+    { id: 'hero-slides' as AdminView, label: 'Hero Carousel Slides', icon: LayoutDashboard },
     { id: 'creator-priority' as AdminView, label: 'Creator Priority', icon: Users },
     { id: 'collections-priority' as AdminView, label: 'Collections Priority', icon: Diamond },
     { id: 'bootcamp' as AdminView, label: 'Bootcamp', icon: GraduationCap },
@@ -311,6 +314,18 @@ export default function Admin() {
               </p>
             </div>
             <HomepagePriorityManager />
+          </div>
+        );
+      case 'hero-slides':
+        return (
+          <div className="space-y-6">
+            <div>
+              <h2 className="text-3xl font-bold">Hero Carousel Slides</h2>
+              <p className="text-muted-foreground mt-1">
+                Manage homepage hero carousel slides. Create events, adverts, or showcase collections without requiring collection linking.
+              </p>
+            </div>
+            <HeroSlidesManager />
           </div>
         );
       case 'collections-priority':
