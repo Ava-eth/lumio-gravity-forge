@@ -80,8 +80,9 @@ Deno.serve(async (req) => {
     
     const { data: activeMarketplaceItems, error: miError } = await supabaseClient
       .from('marketplace_items')
-      .select('id, contract_address, token_id, seller_wallet_address, price, listing_type')
+      .select('id, contract_address, token_id, seller_wallet_address, price, listing_type, chain_id')
       .eq('is_active', true)
+      .or('chain_id.is.null,chain_id.eq.1625') // Only verify Gravity listings; Monad/Base use their own RPCs
       .limit(500);
 
     if (miError) {
@@ -210,11 +211,20 @@ Deno.serve(async (req) => {
     // ========================================
     console.log('\n📦 Step 2: Checking nft_metadata table...');
     
-    const { data: listedNFTs, error: nftError } = await supabaseClient
+    // Restrict to Gravity-chain collections so Monad/Base listings aren't wrongly invalidated against the Gravity RPC
+    const { data: nonGravityCollections } = await supabaseClient
+      .from('marketplace_collections')
+      .select('collection_address')
+      .not('chain_id', 'is', null)
+      .neq('chain_id', 1625);
+    const nonGravityAddrSet = new Set((nonGravityCollections || []).map((c: any) => c.collection_address.toLowerCase()));
+
+    const { data: listedNFTsRaw, error: nftError } = await supabaseClient
       .from('nft_metadata')
       .select('id, collection_address, token_id, owner_address, marketplace_contract')
       .eq('is_listed', true)
       .limit(500);
+    const listedNFTs = (listedNFTsRaw || []).filter((n: any) => !nonGravityAddrSet.has(n.collection_address.toLowerCase()));
 
     if (nftError) {
       console.error('Error fetching nft_metadata:', nftError);
