@@ -18,5 +18,5 @@ export async function generateEnhancedResponse(
   walletAddress?: string
 ): Promise<AgentResponse> {
   const { generateLocalResponse } = await import('./localAgentEngine');
-  return generateLocalResponse(userMessage, walletAddress) as Promise<AgentResponse>;
+  return (await generateLocalResponse(userMessage, walletAddress)) as AgentResponse;
 }
