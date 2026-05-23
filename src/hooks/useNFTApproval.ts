@@ -34,7 +34,7 @@ export const useNFTApproval = (
       abi: NFT_COLLECTION_ABI,
       functionName: 'setApprovalForAll',
       args: [operatorAddress, true],
-    });
+    } as any);
   };
 
   return {
