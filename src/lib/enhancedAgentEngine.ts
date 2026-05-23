@@ -757,11 +757,7 @@ export async function generateEnhancedResponse(
   }
 
   // ─── Recommendations ───
-      actions: [
-        { type: 'navigate', label: 'View Trending', description: 'See hot collections', params: { path: '/collections' } },
-      ],
-    };
-  }
+
 
   // Fallback to original engine for other queries
   const { generateLocalResponse } = await import('./localAgentEngine');
