@@ -73,9 +73,10 @@ CREATE POLICY "Admins can manage hero slides"
   FOR ALL
   USING (
     EXISTS (
-      SELECT 1 FROM public.users
-      WHERE users.id = auth.uid()
-      AND (users.privileges->>'platform_admin')::boolean = true
+      SELECT 1 FROM public.users u
+      INNER JOIN public.admin_wallets aw ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
+      WHERE u.id = auth.uid()
+      AND (aw.privileges->>'platform_admin')::boolean = true
     )
   );
 
