@@ -17,7 +17,7 @@ const Index = () => {
   useGlobalCollectionStats();
   
   // Collection data - now includes heroCollections with custom banners
-  const { heroCollections: adminHeroCollections, statsCollections, newCollections, hotCollections, allCollections, isLoading: collectionsLoading } = useHomepageCollections();
+  const { heroCollections: adminHeroCollections, heroSlides, statsCollections, newCollections, hotCollections, allCollections, isLoading: collectionsLoading } = useHomepageCollections();
   
   // Recent listings - sorted by listing time (most recent first)
   const { data: recentListingsData = [], isLoading: recentListingsLoading } = useRecentListings(20);
@@ -128,7 +128,8 @@ const Index = () => {
         {/* Hero Section */}
         <section className="container mx-auto px-4 py-6">
           <HeroCarousel 
-            collections={heroCollectionsData}
+            slides={heroSlides?.length ? heroSlides : undefined}
+            collections={heroSlides?.length ? undefined : heroCollectionsData}
             isLoading={isLoading}
           />
         </section>
