@@ -282,7 +282,7 @@ export const useMarketplace = () => {
           functionName: 'ownerOf',
           args: [tokenId],
           chainId: marketplace.chain.id,
-        })
+        } as any)
         
         // Get seller from database (real owner)
         const { data: nftData } = await supabase
