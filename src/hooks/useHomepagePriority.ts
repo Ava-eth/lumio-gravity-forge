@@ -442,17 +442,19 @@ export function useHomepageCollections() {
   
   // Pass pre-fetched data to child hooks (prevents duplicate calls)
   const { heroCollections, isLoading: heroLoading } = useHeroCollections(allCollections, statsLoading);
+  const { heroSlides, isLoading: heroSlidesLoading } = useHeroSlides(allCollections, statsLoading);
   const { newCollections, isLoading: newLoading } = useNewCollections(allCollections, statsLoading);
   const { hotCollections, isLoading: hotLoading } = useHotCollections(allCollections, statsLoading);
   const { statsCollections, isLoading: statsTableLoading } = useStatsCollections(allCollections, statsLoading);
 
   return {
     heroCollections,
+    heroSlides,
     newCollections,
     hotCollections,
     statsCollections,
     allCollections,
-    isLoading: statsLoading || heroLoading || newLoading || hotLoading || statsTableLoading,
+    isLoading: statsLoading || heroLoading || heroSlidesLoading || newLoading || hotLoading || statsTableLoading,
     error,
   };
 }
