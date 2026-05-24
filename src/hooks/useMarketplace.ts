@@ -270,7 +270,7 @@ export const useMarketplace = () => {
       
       try {
         // Check if NFT is actually in marketplace contract
-        const nftOwner = await readContract(config, {
+        const nftOwner = (await readContract(config, {
           address: collectionAddress as `0x${string}`,
           abi: [{
             inputs: [{ name: 'tokenId', type: 'uint256' }],
@@ -282,7 +282,7 @@ export const useMarketplace = () => {
           functionName: 'ownerOf',
           args: [tokenId],
           chainId: marketplace.chain.id,
-        })
+        } as any)) as string
         
         // Get seller from database (real owner)
         const { data: nftData } = await supabase
