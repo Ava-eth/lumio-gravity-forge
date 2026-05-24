@@ -78,6 +78,14 @@ CREATE POLICY "Admins can manage hero slides"
       WHERE u.id = auth.uid()
       AND (aw.privileges->>'platform_admin')::boolean = true
     )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.users u
+      INNER JOIN public.admin_wallets aw ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
+      WHERE u.id = auth.uid()
+      AND (aw.privileges->>'platform_admin')::boolean = true
+    )
   );
 
 -- Function to auto-update updated_at
