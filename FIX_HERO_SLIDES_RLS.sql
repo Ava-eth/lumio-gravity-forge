@@ -10,7 +10,7 @@ CREATE POLICY "Admins can manage hero slides"
     EXISTS (
       SELECT 1 FROM public.users u
       INNER JOIN public.admin_wallets aw ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
-      WHERE u.id = auth.uid()
+      WHERE LOWER(u.wallet_address) = LOWER(current_setting('request.jwt.claim.wallet_address', true))
       AND (aw.privileges->>'platform_admin')::boolean = true
     )
   )
@@ -18,7 +18,7 @@ CREATE POLICY "Admins can manage hero slides"
     EXISTS (
       SELECT 1 FROM public.users u
       INNER JOIN public.admin_wallets aw ON LOWER(u.wallet_address) = LOWER(aw.wallet_address)
-      WHERE u.id = auth.uid()
+      WHERE LOWER(u.wallet_address) = LOWER(current_setting('request.jwt.claim.wallet_address', true))
       AND (aw.privileges->>'platform_admin')::boolean = true
     )
   );

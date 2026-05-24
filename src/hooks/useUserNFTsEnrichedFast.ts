@@ -81,18 +81,34 @@ export const useUserNFTsEnrichedFast = (
       const hasMonadRows = (chainData || []).some((item) => item.chain_id === 143);
       const hasIncompleteMonadRows = (chainData || []).some((item) => item.chain_id === 143 && !item.image_url);
       if (!hasMonadRows || hasIncompleteMonadRows) {
-        await syncWalletFactoryNFTsFromChain(walletAddress);
-        const refreshed = await supabase
-          .from('nft_enriched_view')
-          .select(selectFields)
-          .or(`owner_address.eq.${walletAddress.toLowerCase()},seller_address.eq.${walletAddress.toLowerCase()}`)
-          .order('created_at', { ascending: false });
-        if (!refreshed.error) data = refreshed.data;
-        const refreshedChain = await supabase
-          .from('nft_metadata')
-          .select('collection_address, token_id, chain_id, image_url')
-          .eq('owner_address', walletAddress.toLowerCase());
-        chainData = refreshedChain.data;
+        // Kick off a background sync to avoid blocking the UI on long RPC calls.
+        // Previously this awaited the sync (causing long profile "Loading..." states).
+        // Now we fire-and-forget and immediately return current DB rows for fast UX.
+        void syncWalletFactoryNFTsFromChain(walletAddress).catch((err) => {
+          DEBUG && console.error('Background sync failed:', err);
+        });
+
+        // Attempt a quick refresh of the enriched view without waiting on the full chain sync.
+        try {
+          const refreshed = await supabase
+            .from('nft_enriched_view')
+            .select(selectFields)
+            .or(`owner_address.eq.${walletAddress.toLowerCase()},seller_address.eq.${walletAddress.toLowerCase()}`)
+            .order('created_at', { ascending: false });
+          if (!refreshed.error) data = refreshed.data;
+        } catch (e) {
+          DEBUG && console.error('Quick refreshed enriched view failed:', e);
+        }
+
+        try {
+          const refreshedChain = await supabase
+            .from('nft_metadata')
+            .select('collection_address, token_id, chain_id, image_url')
+            .eq('owner_address', walletAddress.toLowerCase());
+          chainData = refreshedChain.data;
+        } catch (e) {
+          DEBUG && console.error('Quick refreshed chain data failed:', e);
+        }
       }
       
       const chainMap = new Map<string, number | null>();
