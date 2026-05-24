@@ -303,6 +303,86 @@ export function useHeroCollections(allCollections?: any[], statsLoading?: boolea
 }
 
 /**
+ * Fetch all active hero_slides (events + adverts + collection refs) from the
+ * unified hero_slides table. For collection-typed slides, enriches with
+ * collection stats. Returns a list ready to pass to <HeroCarousel slides={...} />
+ */
+export function useHeroSlides(allCollections?: any[], statsLoading?: boolean) {
+  const { data: fetchedCollections, isLoading: fetchLoading } = useAllCollectionStatsDB();
+  const collections = allCollections ?? fetchedCollections;
+  const isStatsLoading = statsLoading ?? fetchLoading;
+
+  const { data: slides, isLoading: slidesLoading } = useQuery({
+    queryKey: ['homepage-hero-slides'],
+    queryFn: async () => {
+      const nowIso = new Date().toISOString();
+      const { data, error } = await supabase
+        .from('hero_slides')
+        .select('*')
+        .eq('is_active', true)
+        .or(`start_date.is.null,start_date.lte.${nowIso}`)
+        .or(`end_date.is.null,end_date.gte.${nowIso}`)
+        .order('priority', { ascending: true });
+      if (error) {
+        console.warn('Error fetching hero_slides:', error.message);
+        return [];
+      }
+      return data || [];
+    },
+    staleTime: 5 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const merged = useMemo(() => {
+    if (!slides?.length) return [];
+    const colMap = new Map(
+      (collections || []).map((c: any) => [c.collection_address.toLowerCase(), c])
+    );
+    return slides.map((s: any) => {
+      const base = {
+        id: s.id,
+        slide_type: s.slide_type,
+        priority: s.priority,
+        title: s.title,
+        subtitle: s.subtitle,
+        description: s.description,
+        image_url: s.image_url,
+        banner_url: s.banner_url,
+        link_url: s.link_url,
+        link_text: s.link_text,
+        stat1_label: s.stat1_label,
+        stat1_value: s.stat1_value,
+        stat2_label: s.stat2_label,
+        stat2_value: s.stat2_value,
+      };
+      if (s.slide_type === 'collection' && s.collection_address) {
+        const c = colMap.get(s.collection_address.toLowerCase());
+        if (c) {
+          return {
+            ...base,
+            collection_address: s.collection_address,
+            collection_name: c.collection_name,
+            collection_image: c.collection_image,
+            banner_url: s.banner_url || c.banner_image || c.collection_image || '',
+            is_verified: c.is_verified,
+            floor_price: c.floor_price,
+            total_volume: c.total_volume,
+            chain_id: c.chain_id,
+            link_url: s.link_url || `/collection/${s.collection_address}`,
+          };
+        }
+      }
+      return base;
+    }).filter((s: any) => !!s.banner_url);
+  }, [slides, collections]);
+
+  return {
+    heroSlides: merged,
+    isLoading: slidesLoading || (merged.some(s => s.slide_type === 'collection') && isStatsLoading),
+  };
+}
+
+/**
  * Get Stats Collections for homepage stats table
  * Combines priority data with full collection stats
  * @param allCollections - Optional pre-fetched collections (for deduplication)
