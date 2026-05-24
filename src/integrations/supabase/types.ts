@@ -1337,6 +1337,78 @@ export type Database = {
         }
         Relationships: []
       }
+      hero_slides: {
+        Row: {
+          banner_url: string
+          collection_address: string | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          end_date: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          link_text: string | null
+          link_url: string | null
+          priority: number
+          slide_type: string
+          start_date: string | null
+          stat1_label: string | null
+          stat1_value: string | null
+          stat2_label: string | null
+          stat2_value: string | null
+          subtitle: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          banner_url: string
+          collection_address?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          link_text?: string | null
+          link_url?: string | null
+          priority?: number
+          slide_type: string
+          start_date?: string | null
+          stat1_label?: string | null
+          stat1_value?: string | null
+          stat2_label?: string | null
+          stat2_value?: string | null
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          banner_url?: string
+          collection_address?: string | null
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          end_date?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          link_text?: string | null
+          link_url?: string | null
+          priority?: number
+          slide_type?: string
+          start_date?: string | null
+          stat1_label?: string | null
+          stat1_value?: string | null
+          stat2_label?: string | null
+          stat2_value?: string | null
+          subtitle?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       indexer_state: {
         Row: {
           created_at: string | null
