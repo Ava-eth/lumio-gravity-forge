@@ -404,10 +404,45 @@ export const useMarketplace = () => {
         account: address,
       })
       
-      // Sync ownership back to user after successful delisting
+      // Wait for on-chain state to reflect delist to avoid race conditions
+      // Some wallets/providers return tx hash before the chain state is updated,
+      // so poll the marketplace's listing slot until it's inactive.
+      let seenDelistOnChain = false
+      try {
+        const { readContract } = await import('wagmi/actions')
+        const { config } = await import('@/config/wagmi')
+
+        const maxAttempts = 40
+        const delayMs = 3000
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          try {
+            const listing = await readContract(config, {
+              address: marketplace.address,
+              abi: marketplace.abi,
+              functionName: 'listings',
+              args: [collectionAddress as `0x${string}`, tokenId],
+              chainId: marketplace.chain.id,
+            } as any) as readonly any[]
+
+            const isActiveOnChain = Boolean(listing?.[4])
+            if (!isActiveOnChain) {
+              seenDelistOnChain = true
+              break
+            }
+          } catch (e) {
+            // readContract can fail transiently; ignore and retry
+            DEBUG && console.warn('readContract listing check failed, retrying', e)
+          }
+          await new Promise((res) => setTimeout(res, delayMs))
+        }
+      } catch (e) {
+        DEBUG && console.warn('Delist on-chain confirmation loop failed setup:', e)
+      }
+
+      // Sync ownership back to user after we observed the delist on-chain (or timed out)
       if (userAddress) {
         const { supabase } = await import('@/integrations/supabase/client')
-        
+
         // Update nft_metadata
         await supabase
           .from('nft_metadata')
@@ -421,7 +456,7 @@ export const useMarketplace = () => {
           })
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
-        
+
         // Deactivate marketplace_items entry
         await supabase
           .from('marketplace_items')
@@ -431,7 +466,7 @@ export const useMarketplace = () => {
           })
           .eq('contract_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
-        
+
         // Deactivate external_marketplace_items entry if exists
         await supabase
           .from('external_marketplace_items')
@@ -442,7 +477,7 @@ export const useMarketplace = () => {
           })
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', String(tokenId))
-        
+
         // Invalidate caches
         queryClient.invalidateQueries({ 
           queryKey: ['wallet-nfts-metadata', userAddress.toLowerCase()] 
@@ -460,8 +495,8 @@ export const useMarketplace = () => {
           queryKey: ['recent-listings-v3-multichain'] 
         })
         await nftCache.invalidateWallet(userAddress)
-        
-        DEBUG && console.log('✅ Delist complete - updated nft_metadata and marketplace_items')
+
+        DEBUG && console.log('✅ Delist complete - updated nft_metadata and marketplace_items (on-chain seen:', seenDelistOnChain, ')')
       }
       
       toast({
