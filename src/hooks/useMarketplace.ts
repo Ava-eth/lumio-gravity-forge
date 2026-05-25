@@ -262,6 +262,22 @@ export const useMarketplace = () => {
         chain: marketplace.chain.name,
         chainId: marketplace.chain.id,
       })
+
+      // Delisting must be signed on the NFT's native chain. Without an explicit
+      // switch some wallets simulate the Monad call on the currently connected
+      // chain and surface it as a generic simulation failure.
+      if (chain?.id !== marketplace.chain.id) {
+        try {
+          await switchChainAsync({ chainId: marketplace.chain.id })
+        } catch (e) {
+          toast({
+            title: "Network Switch Required",
+            description: `Please switch to ${marketplace.chain.name} to delist this NFT`,
+            variant: "destructive",
+          })
+          throw e
+        }
+      }
       
       // ✅ VALIDATION: Check on-chain state before calling delist
       const { readContract } = await import('wagmi/actions')
@@ -291,6 +307,17 @@ export const useMarketplace = () => {
           .eq('collection_address', collectionAddress.toLowerCase())
           .eq('token_id', Number(tokenId))
           .maybeSingle()
+
+        const listing = (await readContract(config, {
+          address: marketplace.address,
+          abi: marketplace.abi,
+          functionName: 'listings',
+          args: [collectionAddress as `0x${string}`, tokenId],
+          chainId: marketplace.chain.id,
+        } as any)) as readonly any[]
+
+        const onChainSeller = listing?.[2] as string | undefined
+        const isActiveOnChain = Boolean(listing?.[4])
         
         DEBUG && console.log('🔍 Delist Validation:', {
           nftOwner,
@@ -299,8 +326,34 @@ export const useMarketplace = () => {
           dbSellerAddress: nftData?.seller_address,
           dbOwnerAddress: nftData?.owner_address,
           dbIsListed: nftData?.is_listed,
+          onChainSeller,
+          isActiveOnChain,
           currentUser: userAddress?.toLowerCase(),
         })
+
+        if (!isActiveOnChain) {
+          await supabase
+            .from('nft_metadata')
+            .update({ 
+              is_listed: false,
+              seller_address: null,
+              marketplace_contract: null,
+              last_synced_at: new Date().toISOString(),
+            })
+            .eq('collection_address', collectionAddress.toLowerCase())
+            .eq('token_id', Number(tokenId))
+
+          await supabase
+            .from('marketplace_items')
+            .update({
+              is_active: false,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('contract_address', collectionAddress.toLowerCase())
+            .eq('token_id', Number(tokenId))
+
+          throw new Error('NFT is not actively listed on-chain. Database has been synced.')
+        }
         
         // Check if NFT is in marketplace contract
         if (nftOwner.toLowerCase() !== marketplace.address.toLowerCase()) {
@@ -331,9 +384,10 @@ export const useMarketplace = () => {
         }
         
         // Check if current user is the seller (real owner)
-        if (nftData?.seller_address && userAddress) {
-          if (nftData.seller_address.toLowerCase() !== userAddress.toLowerCase()) {
-            throw new Error(`You are not the seller of this NFT. Seller: ${nftData.seller_address}`)
+        if (userAddress) {
+          const expectedSeller = onChainSeller || nftData?.seller_address
+          if (expectedSeller && expectedSeller.toLowerCase() !== userAddress.toLowerCase()) {
+            throw new Error(`You are not the seller of this NFT. Seller: ${expectedSeller}`)
           }
         }
       } catch (validationError: any) {
