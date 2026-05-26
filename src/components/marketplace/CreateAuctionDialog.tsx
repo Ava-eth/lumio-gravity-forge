@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { useAccount, useWaitForTransactionReceipt, useWriteContract } from "wagmi";
-import { parseEther } from "viem";
+import { useState, useEffect } from "react";
+import { useAccount, useWaitForTransactionReceipt, useWriteContract, useReadContract, useSwitchChain } from "wagmi";
+import { parseEther, formatEther } from "viem";
 import {
   Dialog,
   DialogContent,
@@ -18,24 +18,29 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Gavel, Clock, Lock } from "lucide-react";
 import { getOpenMarketConfigForChain } from "@/config/contracts";
-import { monadChain } from "@/config/chains";
+import { monadChain, gravityChain } from "@/config/chains";
+import { toast } from "sonner";
 
 interface CreateAuctionDialogProps {
   nftAddress: string;
   tokenId: string;
   isERC1155?: boolean;
   userBalance?: bigint;
+  /** Chain the NFT lives on. Defaults to the wallet's connected chain. */
+  chainId?: number;
   children?: React.ReactNode;
 }
 
-export function CreateAuctionDialog({ 
-  nftAddress, 
-  tokenId, 
-  isERC1155 = false, 
-  userBalance = 1n, 
-  children 
+export function CreateAuctionDialog({
+  nftAddress,
+  tokenId,
+  isERC1155 = false,
+  userBalance = 1n,
+  chainId,
+  children,
 }: CreateAuctionDialogProps) {
   const { address, chain } = useAccount();
+  const { switchChainAsync } = useSwitchChain();
   const [open, setOpen] = useState(false);
   const [minBid, setMinBid] = useState("");
   const [amount, setAmount] = useState("1");
@@ -43,43 +48,65 @@ export function CreateAuctionDialog({
   const [isPrivate, setIsPrivate] = useState(false);
   const [allowedBidder, setAllowedBidder] = useState("");
 
-  const activeOpenMarket = getOpenMarketConfigForChain(chain?.id);
-  const currencySymbol = chain?.id === 8453 ? 'ETH' : chain?.id === monadChain.id ? 'MON' : 'G';
+  const targetChainId = chainId ?? chain?.id ?? gravityChain.id;
+  const activeOpenMarket = getOpenMarketConfigForChain(targetChainId);
+  const currencySymbol =
+    targetChainId === 8453 ? 'ETH' : targetChainId === monadChain.id ? 'MON' : 'G';
 
   const { writeContract, data: hash, error, isPending } = useWriteContract();
   const { isLoading: isConfirming, isSuccess } = useWaitForTransactionReceipt({ hash });
 
-  const listingFee = parseEther("5"); // 5 native token listing fee
+  // Read listing fee dynamically from the active marketplace
+  const { data: listingFeeData } = useReadContract({
+    address: activeOpenMarket.address as `0x${string}`,
+    abi: activeOpenMarket.abi,
+    functionName: 'LISTING_FEE',
+    chainId: targetChainId,
+  } as any);
+  const listingFee = (listingFeeData as bigint) ?? parseEther("5");
 
   const handleCreateAuction = async () => {
     if (!minBid || !amount) return;
+    try {
+      // Ensure wallet is on the right chain (Monad vs Gravity) before simulation
+      if (chain?.id !== targetChainId) {
+        await switchChainAsync({ chainId: targetChainId });
+      }
 
-    const minBidAmount = parseEther(minBid);
-    const durationInSeconds = BigInt(parseInt(duration) * 24 * 60 * 60);
+      const minBidAmount = parseEther(minBid);
+      const durationInSeconds = BigInt(parseInt(duration) * 24 * 60 * 60);
 
-    writeContract({
-      address: activeOpenMarket.address as `0x${string}`,
-      abi: activeOpenMarket.abi,
-      functionName: "createAuction",
-      args: [
-        nftAddress as `0x${string}`,
-        BigInt(tokenId),
-        "0x0000000000000000000000000000000000000000" as `0x${string}`, // Native token
-        minBidAmount,
-        durationInSeconds,
-        BigInt(amount),
-      ],
-      value: listingFee,
-    } as any);
+      writeContract({
+        address: activeOpenMarket.address as `0x${string}`,
+        abi: activeOpenMarket.abi,
+        functionName: "createAuction",
+        args: [
+          nftAddress as `0x${string}`,
+          BigInt(tokenId),
+          "0x0000000000000000000000000000000000000000" as `0x${string}`,
+          minBidAmount,
+          durationInSeconds,
+          BigInt(amount),
+        ],
+        value: listingFee,
+        chainId: targetChainId,
+      } as any);
+    } catch (e: any) {
+      toast.error(e?.shortMessage || e?.message || 'Failed to create auction');
+    }
   };
 
-  if (isSuccess) {
-    setTimeout(() => {
-      setOpen(false);
-      setMinBid("");
-      setAmount("1");
-    }, 2000);
-  }
+  useEffect(() => {
+    if (isSuccess) {
+      const t = setTimeout(() => {
+        setOpen(false);
+        setMinBid("");
+        setAmount("1");
+      }, 2000);
+      return () => clearTimeout(t);
+    }
+  }, [isSuccess]);
+
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
