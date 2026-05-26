@@ -162,9 +162,9 @@ async function fetchAuctionsForChain(
 export function useOpenMarketAuctions() {
   const { data: auctions = [], isLoading: loading } = useQuery<Auction[]>({
     queryKey: ['openMarketAuctions', 'multichain'],
-    queryFn: async () => {
-      const results = await Promise.all(
-        CHAIN_CLIENTS.map(({ client, chainId, currency }) =>
+    queryFn: async (): Promise<Auction[]> => {
+      const results: Auction[][] = await Promise.all(
+        CHAIN_CLIENTS.map(({ client, chainId, currency }): Promise<Auction[]> =>
           fetchAuctionsForChain(client, chainId, currency).catch(() => [] as Auction[])
         )
       );
