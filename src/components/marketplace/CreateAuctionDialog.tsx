@@ -228,7 +228,7 @@ export function CreateAuctionDialog({
             <AlertDescription className="text-xs space-y-2">
               <div className="flex justify-between">
                 <span>Listing Fee:</span>
-                <span className="font-mono">5 G</span>
+                <span className="font-mono">{formatEther(listingFee)} {currencySymbol}</span>
               </div>
               <div className="flex justify-between">
                 <span>Marketplace Fee (on sale):</span>
