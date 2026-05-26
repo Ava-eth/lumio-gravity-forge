@@ -32,16 +32,16 @@ export interface Auction {
 }
 
 // Dedicated per-chain RPC clients so auctions load regardless of wallet chain
-const CHAIN_CLIENTS = [
+const CHAIN_CLIENTS: Array<{ chainId: number; client: any; currency: 'G' | 'MON' | 'ETH' }> = [
   {
-    chain: gravityChain,
+    chainId: gravityChain.id,
     client: createPublicClient({ chain: gravityChain, transport: http(gravityChain.rpcUrls.default.http[0]) }),
-    currency: 'G' as const,
+    currency: 'G',
   },
   {
-    chain: monadChain,
+    chainId: monadChain.id,
     client: createPublicClient({ chain: monadChain, transport: http(monadChain.rpcUrls.default.http[0]) }),
-    currency: 'MON' as const,
+    currency: 'MON',
   },
 ];
 
