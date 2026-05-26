@@ -164,8 +164,8 @@ export function useOpenMarketAuctions() {
     queryKey: ['openMarketAuctions', 'multichain'],
     queryFn: async () => {
       const results = await Promise.all(
-        CHAIN_CLIENTS.map(({ client, chain, currency }) =>
-          fetchAuctionsForChain(client as any, chain.id, currency).catch(() => [] as Auction[])
+        CHAIN_CLIENTS.map(({ client, chainId, currency }) =>
+          fetchAuctionsForChain(client, chainId, currency).catch(() => [] as Auction[])
         )
       );
       return results.flat();
