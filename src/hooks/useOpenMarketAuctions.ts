@@ -160,12 +160,12 @@ async function fetchAuctionsForChain(
  * No longer depends on the wallet's connected chain.
  */
 export function useOpenMarketAuctions() {
-  const { data: auctions = [], isLoading: loading } = useQuery({
+  const { data: auctions = [], isLoading: loading } = useQuery<Auction[]>({
     queryKey: ['openMarketAuctions', 'multichain'],
     queryFn: async () => {
       const results = await Promise.all(
         CHAIN_CLIENTS.map(({ client, chain, currency }) =>
-          fetchAuctionsForChain(client as any, chain.id, currency).catch(() => [])
+          fetchAuctionsForChain(client as any, chain.id, currency).catch(() => [] as Auction[])
         )
       );
       return results.flat();
