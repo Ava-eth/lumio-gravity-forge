@@ -46,7 +46,7 @@ const CHAIN_CLIENTS: Array<{ chainId: number; client: any; currency: 'G' | 'MON'
 ];
 
 async function fetchAuctionsForChain(
-  client: ReturnType<typeof createPublicClient>,
+  client: any,
   chainId: number,
   currency: 'G' | 'MON' | 'ETH'
 ): Promise<Auction[]> {
