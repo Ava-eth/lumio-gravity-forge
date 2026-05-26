@@ -141,7 +141,7 @@ export function CreateAuctionDialog({
                 className="flex-1"
               />
               <Badge variant="outline" className="flex items-center px-3">
-                G
+                {currencySymbol}
               </Badge>
             </div>
           </div>
