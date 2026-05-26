@@ -35,12 +35,12 @@ export interface Auction {
 const CHAIN_CLIENTS: Array<{ chainId: number; client: any; currency: 'G' | 'MON' | 'ETH' }> = [
   {
     chainId: gravityChain.id,
-    client: createPublicClient({ chain: gravityChain, transport: http(gravityChain.rpcUrls.default.http[0]) }),
+    client: createPublicClient({ transport: http(gravityChain.rpcUrls.default.http[0]) }) as any,
     currency: 'G',
   },
   {
     chainId: monadChain.id,
-    client: createPublicClient({ chain: monadChain, transport: http(monadChain.rpcUrls.default.http[0]) }),
+    client: createPublicClient({ transport: http(monadChain.rpcUrls.default.http[0]) }) as any,
     currency: 'MON',
   },
 ];
