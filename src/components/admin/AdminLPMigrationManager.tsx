@@ -92,6 +92,14 @@ export function AdminLPMigrationManager() {
           <Stat label="Token (Monad)" value={truncate(config?.token_address_monad)} mono />
           <Stat label="Oracle Signer" value={truncate(config?.oracle_signer_address)} mono />
           <Stat label="Presale Gate" value={config?.presale_project_id ? "Gated" : "Open to all"} />
+          <Stat
+            label="Holder Gate"
+            value={
+              config?.holder_gate_token_address && Number(config?.holder_gate_min_balance || 0) > 0
+                ? `≥ ${config.holder_gate_min_balance} ${config.holder_gate_token_symbol || "tokens"}`
+                : "Disabled"
+            }
+          />
         </CardContent>
       </Card>
       {/* Live on-chain diagnostics + emergency withdraw */}
