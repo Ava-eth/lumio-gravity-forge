@@ -273,6 +273,13 @@ Deno.serve(async (req) => {
           });
       }
 
+      // Holder gate (ERC20 across Gravity/Monad/Base)
+      const holderCheck = await checkHolderGate(config, wallet);
+      if (!holderCheck.ok) {
+        return j({ eligible: false, reason: holderCheck.reason });
+      }
+
+
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance")
