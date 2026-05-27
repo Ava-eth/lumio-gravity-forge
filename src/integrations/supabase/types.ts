@@ -1803,6 +1803,10 @@ export type Database = {
           created_at: string
           exchange_rate: number
           gravity_contract_address: string | null
+          holder_gate_min_balance: number | null
+          holder_gate_token_address: string | null
+          holder_gate_token_decimals: number | null
+          holder_gate_token_symbol: string | null
           id: string
           is_enabled: boolean
           max_claim_per_wallet: number | null
@@ -1820,6 +1824,10 @@ export type Database = {
           created_at?: string
           exchange_rate?: number
           gravity_contract_address?: string | null
+          holder_gate_min_balance?: number | null
+          holder_gate_token_address?: string | null
+          holder_gate_token_decimals?: number | null
+          holder_gate_token_symbol?: string | null
           id?: string
           is_enabled?: boolean
           max_claim_per_wallet?: number | null
@@ -1837,6 +1845,10 @@ export type Database = {
           created_at?: string
           exchange_rate?: number
           gravity_contract_address?: string | null
+          holder_gate_min_balance?: number | null
+          holder_gate_token_address?: string | null
+          holder_gate_token_decimals?: number | null
+          holder_gate_token_symbol?: string | null
           id?: string
           is_enabled?: boolean
           max_claim_per_wallet?: number | null
