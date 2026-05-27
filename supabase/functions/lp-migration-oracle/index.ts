@@ -404,6 +404,13 @@ Deno.serve(async (req) => {
           return j({ error: "Not eligible - no presale participation" }, 403);
       }
 
+      // 4b. Holder gate (ERC20 across Gravity/Monad/Base)
+      const holderCheckSign = await checkHolderGate(config, wallet);
+      if (!holderCheckSign.ok) {
+        return j({ error: holderCheckSign.reason || "Holder gate not met" }, 403);
+      }
+
+
       // 5. Available LP — Railway is the AUTHORITATIVE source. Require Railway
       //    to be reachable for signing; do not fall back to local cache.
       const { data: lpData } = await supabase
