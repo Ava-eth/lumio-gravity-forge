@@ -10,9 +10,61 @@ const corsHeaders = {
 const RPC = {
   gravity: "https://rpc.gravity.xyz",
   monad: "https://testnet-rpc.monad.xyz",
+  base: "https://mainnet.base.org",
 } as const;
 
 const CHAIN_ID = { gravity: 1625, monad: 143 } as const;
+
+// ERC20 balanceOf checked across Gravity, Monad, and Base.
+// Returns the SUM of balances (human units) for the holder gate.
+const ERC20_BALANCE_IFACE = new ethers.Interface([
+  "function balanceOf(address) view returns (uint256)",
+  "function decimals() view returns (uint8)",
+]);
+
+async function getHolderGateBalance(
+  tokenAddress: string,
+  wallet: string,
+  decimals: number,
+): Promise<number> {
+  const chains: Array<keyof typeof RPC> = ["gravity", "monad", "base"];
+  let total = 0n;
+  await Promise.all(
+    chains.map(async (c) => {
+      try {
+        const provider = new ethers.JsonRpcProvider(RPC[c]);
+        const contract = new ethers.Contract(tokenAddress, ERC20_BALANCE_IFACE, provider);
+        const bal: bigint = await contract.balanceOf(wallet);
+        total += bal;
+      } catch {
+        // chain unreachable / token not deployed on this chain — treat as 0
+      }
+    }),
+  );
+  // Convert wei → human units using configured decimals
+  const divisor = 10n ** BigInt(Math.max(0, decimals));
+  // safe to Number: balances we gate on are small relative to JS precision
+  return Number(total) / Number(divisor);
+}
+
+async function checkHolderGate(config: any, wallet: string): Promise<{ ok: boolean; reason?: string; balance?: number; required?: number }> {
+  const tokenAddr: string | null = config.holder_gate_token_address || null;
+  const minBalance = Number(config.holder_gate_min_balance || 0);
+  if (!tokenAddr || minBalance <= 0) return { ok: true };
+  if (!ethers.isAddress(tokenAddr)) return { ok: true };
+  const decimals = Number(config.holder_gate_token_decimals ?? 18);
+  const balance = await getHolderGateBalance(tokenAddr, wallet, decimals);
+  if (balance < minBalance) {
+    const sym = config.holder_gate_token_symbol || "tokens";
+    return {
+      ok: false,
+      reason: `Must hold at least ${minBalance} ${sym} (you hold ${balance.toLocaleString()})`,
+      balance,
+      required: minBalance,
+    };
+  }
+  return { ok: true, balance, required: minBalance };
+}
 
 const LEGACY_LP_BALANCE_API =
   Deno.env.get("LP_BALANCE_FALLBACK_URL") ||
@@ -221,6 +273,13 @@ Deno.serve(async (req) => {
           });
       }
 
+      // Holder gate (ERC20 across Gravity/Monad/Base)
+      const holderCheck = await checkHolderGate(config, wallet);
+      if (!holderCheck.ok) {
+        return j({ eligible: false, reason: holderCheck.reason });
+      }
+
+
       const { data: lpData } = await supabase
         .from("lp_balances")
         .select("balance")
@@ -344,6 +403,13 @@ Deno.serve(async (req) => {
         if (!contribution)
           return j({ error: "Not eligible - no presale participation" }, 403);
       }
+
+      // 4b. Holder gate (ERC20 across Gravity/Monad/Base)
+      const holderCheckSign = await checkHolderGate(config, wallet);
+      if (!holderCheckSign.ok) {
+        return j({ error: holderCheckSign.reason || "Holder gate not met" }, 403);
+      }
+
 
       // 5. Available LP — Railway is the AUTHORITATIVE source. Require Railway
       //    to be reachable for signing; do not fall back to local cache.

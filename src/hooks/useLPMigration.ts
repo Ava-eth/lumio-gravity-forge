@@ -16,6 +16,10 @@ export interface LPMigrationConfig {
   migration_fee_lp: number;
   oracle_signer_address: string | null;
   is_enabled: boolean;
+  holder_gate_token_address: string | null;
+  holder_gate_token_symbol: string | null;
+  holder_gate_token_decimals: number | null;
+  holder_gate_min_balance: number | null;
   created_at: string;
   updated_at: string;
 }
