@@ -23,8 +23,6 @@ export interface LPMigrationConfig {
   created_at: string;
   updated_at: string;
 }
-  updated_at: string;
-}
 
 const LP_MIGRATION_KEYS = {
   config: ["lp-migration-config"] as const,
