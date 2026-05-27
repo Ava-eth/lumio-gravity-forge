@@ -167,6 +167,54 @@ export function AdminLPMigrationManager() {
             </p>
           </div>
 
+          {/* Token Holder Gate */}
+          <div className="space-y-3 rounded-lg border border-primary/20 p-4 bg-primary/5">
+            <div>
+              <Label className="text-base font-medium">Token Holder Gate</Label>
+              <p className="text-xs text-muted-foreground">
+                Only wallets holding ≥ min balance of this ERC-20 across Gravity, Monad, or Base can migrate.
+                Leave address empty to disable.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Gate Token Address</Label>
+                <Input
+                  value={getVal("holder_gate_token_address") || ""}
+                  onChange={(e) => setVal("holder_gate_token_address", e.target.value || null)}
+                  placeholder="0x..."
+                  className="font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Token Symbol</Label>
+                <Input
+                  value={getVal("holder_gate_token_symbol") || ""}
+                  onChange={(e) => setVal("holder_gate_token_symbol", e.target.value || null)}
+                  placeholder="e.g. LUMI"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Token Decimals</Label>
+                <Input
+                  type="number"
+                  value={getVal("holder_gate_token_decimals") ?? 18}
+                  onChange={(e) => setVal("holder_gate_token_decimals", Number(e.target.value))}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Minimum Balance (human units)</Label>
+                <Input
+                  type="number"
+                  step="0.0001"
+                  value={getVal("holder_gate_min_balance") ?? 0}
+                  onChange={(e) => setVal("holder_gate_min_balance", Number(e.target.value))}
+                  placeholder="0 = disabled"
+                />
+              </div>
+            </div>
+          </div>
+
           {/* Token Config */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
