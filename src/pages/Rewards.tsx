@@ -27,6 +27,7 @@ import { DailyLPClaim } from '@/components/rewards/DailyLPClaim';
 import { LPEarningsHistory } from '@/components/rewards/LPEarningsHistory';
 import { useToast } from '@/hooks/use-toast';
 import { LPMigrationWidget } from '@/components/rewards/LPMigrationWidget';
+import { AdSurveyClaimCard } from '@/components/rewards/AdSurveyClaimCard';
 
 // Icon mapping for dynamic icons
 const ICON_MAP: Record<string, React.ReactNode> = {
@@ -688,6 +689,9 @@ function OverviewSection() {
 
       {/* LP Migration Widget */}
       <LPMigrationWidget />
+
+      {/* Complete Surveys & Earn LP */}
+      <AdSurveyClaimCard walletAddress={address} />
 
       {/* LP Balance Card - Now using single source of truth from useLPBalance() */}
       <Card className="bg-card/50 backdrop-blur border-lumio-primary/30">
