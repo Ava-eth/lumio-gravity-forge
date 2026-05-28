@@ -147,6 +147,72 @@ export type Database = {
           },
         ]
       }
+      ad_survey_config: {
+        Row: {
+          cooldown_hours: number
+          dwell_seconds: number
+          enabled: boolean
+          id: number
+          lp_amount: number
+          session_ttl_minutes: number
+          updated_at: string
+        }
+        Insert: {
+          cooldown_hours?: number
+          dwell_seconds?: number
+          enabled?: boolean
+          id?: number
+          lp_amount?: number
+          session_ttl_minutes?: number
+          updated_at?: string
+        }
+        Update: {
+          cooldown_hours?: number
+          dwell_seconds?: number
+          enabled?: boolean
+          id?: number
+          lp_amount?: number
+          session_ttl_minutes?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ad_survey_sessions: {
+        Row: {
+          claimed_at: string | null
+          clicked_at: string | null
+          created_at: string
+          id: string
+          ip_hash: string | null
+          lp_awarded: number | null
+          started_at: string
+          user_agent: string | null
+          wallet_address: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          clicked_at?: string | null
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          lp_awarded?: number | null
+          started_at?: string
+          user_agent?: string | null
+          wallet_address: string
+        }
+        Update: {
+          claimed_at?: string | null
+          clicked_at?: string | null
+          created_at?: string
+          id?: string
+          ip_hash?: string | null
+          lp_awarded?: number | null
+          started_at?: string
+          user_agent?: string | null
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       admin_messages: {
         Row: {
           category: string
