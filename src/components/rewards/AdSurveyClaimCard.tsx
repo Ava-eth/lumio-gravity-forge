@@ -18,13 +18,24 @@ import { useAdSurveyClaim } from "@/hooks/useAdSurveyClaim";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
-// Primary Monetag smart links (first is primary, others are fallbacks)
+// Monetag smart links (rotated per user)
 const SMART_LINKS = [
   "https://omg10.com/4/11069102",
   "https://omg10.com/4/11069101",
   "https://omg10.com/4/11068973",
 ];
-const AD_IFRAME_SRC = SMART_LINKS[0];
+function chooseOrPersistSmartLink() {
+  try {
+    const key = "lumio_smart_link";
+    const existing = localStorage.getItem(key);
+    if (existing && SMART_LINKS.includes(existing)) return existing;
+    const pick = SMART_LINKS[Math.floor(Math.random() * SMART_LINKS.length)];
+    localStorage.setItem(key, pick);
+    return pick;
+  } catch (e) {
+    return SMART_LINKS[0];
+  }
+}
 
 function fmtCountdown(ms: number) {
   if (ms <= 0) return "Ready";
@@ -46,6 +57,9 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
   const qc = useQueryClient();
   const { status, loading, start, markClicked, claim } =
     useAdSurveyClaim(walletAddress);
+
+  // assign a smart link per user (persisted) so different users see different links
+  const assignedLink = useMemo(() => chooseOrPersistSmartLink(), []);
 
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<number | null>(null);
@@ -93,7 +107,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
     try {
       // Open primary Monetag smart link in a new tab as a user gesture
       try {
-        window.open(SMART_LINKS[0], "_blank");
+        window.open(assignedLink, "_blank");
       } catch (e) {
         // ignore popup blockers; the user can click the iframe manually
       }
@@ -234,13 +248,6 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
           </div>
           {/* Alternate smart links (for debugging or fallback) */}
           {SMART_LINKS.length > 1 && (
-            <div className="mt-2 text-[11px] text-muted-foreground">
-              Alternate links: {SMART_LINKS.slice(1).map((l, i) => (
-                <a key={i} href={l} target="_blank" rel="noreferrer" className="ml-2 underline">
-                  {l}
-                </a>
-              ))}
-            </div>
           )}
         </div>
 
