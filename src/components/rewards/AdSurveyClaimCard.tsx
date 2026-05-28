@@ -53,7 +53,6 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
   const [returnedAfterClick, setReturnedAfterClick] = useState(false);
   const [now, setNow] = useState(Date.now());
   const iframeWrapRef = useRef<HTMLDivElement>(null);
-  const hoverRef = useRef(false);
 
   // ticker
   useEffect(() => {
@@ -61,31 +60,9 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
     return () => window.clearInterval(t);
   }, []);
 
-  // Click detection: when the iframe is hovered AND the window loses focus,
-  // the user almost certainly clicked the ad (cross-origin iframe stole focus).
-  useEffect(() => {
-    if (!sessionId || clicked) return;
-    const onBlur = () => {
-      if (hoverRef.current) {
-        setClicked(true);
-        markClicked(sessionId);
-      }
-    };
-    const onVis = () => {
-      if (document.hidden && hoverRef.current) {
-        setClicked(true);
-        markClicked(sessionId);
-      } else if (!document.hidden && clicked) {
-        setReturnedAfterClick(true);
-      }
-    };
-    window.addEventListener("blur", onBlur);
-    document.addEventListener("visibilitychange", onVis);
-    return () => {
-      window.removeEventListener("blur", onBlur);
-      document.removeEventListener("visibilitychange", onVis);
-    };
-  }, [sessionId, clicked, markClicked]);
+  // Click detection moved to the Start button: when a session is created via
+  // `handleStart` we treat that user gesture as the click action. This avoids
+  // requiring users to click the embedded iframe banner directly.
 
   // After click, watch for return-to-tab
   useEffect(() => {
@@ -123,7 +100,9 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
       const r = await start();
       setSessionId(r.session_id);
       setStartedAt(new Date(r.started_at).getTime());
-      setClicked(false);
+      // Treat the Start button press (which opens the Monetag smart link)
+      // as the click action so users don't need to click the iframe/banner.
+      setClicked(true);
       setReturnedAfterClick(false);
       // Mark clicked after server's minimum click delay (avoid "Clicked too fast")
       try {
@@ -277,7 +256,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
               />
               <StepBadge
                 done={clicked}
-                label="Click ad"
+                label="Opened link"
                 hint={clicked ? "Detected" : "Pending"}
                 icon={<MousePointerClick className="w-3 h-3" />}
               />
@@ -325,7 +304,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
               {canClaim
                 ? `Claim ${lpAmount} LP`
                 : !clicked
-                ? "Click the ad to continue"
+                ? "Open the survey to continue"
                 : !returnedAfterClick
                 ? "Return to this tab"
                 : `Wait ${dwellRemaining}s`}
