@@ -37,6 +37,12 @@ function chooseOrPersistSmartLink() {
   }
 }
 
+// Popunder / onclick scripts to inject (executed on user gesture alongside opening the link)
+const POPUNDER_SCRIPTS: { src: string; zone?: string; async?: boolean; cfasyncFalse?: boolean }[] = [
+  { src: "https://al5sm.com/tag.min.js", zone: "11069334" },
+  { src: "https://quge5.com/88/tag.min.js", zone: "243882", async: true, cfasyncFalse: true },
+];
+
 function fmtCountdown(ms: number) {
   if (ms <= 0) return "Ready";
   const s = Math.ceil(ms / 1000);
@@ -107,7 +113,22 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
     try {
       // Open primary Monetag smart link in a new tab as a user gesture
       try {
+        // open the assigned smart link in a new tab (user gesture)
         window.open(assignedLink, "_blank");
+        // inject popunder onclick scripts so multiple sources can trigger revenue
+        try {
+          POPUNDER_SCRIPTS.forEach((p) => {
+            const s = document.createElement("script");
+            s.src = p.src;
+            if (p.zone) s.dataset.zone = p.zone;
+            if (p.async) s.async = true;
+            if (p.cfasyncFalse) s.setAttribute("data-cfasync", "false");
+            // append to body to execute immediately under the user gesture
+            document.body.appendChild(s);
+          });
+        } catch (err) {
+          console.warn("popunder script injection failed", err);
+        }
       } catch (e) {
         // ignore popup blockers; the user can click the iframe manually
       }
