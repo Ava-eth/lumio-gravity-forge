@@ -16,36 +16,18 @@
   </head>
   <body>
     <div class="wrap">
-      <h1>Lumio — Lumio Survey Verification</h1>
-      <p class="note">This static page is provided so verification bots can see the Lumio Survey unit without executing JavaScript. If you prefer, set your survey/verification URL to this page.</p>
+      <h1>Lumio — Monetag Verification</h1>
+      <p class="note">This static page is provided so Monetag (smart/direct link) can verify ownership. The page includes the Monetag meta tag and a non-executing iframe pointing to the Monetag smart link.</p>
 
-      <!-- Lumio Survey unit (keeps original A-ADS iframe source for publisher verification) -->
+      <!-- Monetag verification (smart/direct link) -->
       <div>
-        <iframe data-lumio-survey="true" src="https://acceptable.a-ads.com/2439313/?size=Adaptive" title="Lumio Survey" loading="eager"></iframe>
+        <iframe data-lumio-survey="true" src="https://omg10.com/4/11068973" title="Monetag Verification" loading="eager"></iframe>
       </div>
 
-      <p class="note">If the bot requires the snippet in the HTML source, this page includes the iframe markup directly. Your live SPA route <a href="/rewards">/rewards</a> still uses the dynamic embed and UX.</p>
+      <p class="note">If you need the publisher-specific iframe for other verifications, add it separately; this page is tailored for Monetag verification. Your live SPA route <a href="/rewards">/rewards</a> still uses the dynamic embed and UX.</p>
 
       <p style="margin-top:16px;font-size:13px;color:#bcd3ea">Return to <a href="/rewards">Rewards page</a></p>
     </div>
-    <script>
-      (function(){
-        if (!('serviceWorker' in navigator)) return;
-        var host = location.hostname;
-        // Only register in production hostnames — update as needed
-        if (!(host === 'lumio.markets' || host === 'www.lumio.markets')) return;
-        // Monetag smart/direct link
-        var monetagSmartLink = 'https://omg10.com/4/11068973';
-        // Create a same-origin blob service-worker that imports the remote script
-        try {
-          var swSrc = "importScripts('" + monetagSmartLink + "');";
-          var blob = new Blob([swSrc], { type: 'application/javascript' });
-          var blobUrl = URL.createObjectURL(blob);
-          navigator.serviceWorker.register(blobUrl, { scope: '/' }).catch(function(){});
-        } catch (e) {
-          // fail silently — do not block page
-        }
-      })();
-    </script>
+    <!-- Monetag smart link included as iframe above; no service-worker registration on this static verification page -->
   </body>
 </html>
