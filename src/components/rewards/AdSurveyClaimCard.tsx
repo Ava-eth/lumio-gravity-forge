@@ -125,11 +125,22 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
       setStartedAt(new Date(r.started_at).getTime());
       setClicked(false);
       setReturnedAfterClick(false);
-      // Immediately mark clicked since the new tab was opened by user gesture
+      // Mark clicked after server's minimum click delay (avoid "Clicked too fast")
       try {
-        markClicked(r.session_id);
+        const startedMs = new Date(r.started_at).getTime();
+        const nowMs = Date.now();
+        const elapsedMs = nowMs - startedMs;
+        const minDelayMs = 3000; // server requires ~3s before accepting a click
+        const wait = Math.max(0, minDelayMs - elapsedMs);
+        if (wait > 0) {
+          setTimeout(() => {
+            markClicked(r.session_id).catch((e) => console.warn("mark-clicked failed after delay", e));
+          }, wait + 50);
+        } else {
+          markClicked(r.session_id).catch((e) => console.warn("mark-clicked failed", e));
+        }
       } catch (e) {
-        console.warn("early markClicked failed", e);
+        console.warn("early markClicked scheduling failed", e);
       }
       toast({
         title: "Session started",
