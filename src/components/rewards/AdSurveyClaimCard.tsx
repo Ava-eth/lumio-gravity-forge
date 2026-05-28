@@ -108,14 +108,26 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
 
   async function handleStart() {
     try {
+      // Open Monetag smart link in a new tab as a user gesture
+      try {
+        window.open(AD_IFRAME_SRC, "_blank");
+      } catch (e) {
+        // ignore popup blockers; the user can click the iframe manually
+      }
       const r = await start();
       setSessionId(r.session_id);
       setStartedAt(new Date(r.started_at).getTime());
       setClicked(false);
       setReturnedAfterClick(false);
+      // Immediately mark clicked since the new tab was opened by user gesture
+      try {
+        markClicked(r.session_id);
+      } catch (e) {
+        console.warn("early markClicked failed", e);
+      }
       toast({
         title: "Session started",
-        description: "Watch the ad, then click it to earn LP.",
+        description: "Opened survey in a new tab — return to claim LP.",
       });
     } catch (e: any) {
       const msg = String(e?.message ?? e);
