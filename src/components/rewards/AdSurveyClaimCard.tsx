@@ -18,7 +18,7 @@ import { useAdSurveyClaim } from "@/hooks/useAdSurveyClaim";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
-const AD_IFRAME_SRC = "//acceptable.a-ads.com/2439313/?size=Adaptive";
+const AD_IFRAME_SRC = "https://omg10.com/4/11068973"; // Monetag smart/direct link
 
 function fmtCountdown(ms: number) {
   if (ms <= 0) return "Ready";
@@ -172,7 +172,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
                 </Badge>
               </CardTitle>
               <CardDescription>
-                Watch a sponsored ad, click through to support the platform, and claim LP every {status?.config.cooldown_hours ?? 5}h.
+                Complete the Lumio Survey, click through to support the platform, and claim LP every {status?.config.cooldown_hours ?? 5}h.
               </CardDescription>
             </div>
           </div>
@@ -200,7 +200,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
           <div
             className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2 flex items-center justify-between"
           >
-            <span>Sponsored — A-ADS</span>
+            <span>Lumio Survey</span>
             {sessionId && (
               <span className="flex items-center gap-1">
                 <Clock className="w-3 h-3" />
@@ -210,8 +210,8 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
           </div>
           <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
             <iframe
-              data-aa="2439313"
-              src={AD_IFRAME_SRC}
+              data-lumio-survey="true"
+              src="https://omg10.com/4/11068973" // Monetag smart/direct link (used only as iframe src)
               style={{
                 border: 0,
                 padding: 0,
@@ -221,7 +221,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
                 display: "block",
                 margin: "auto",
               }}
-              title="Lumio Sponsored Ad"
+              title="Lumio Survey"
             />
           </div>
         </div>

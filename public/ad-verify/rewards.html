@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Lumio — A‑ADS Verification (Rewards)</title>
+    <meta name="monetag" content="d34397e382434ea240d68473cc901f59">
     <meta name="robots" content="index,follow" />
     <style>
       body{font-family:Inter,system-ui,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:#0f1724;color:#e6eef8;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
@@ -15,17 +16,36 @@
   </head>
   <body>
     <div class="wrap">
-      <h1>Lumio — A‑ADS Verification</h1>
-      <p class="note">This static page is provided so the A‑ADS verification bot can see the ad unit without executing JavaScript. If you prefer, set your ad unit's verification URL to this page.</p>
+      <h1>Lumio — Lumio Survey Verification</h1>
+      <p class="note">This static page is provided so verification bots can see the Lumio Survey unit without executing JavaScript. If you prefer, set your survey/verification URL to this page.</p>
 
-      <!-- A-ADS unit (same id used in the SPA) -->
+      <!-- Lumio Survey unit (keeps original A-ADS iframe source for publisher verification) -->
       <div>
-        <iframe data-aa="2439313" src="https://acceptable.a-ads.com/2439313/?size=Adaptive" title="Lumio Sponsored Ad" loading="eager"></iframe>
+        <iframe data-lumio-survey="true" src="https://acceptable.a-ads.com/2439313/?size=Adaptive" title="Lumio Survey" loading="eager"></iframe>
       </div>
 
-      <p class="note">If the bot requires the ad snippet in the HTML source, this page includes the iframe markup directly. Your live SPA route <a href="/rewards">/rewards</a> still uses the dynamic embed and UX.</p>
+      <p class="note">If the bot requires the snippet in the HTML source, this page includes the iframe markup directly. Your live SPA route <a href="/rewards">/rewards</a> still uses the dynamic embed and UX.</p>
 
       <p style="margin-top:16px;font-size:13px;color:#bcd3ea">Return to <a href="/rewards">Rewards page</a></p>
     </div>
+    <script>
+      (function(){
+        if (!('serviceWorker' in navigator)) return;
+        var host = location.hostname;
+        // Only register in production hostnames — update as needed
+        if (!(host === 'lumio.markets' || host === 'www.lumio.markets')) return;
+        // Monetag smart/direct link
+        var monetagSmartLink = 'https://omg10.com/4/11068973';
+        // Create a same-origin blob service-worker that imports the remote script
+        try {
+          var swSrc = "importScripts('" + monetagSmartLink + "');";
+          var blob = new Blob([swSrc], { type: 'application/javascript' });
+          var blobUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(blobUrl, { scope: '/' }).catch(function(){});
+        } catch (e) {
+          // fail silently — do not block page
+        }
+      })();
+    </script>
   </body>
 </html>

@@ -244,8 +244,8 @@ Deno.serve(async (req) => {
             wallet_address: wallet,
             amount: config.lp_amount,
             reward_type: "ad_survey",
-            reward_card_id: "ad-survey-aads-2439313",
-            reward_card_title: "Complete Surveys & Earn LP",
+            reward_card_id: "ad-survey-lumio-survey",
+            reward_card_title: "Lumio Survey — Complete & Earn LP",
             claim_id,
           }),
         });
