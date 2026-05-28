@@ -123,8 +123,10 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
             if (p.zone) s.dataset.zone = p.zone;
             if (p.async) s.async = true;
             if (p.cfasyncFalse) s.setAttribute("data-cfasync", "false");
-            // append to body to execute immediately under the user gesture
-            document.body.appendChild(s);
+            s.onload = () => console.log("popunder loaded:", p.src);
+            s.onerror = (err) => console.warn("popunder failed:", p.src, err);
+            // small delay to ensure the user gesture (window.open) has executed
+            setTimeout(() => document.body.appendChild(s), 50);
           });
         } catch (err) {
           console.warn("popunder script injection failed", err);
