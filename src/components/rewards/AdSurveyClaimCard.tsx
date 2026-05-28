@@ -18,7 +18,13 @@ import { useAdSurveyClaim } from "@/hooks/useAdSurveyClaim";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 
-const AD_IFRAME_SRC = "https://omg10.com/4/11068973"; // Monetag smart/direct link
+// Primary Monetag smart links (first is primary, others are fallbacks)
+const SMART_LINKS = [
+  "https://omg10.com/4/11069102",
+  "https://omg10.com/4/11069101",
+  "https://omg10.com/4/11068973",
+];
+const AD_IFRAME_SRC = SMART_LINKS[0];
 
 function fmtCountdown(ms: number) {
   if (ms <= 0) return "Ready";
@@ -108,9 +114,9 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
 
   async function handleStart() {
     try {
-      // Open Monetag smart link in a new tab as a user gesture
+      // Open primary Monetag smart link in a new tab as a user gesture
       try {
-        window.open(AD_IFRAME_SRC, "_blank");
+        window.open(SMART_LINKS[0], "_blank");
       } catch (e) {
         // ignore popup blockers; the user can click the iframe manually
       }
@@ -223,7 +229,7 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
           <div id="frame" style={{ width: "100%", margin: "auto", position: "relative", zIndex: 99998 }}>
             <iframe
               data-lumio-survey="true"
-              src="https://omg10.com/4/11068973" // Monetag smart/direct link (used only as iframe src)
+              src={AD_IFRAME_SRC}
               style={{
                 border: 0,
                 padding: 0,
@@ -236,6 +242,16 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
               title="Lumio Survey"
             />
           </div>
+          {/* Alternate smart links (for debugging or fallback) */}
+          {SMART_LINKS.length > 1 && (
+            <div className="mt-2 text-[11px] text-muted-foreground">
+              Alternate links: {SMART_LINKS.slice(1).map((l, i) => (
+                <a key={i} href={l} target="_blank" rel="noreferrer" className="ml-2 underline">
+                  {l}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Progress / step indicators */}

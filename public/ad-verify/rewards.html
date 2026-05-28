@@ -21,10 +21,20 @@
 
       <!-- Monetag verification (smart/direct link) -->
       <div>
-        <iframe data-lumio-survey="true" src="https://omg10.com/4/11068973" title="Monetag Verification" loading="eager"></iframe>
+        <iframe data-lumio-survey="true" src="https://omg10.com/4/11069102" title="Monetag Verification" loading="eager"></iframe>
       </div>
 
       <p class="note">If you need the publisher-specific iframe for other verifications, add it separately; this page is tailored for Monetag verification. Your live SPA route <a href="/rewards">/rewards</a> still uses the dynamic embed and UX.</p>
+
+      <h2 style="margin-top:18px;font-size:16px">Verification Error — Troubleshooting</h2>
+      <p class="note">If Monetag's verification fails, check the likely causes below and try again after fixing them.</p>
+      <ul style="text-align:left;max-width:720px;margin:8px auto;color:#9aa9bf;line-height:1.4">
+        <li><strong>Code method:</strong> Make sure you saved and deployed your changes. Some hosts take a few minutes to update — wait, then press Verify again.</li>
+        <li><strong>Meta tag missing:</strong> Confirm the meta tag is present in the published HTML: <code>&lt;meta name="monetag" content="d34397e382434ea240d68473cc901f59"&gt;</code></li>
+        <li><strong>File upload method:</strong> Ensure the uploaded verification file is placed in your site's root directory (the folder that contains your index file). Put the file at <code>/</code> not in a subfolder.</li>
+        <li><strong>Permissions/404:</strong> Make sure the file or page is publicly accessible (no auth, 200 status). Use your browser or curl to confirm.</li>
+        <li><strong>Caching:</strong> CDN or edge caches may serve stale content. Purge cache or wait a few minutes and retry.</li>
+      </ul>
 
       <p style="margin-top:16px;font-size:13px;color:#bcd3ea">Return to <a href="/rewards">Rewards page</a></p>
     </div>
