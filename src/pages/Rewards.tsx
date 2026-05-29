@@ -690,8 +690,8 @@ function OverviewSection() {
       {/* LP Migration Widget */}
       <LPMigrationWidget />
 
-      {/* Complete Surveys & Earn LP */}
-      <AdSurveyClaimCard walletAddress={address} />
+      {/* Complete Surveys & Earn LP — hidden */}
+      {/* <AdSurveyClaimCard walletAddress={address} /> */}
 
       {/* LP Balance Card - Now using single source of truth from useLPBalance() */}
       <Card className="bg-card/50 backdrop-blur border-lumio-primary/30">

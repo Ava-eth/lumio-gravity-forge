@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+
+const AD_IFRAME_SRC = "//acceptable.a-ads.com/2439313/?size=Adaptive";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -238,8 +240,6 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
         {/* Ad embed */}
         <div
           ref={iframeWrapRef}
-          onMouseEnter={() => (hoverRef.current = true)}
-          onMouseLeave={() => (hoverRef.current = false)}
           className="relative rounded-xl border border-border bg-background/40 p-3"
         >
           <div
@@ -269,9 +269,6 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
               title="Lumio Survey"
             />
           </div>
-          {/* Alternate smart links (for debugging or fallback) */}
-          {SMART_LINKS.length > 1 && (
-          )}
         </div>
 
         {/* Progress / step indicators */}
