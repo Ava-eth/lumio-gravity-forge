@@ -240,8 +240,6 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
         {/* Ad embed */}
         <div
           ref={iframeWrapRef}
-          onMouseEnter={() => (hoverRef.current = true)}
-          onMouseLeave={() => (hoverRef.current = false)}
           className="relative rounded-xl border border-border bg-background/40 p-3"
         >
           <div
