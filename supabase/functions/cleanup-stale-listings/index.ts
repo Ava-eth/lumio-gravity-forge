@@ -63,6 +63,11 @@ interface CleanupStats {
     cleaned: number;
     errors: number;
   };
+  monad_marketplace: {
+    checked: number;
+    cleaned: number;
+    errors: number;
+  };
 }
 
 Deno.serve(async (req) => {
