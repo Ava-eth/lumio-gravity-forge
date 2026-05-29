@@ -269,9 +269,6 @@ export function AdSurveyClaimCard({ walletAddress }: Props) {
               title="Lumio Survey"
             />
           </div>
-          {/* Alternate smart links (for debugging or fallback) */}
-          {SMART_LINKS.length > 1 && (
-          )}
         </div>
 
         {/* Progress / step indicators */}
