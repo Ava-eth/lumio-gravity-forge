@@ -15,6 +15,11 @@ const MARKETPLACE_V2_ADDRESS = '0x7626B51d7Dc02d4FFE15336fCF26BacEA2Ff6140';
 const OPEN_MARKET_ADDRESS = '0x8Aa4264b11dDceb272DE50CE5792D3B299845184';
 const GRAVITY_RPC = 'https://rpc.gravity.xyz';
 
+// Monad chain (id 143)
+const MONAD_MARKETPLACE_ADDRESS = '0x1b7AA2f821F4f1B46e193C39C2c5d071E25EB5cc';
+const MONAD_OPEN_MARKET_ADDRESS = '0x8411e3218a175A75C0Ad1E142fF691d306f10821';
+const MONAD_RPC = 'https://rpc.ankr.com/monad_mainnet/ab7f0177d213b9ffd6ef2613887d334bdd13c1fe64136feeac65857ae3a8cee9';
+
 // Batch size to avoid timeout
 const BATCH_SIZE = 50;
 
@@ -26,6 +31,10 @@ const supabaseClient = createClient(
 
 const publicClient = createPublicClient({
   transport: http(GRAVITY_RPC),
+});
+
+const monadClient = createPublicClient({
+  transport: http(MONAD_RPC),
 });
 
 // ABI for reading listing state
