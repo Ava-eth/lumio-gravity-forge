@@ -460,23 +460,138 @@ Deno.serve(async (req) => {
     }
 
     // ========================================
+    // STEP 4: Clean up Monad marketplace_items (chain_id = 143)
+    // Uses Monad RPC + Monad marketplace contract
+    // ========================================
+    console.log('\n📦 Step 4: Checking Monad marketplace_items...');
+
+    const { data: monadItems, error: monadErr } = await supabaseClient
+      .from('marketplace_items')
+      .select('id, contract_address, token_id, seller_wallet_address')
+      .eq('is_active', true)
+      .eq('chain_id', 143)
+      .limit(500);
+
+    if (monadErr) {
+      console.error('Error fetching Monad marketplace_items:', monadErr);
+    } else if (monadItems && monadItems.length > 0) {
+      console.log(`  Found ${monadItems.length} active Monad listings to verify`);
+
+      for (let i = 0; i < monadItems.length; i += BATCH_SIZE) {
+        const batch = monadItems.slice(i, i + BATCH_SIZE);
+
+        await Promise.all(batch.map(async (item) => {
+          stats.monad_marketplace.checked++;
+          try {
+            const collection = item.contract_address;
+            const tokenId = BigInt(item.token_id);
+
+            let isActiveOnChain = false;
+            try {
+              const listing = await monadClient.readContract({
+                address: MONAD_MARKETPLACE_ADDRESS as `0x${string}`,
+                abi: LUMIO_MARKETPLACE_ABI,
+                functionName: 'listings',
+                args: [collection as `0x${string}`, tokenId],
+              });
+              if (listing && listing[4] === true) {
+                isActiveOnChain = true;
+              }
+            } catch (_e) {
+              // Treat read failure as not-listed but only after a second attempt
+              try {
+                const listing = await monadClient.readContract({
+                  address: MONAD_MARKETPLACE_ADDRESS as `0x${string}`,
+                  abi: LUMIO_MARKETPLACE_ABI,
+                  functionName: 'listings',
+                  args: [collection as `0x${string}`, tokenId],
+                });
+                if (listing && listing[4] === true) isActiveOnChain = true;
+              } catch (_e2) {
+                // give up — mark as not active
+              }
+            }
+
+            if (!isActiveOnChain) {
+              console.log(`  ❌ Stale Monad listing: ${collection}/${item.token_id}`);
+
+              let actualOwner: string | null = null;
+              try {
+                actualOwner = await monadClient.readContract({
+                  address: collection as `0x${string}`,
+                  abi: ERC721_ABI,
+                  functionName: 'ownerOf',
+                  args: [tokenId],
+                }) as string;
+              } catch (_e) {}
+
+              const { error: updateError } = await supabaseClient
+                .from('marketplace_items')
+                .update({
+                  is_active: false,
+                  updated_at: new Date().toISOString(),
+                })
+                .eq('id', item.id);
+
+              if (updateError) {
+                stats.monad_marketplace.errors++;
+              } else {
+                stats.monad_marketplace.cleaned++;
+                cleanedItems.push({
+                  table: 'marketplace_items (monad)',
+                  collection,
+                  token_id: item.token_id.toString(),
+                  reason: 'Not active on Monad chain',
+                });
+
+                if (actualOwner) {
+                  await supabaseClient
+                    .from('nft_metadata')
+                    .update({
+                      is_listed: false,
+                      price: null,
+                      owner_address: actualOwner.toLowerCase(),
+                      seller_address: null,
+                      marketplace_contract: null,
+                      updated_at: new Date().toISOString(),
+                    })
+                    .eq('collection_address', collection.toLowerCase())
+                    .eq('token_id', Number(item.token_id));
+                }
+              }
+            }
+          } catch (error) {
+            console.error(`  Error checking Monad item ${item.contract_address}/${item.token_id}:`, error);
+            stats.monad_marketplace.errors++;
+          }
+        }));
+
+        if (i + BATCH_SIZE < monadItems.length) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+        }
+      }
+    }
+
+    // ========================================
     // Summary
     // ========================================
     console.log('\n✅ Cleanup complete!');
     console.log(`  marketplace_items: ${stats.marketplace_items.cleaned}/${stats.marketplace_items.checked} cleaned`);
     console.log(`  nft_metadata: ${stats.nft_metadata.cleaned}/${stats.nft_metadata.checked} cleaned`);
     console.log(`  external_marketplace: ${stats.external_marketplace.cleaned}/${stats.external_marketplace.checked} cleaned`);
+    console.log(`  monad_marketplace: ${stats.monad_marketplace.cleaned}/${stats.monad_marketplace.checked} cleaned`);
 
     return new Response(
       JSON.stringify({
         success: true,
         stats,
         cleaned_items: cleanedItems,
-        total_cleaned: stats.marketplace_items.cleaned + stats.nft_metadata.cleaned + stats.external_marketplace.cleaned,
-        total_checked: stats.marketplace_items.checked + stats.nft_metadata.checked + stats.external_marketplace.checked,
+        total_cleaned: stats.marketplace_items.cleaned + stats.nft_metadata.cleaned + stats.external_marketplace.cleaned + stats.monad_marketplace.cleaned,
+        total_checked: stats.marketplace_items.checked + stats.nft_metadata.checked + stats.external_marketplace.checked + stats.monad_marketplace.checked,
       }),
       { headers: { 'Content-Type': 'application/json' } }
     );
+
 
   } catch (error: unknown) {
     console.error('Cleanup error:', error);
