@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
     marketplace_items: { checked: 0, cleaned: 0, errors: 0 },
     nft_metadata: { checked: 0, cleaned: 0, errors: 0 },
     external_marketplace: { checked: 0, cleaned: 0, errors: 0 },
+    monad_marketplace: { checked: 0, cleaned: 0, errors: 0 },
   };
 
   const cleanedItems: Array<{
