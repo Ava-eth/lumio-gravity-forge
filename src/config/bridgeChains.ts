@@ -154,4 +154,5 @@ export const BRIDGE_ONLY_CHAINS = [
   celo,
   blast,
   mode,
+  somnia,
 ] as const;
