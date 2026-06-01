@@ -126,6 +126,14 @@ export const mode = {
   blockExplorers: { default: { name: 'Mode Explorer', url: 'https://explorer.mode.network' } },
 } as const satisfies Chain;
 
+export const somnia = {
+  id: 5031,
+  name: 'Somnia',
+  nativeCurrency: { decimals: 18, name: 'Somnia', symbol: 'SOMI' },
+  rpcUrls: { default: { http: ['https://api.infra.mainnet.somnia.network', 'https://rpc.somnia.network'] } },
+  blockExplorers: { default: { name: 'Somnia Explorer', url: 'https://explorer.somnia.network' } },
+} as const satisfies Chain;
+
 /**
  * All bridge-only chains (excludes Gravity & Base which are in chains.ts).
  * These are added to wagmi config so switchChainAsync works in the bridge.
@@ -146,4 +154,5 @@ export const BRIDGE_ONLY_CHAINS = [
   celo,
   blast,
   mode,
+  somnia,
 ] as const;
