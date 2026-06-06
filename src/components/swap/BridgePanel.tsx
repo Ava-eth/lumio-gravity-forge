@@ -27,6 +27,7 @@ import {
   ArrowRightLeft,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { getRelayBridgeUrl, isNoRouteError } from '@/lib/relayFallback';
 import {
   getBridgeChain,
   formatDuration,
@@ -724,9 +725,29 @@ export function BridgePanel() {
 
       {/* ── Errors ─────────────────────────────────────────────── */}
       {quoteError && (
-        <div className="flex items-start gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs">
-          <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
-          <span>{quoteError}</span>
+        <div className="space-y-2">
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs">
+            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+            <span>{quoteError}</span>
+          </div>
+          {isNoRouteError(quoteError) && (
+            <a
+              href={getRelayBridgeUrl(fromChainId, toChainId)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-start gap-2 p-3 rounded-xl bg-primary/10 border border-primary/30 hover:bg-primary/15 transition-colors text-xs group"
+            >
+              <ExternalLink className="w-3.5 h-3.5 mt-0.5 shrink-0 text-primary" />
+              <div className="flex-1">
+                <p className="font-semibold text-foreground">
+                  Try Relay for {getBridgeChain(fromChainId)?.name} → {getBridgeChain(toChainId)?.name}
+                </p>
+                <p className="text-muted-foreground mt-0.5">
+                  This pair isn't routable on LI.FI right now. Relay supports more chains including Somnia, ZetaChain & Berachain.
+                </p>
+              </div>
+            </a>
+          )}
         </div>
       )}
       {txError && (
