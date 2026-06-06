@@ -27,6 +27,7 @@ import {
   ArrowRightLeft,
 } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
+import { getRelayBridgeUrl, isNoRouteError } from '@/lib/relayFallback';
 import {
   getBridgeChain,
   formatDuration,
